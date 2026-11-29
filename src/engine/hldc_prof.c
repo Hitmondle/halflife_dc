@@ -35,6 +35,13 @@ static char		s_line3[96];
 
 static __int64	s_loadStart;
 static char		s_loadMap[32];
+static char		s_line4[96];
+
+/* disc I/O accounting (ReadFile wrapper used by sys_dc.c) */
+static int		s_ioCalls, s_ioBytes;
+static __int64	s_ioTicks;
+static int		s_ldCalls, s_ldBytes;	/* totals during the current load */
+static __int64	s_ldTicks;
 
 static __int64 Prof_Now( void )
 {
@@ -54,8 +61,28 @@ static int Prof_Micro( __int64 ticks )
 	return (int)((ticks * 1000000) / s_freq);
 }
 
+BOOL Prof_ReadFile( HANDLE h, LPVOID buf, DWORD n, LPDWORD got, LPOVERLAPPED ov )
+{
+	__int64	t = Prof_Now();
+	BOOL	ok = ReadFile(h, buf, n, got, ov);
+
+	t = Prof_Now() - t;
+	s_ioCalls++;
+	s_ioBytes += n;
+	s_ioTicks += t;
+	if (s_loadStart)
+	{
+		s_ldCalls++;
+		s_ldBytes += n;
+		s_ldTicks += t;
+	}
+	return ok;
+}
+
 void Prof_LoadBegin( const char *map )
 {
+	s_ldCalls = s_ldBytes = 0;
+	s_ldTicks = 0;
 	s_loadStart = Prof_Now();
 	strncpy(s_loadMap, map ? map : "?", sizeof(s_loadMap) - 1);
 	s_loadMap[sizeof(s_loadMap) - 1] = 0;
@@ -70,7 +97,12 @@ void Prof_LoadEnd( void )
 	if (!s_loadStart)
 		return;
 	dt = Prof_Micro(now - s_loadStart);
-	sprintf(s_line3, "LOAD %s %d.%02d s", s_loadMap, dt / 1000000, (dt % 1000000) / 10000);
+	{
+		int io = Prof_Micro(s_ldTicks);
+		sprintf(s_line3, "LOAD %s %d.%02d s  io %d.%02d s  %d reads %d KB", s_loadMap,
+			dt / 1000000, (dt % 1000000) / 10000, io / 1000000, (io % 1000000) / 10000,
+			s_ldCalls, s_ldBytes >> 10);
+	}
 	s_loadStart = 0;
 	s_last = now;
 	s_count = 0;
@@ -121,13 +153,19 @@ void Prof_FrameMark( void )
 		s_ring[s_count % PROF_RING] = dt;
 		s_count++;
 		if (dt > PROF_SPIKE_US)
+		{
 			s_spikes++;
+			sprintf(s_line4, "last spike %d ms: io %d ms, %d reads %d KB",
+				dt / 1000, Prof_Micro(s_ioTicks) / 1000, s_ioCalls, s_ioBytes >> 10);
+		}
 		if (dt > s_worst)
 			s_worst = dt;
 		if ((++s_frames % PROF_REFRESH) == 0)
 			Prof_Recompute();
 	}
 	s_last = now;
+	s_ioCalls = s_ioBytes = 0;
+	s_ioTicks = 0;
 }
 
 void Prof_Draw( void )
@@ -140,6 +178,8 @@ void Prof_Draw( void )
 		Text_DrawString(0.5f, 0.5f, s_line2, 40, 42, 255, 255, 0);
 	if (s_line3[0])
 		Text_DrawString(0.5f, 0.5f, s_line3, 40, 54, 0, 255, 255);
+	if (s_line4[0])
+		Text_DrawString(0.5f, 0.5f, s_line4, 40, 66, 255, 128, 128);
 }
 
 #endif /* HLDC_PROFILE */

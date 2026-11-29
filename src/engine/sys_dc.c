@@ -14,6 +14,11 @@
 #include <ceddcdrm.h>
 #include <wdm.h>
 #include <tchar.h>
+#include "hldc_prof.h"
+#if HLDC_PROFILE
+// Count every disc read for the profile overlay.
+#define ReadFile Prof_ReadFile
+#endif
 
 HINSTANCE       g_hInstance     = NULL;
 HINSTANCE       g_hPrevInstance = NULL;

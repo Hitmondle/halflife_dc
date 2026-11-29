@@ -69,6 +69,18 @@ _Last updated: 2026-11-29_
 - **Emulator tested:** `work\gdi_baseline_wce300\` boots to title screen in Flycast. This is the working
   baseline build (`obj\WCE300Rel`). Gameplay not yet tested.
 
+## Smoke test and profiling (2026-11-29)
+- Linking with LINK 6.01 (WCE212) removes the 19 KB `.edata` linker 6.20 emitted for 543 `dllexport`
+  think functions. Save/restore uses its own registry (`cbase.cpp`, 285 of 512 slots), not PE exports.
+  Release EXE now has the original's 4 sections.
+- **Emulator tested:** title → menu → New Game → Hazard Course and Half-Life (Easy) load; input works;
+  tram ride runs through c0a0…c0a0e transitions. Not yet tested: save/load, Blue Shift, later chapters.
+- `HLDC_PROFILE` overlay (frame stats, load time, disc I/O per load and per spike). Release `.text` is
+  byte-identical with it off (profiler is compiled inside dc_d3d.c only when enabled).
+- First numbers in `docs/benchmark-results.md`. Load time is mostly CPU, not disc; spikes are not I/O.
+- Leads noted: `Sys_FloatTime` uses 1 ms `GetTickCount` (QPC is initialised but unused) → pacing jitter
+  candidate. `DC_fread` does one ReadFile per record (bad if any caller uses size 1).
+
 ## Done
 - Baseline tag, branches, remote renamed to `upstream`.
 - `tools/gdi_manifest.py`: read-only GDI ISO walker (manifest + extract).
@@ -88,8 +100,9 @@ _Last updated: 2026-11-29_
 3. ~~Publication~~ resolved: public fork approved. Still never push prototype data, discs or new SDK binaries.
 
 ## Next actions (in order)
-1. Investigate `.edata`; function-level diff against `RE/HALFLIFE_DC.EXE`; gameplay smoke test
-   (new game, first map transition, save/load) via scripted Flycast input.
+1. Attribute load and spike time: add profile timers around zlib inflate, texture/WAD piece load +
+   upload, model load, Mnemo purge/alloc; find callers of DC_fread with small record sizes.
+   Then pick the first optimisation from measured data.
    Also: master the original prototype through the same buildgdi path for an equal-layout reference disc.
 2. Add lightweight frame / load timing instrumentation behind a profile define.
 3. Kalisto 1999 D3D audit against `src/render` (no build needed — can start now).
