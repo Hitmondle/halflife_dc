@@ -46,9 +46,12 @@ _Last updated: 2026-11-29_
 1. **SH-4 toolchain.** Install the *Windows CE Toolkit for Visual C++ 6.0* Dreamcast edition (Dragon SDK
    toolkit: `shcl.exe`, `shasm.exe`, WCE linker, VC6 platform add-in). Without it nothing can be compiled,
    so no baseline build, no benchmarks, no optimisation can be verified.
-   In progress: VS6WCE.ISO (archive.org item `VS6WCE`, MD5 e28860bac628aac36e1cf01f97e05415) downloading
-   via qBittorrent to `E:\hldc-gold-2001\downloads\VS6WCE\`. Verify MD5, extract with 7-Zip, check
-   Authenticode signatures before running anything; if unsigned, the owner runs the installer.
+   VS6WCE.ISO downloaded, MD5 e28860bac628aac36e1cf01f97e05415 matches archive.org. Extracted (no execution)
+   to `E:\hldc-gold-2001\downloads\vs6wce_iso\`. Contains the generic Windows CE Toolkit for VC6:
+   `VC60_WINCETK\VCCE\SETUP.EXE` and loose compilers at `VCCE\WCE\WCE211\BIN\` (SHCL.EXE, SHASM.EXE,
+   C1_SH/C1XX_SH/CBE, LINK.EXE). **No file is Authenticode-signed**, so Claude does not run them; the owner
+   runs the installer into `D:\Visual Studio 6`. HPC/PsPC SDKs, VB toolkit and DirectX patch are not needed.
+   Every Dreamcast lib in the link line is already in `wcesdk211\lib\retail\` (checked 13/13).
 2. ~~GitHub~~ resolved (gh logged in as Hitmondle, fork created).
 3. ~~Publication~~ resolved: public fork approved. Still never push prototype data, discs or new SDK binaries.
 
