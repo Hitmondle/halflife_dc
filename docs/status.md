@@ -7,7 +7,10 @@ _Last updated: 2026-11-29_
 - Upstream: https://github.com/maximqaxd/halflife_dc, default branch `master`,
   baseline commit `a6cc5b7f44ab90624186d087d02161e12e381be7` (2026-09-16, "network: support serial PPP
   in universal image"), 250 commits. Tag `baseline-upstream-a6cc5b7`.
-- Branches: `gold-2001`, `mod-framework` (both at baseline + docs commit), `master` tracks upstream.
+- Fork: https://github.com/Hitmondle/halflife_dc (public, owner approved), remote `origin`.
+  Pushed: `gold-2001`, `mod-framework`, tag `baseline-upstream-a6cc5b7`.
+- Branches: `gold-2001` (tracks origin), `mod-framework`, `master` tracks upstream.
+- Commit identity (repo-local): `Hitmondle <Hitmondle@users.noreply.github.com>`.
 - Licensing: upstream has **no LICENSE file** (all rights reserved by default). It contains Valve SDK-derived
   code, reverse-engineered engine code, and ships Microsoft WinCE SDK 2.1 / DX6 headers+libs and
   `deploy/0winceos.bin`. A GitHub fork is allowed by GitHub ToS; publishing our changes publicly is a
@@ -43,9 +46,11 @@ _Last updated: 2026-11-29_
 1. **SH-4 toolchain.** Install the *Windows CE Toolkit for Visual C++ 6.0* Dreamcast edition (Dragon SDK
    toolkit: `shcl.exe`, `shasm.exe`, WCE linker, VC6 platform add-in). Without it nothing can be compiled,
    so no baseline build, no benchmarks, no optimisation can be verified.
-2. **GitHub.** No `gh` and no stored git credentials. Install GitHub CLI and run `gh auth login`, then fork.
-3. **Publication decision.** Upstream is unlicensed. Confirm whether the fork may be public (default GitHub
-   fork visibility) or should stay local / private.
+   In progress: VS6WCE.ISO (archive.org item `VS6WCE`, MD5 e28860bac628aac36e1cf01f97e05415) downloading
+   via qBittorrent to `E:\hldc-gold-2001\downloads\VS6WCE\`. Verify MD5, extract with 7-Zip, check
+   Authenticode signatures before running anything; if unsigned, the owner runs the installer.
+2. ~~GitHub~~ resolved (gh logged in as Hitmondle, fork created).
+3. ~~Publication~~ resolved: public fork approved. Still never push prototype data, discs or new SDK binaries.
 
 ## Next actions (in order)
 1. Once the toolchain is present: build unmodified `Release`, diff against `RE/HALFLIFE_DC.EXE`
