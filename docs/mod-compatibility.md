@@ -62,6 +62,21 @@ Splicing SDK 2.x pieces into the SDK 1.0 DC code snowballs, so OpFor will use hl
 - Entry points: all 32 the DC engine calls exist with the same names in SDK 2.x.
 - Save/restore: generate the function registry from every EXPORT member function.
 
+Boundary check (`tools/abi_diff.py`): only `entvars_t` and `edict_t` really differ between DC and SDK 2.x;
+globalvars_t, KeyValueData, cvar_t, SAVERESTOREDATA differ only in const/spacing; TraceResult and ENTITYTABLE
+are identical. `edict_t` has the same field *names* in a different order, and game code only uses names.
+Rule for the glue: **engine<->game types come from the DC engine headers (searched first), everything else
+from SDK 2.x.**
+
+Progress:
+1. [x] SDK 2.x entvars_t fields appended in `src/engine/progdefs.h` under `HLDC_MODS` (Gold byte-identical;
+   Darkstar still runs; ~196 bytes more per edict in mod builds).
+2. [ ] full-tree build mode: hlsdk-portable `dlls/` as the server, DC headers first.
+3. [ ] `g_engfuncs` table generated from the two enginecallback.h files; GETPLAYERAUTHID; PVS/PAS helpers.
+4. [ ] server-side event layer for the 29 events.
+5. [ ] generated entity table and save/restore registry for the whole tree.
+6. [ ] boot `of0a0`, then fix runtime issues (memory first).
+
 ## Known gaps
 - HUD text from `game_text` / `UTIL_HudMessage` does not show (client receives it; under investigation).
 - Mod skies: replaced by the stock desert sky; mod menu art (`gfx/shell`) is not used — mods appear on the
