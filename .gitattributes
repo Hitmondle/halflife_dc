@@ -7,3 +7,4 @@ RE/*.rep/** -text
 *.dsw text eol=crlf
 *.clw text eol=crlf
 *.mak text eol=crlf
+tools/ports/*.patch -text
