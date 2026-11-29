@@ -47,6 +47,21 @@ SDK 2.x, which declares every weapon class in `weapons.h` (OpFor's spore launche
 has the status bar (`SBAR_*`), observer support and HUD title fields. Next: bring those SDK 2.x declarations
 into `mods/gearbox` (patch), then save/restore registrations for OpFor's EXPORT functions, then boot `of0a0`.
 
+### Opposing Force: route decided (2026-11-29, `tools/engine_gap.py hlsdk-portable opfor`)
+Splicing SDK 2.x pieces into the SDK 1.0 DC code snowballs, so OpFor will use hlsdk-portable's complete
+`opfor` server code on top of a Dreamcast glue layer (mod builds only). Measured gap:
+- **Events:** the DC engine has no client event system (PC 1.1+ feature). 29 events, 74 call sites
+  (all weapons, train, vehicle) -> server-side event layer producing the same sound/anim/flash/brass.
+- **entvars_t:** DC layout is older (82 fields vs 123, different order). 19 SDK 2.x fields used
+  (endpos startpos impacttime starttime playerclass maxspeed fov weaponanim pushmsec bInDuck flTimeStepSound
+  flSwimTime flDuckTime oldbuttons groupinfo iuser1-3 fuser1) -> appended in mod builds.
+- **Engine calls:** game code calls PF_* directly on DC; SDK 2.x uses `g_engfuncs` (21 direct uses + macros)
+  -> table generated from both enginecallback.h files. 6 macros the DC engine lacks: PLAYBACK_EVENT_FULL,
+  PRECACHE_EVENT (event layer), GETPLAYERAUTHID ("LOOPBACK" in single player), SET_PAS/SET_PVS/
+  CHECK_VISIBILITY (only in network code the DC engine does not call).
+- Entry points: all 32 the DC engine calls exist with the same names in SDK 2.x.
+- Save/restore: generate the function registry from every EXPORT member function.
+
 ## Known gaps
 - HUD text from `game_text` / `UTIL_HudMessage` does not show (client receives it; under investigation).
 - Mod skies: replaced by the stock desert sky; mod menu art (`gfx/shell`) is not used — mods appear on the
