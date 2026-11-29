@@ -60,3 +60,9 @@ __pycache__/
 *.ps
 *.prp
 *.dat
+
+# gold-2001 fork: project docs and tools
+!CLAUDE.md
+!/docs/
+!/docs/*.md
+/work/
