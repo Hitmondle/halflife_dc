@@ -39,7 +39,8 @@ Current state and next action: `docs/status.md` (read first on resume, update at
 ## Commands
 - Build: `python -I tools\build_dc.py [--clean] [--ice-fallback] [--define NAME=VAL]`
   → `obj\WCESH4Rel\halflife_dc.exe` (log in `obj\WCESH4Rel\build.log`). Paths via `HLDC_WCE_BIN`, `HLDC_VC6`.
-  `--ice-fallback` is for testing only (toolkit 8281 crashes on 3 files; see status).
+  Compiler: eVT 3.0 WCE300 (SHCL 12.01.0014) at `E:\Microsoft eMbedded Tools\EVC\WCE300\BIN` (default).
+  Older 8281/8370 compilers ICE on 3 files; `--ice-fallback` exists only for those.
 - GDI: `utils\buildgdi.exe -rebuild -gdi <proto.gdi> -data <stage dir with HALFLIFE_DC.EXE> -output <dir>`
 - Boot test: `tools\flycast_boot_test.ps1 -Gdi <disc.gdi> -Out <dir>` (screenshots at 15/40/75 s).
 - Prototype manifest: `python -I tools\gdi_manifest.py <gdi> manifest <out.tsv>`

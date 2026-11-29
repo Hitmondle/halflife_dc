@@ -113,7 +113,7 @@ def run(cmd, cwd, log, env):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", default="Release")
-    ap.add_argument("--wce", default=os.environ.get("HLDC_WCE_BIN", r"E:\VCplusplus6\WCE\WCE211\BIN"))
+    ap.add_argument("--wce", default=os.environ.get("HLDC_WCE_BIN", r"E:\Microsoft eMbedded Tools\EVC\WCE300\BIN"))
     ap.add_argument("--vc6", default=os.environ.get("HLDC_VC6", r"D:\Visual Studio 6"))
     ap.add_argument("--define", action="append", default=[])
     ap.add_argument("--out", default=None, help="override obj root (default: dsp Output_Dir)")

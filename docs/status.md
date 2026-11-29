@@ -58,6 +58,17 @@ _Last updated: 2026-11-29_
 - **Emulator tested:** `tools/flycast_boot_test.ps1` → boots to the title screen ("Press Start") in Flycast.
   Gameplay not yet tested.
 
+## Compiler resolved (2026-11-29)
+- eMbedded Visual Tools 3.0 at `E:\Microsoft eMbedded Tools\EVC\` (owner-installed). Tested SH-4 compilers:
+  WCE211 12.00.8281 and WCE212 12.00.8370 (linker 6.01.8463) both ICE on the same 3 files.
+  **WCE300 SHCL 12.01.0014 / LINK 6.20.8700 builds all 234 files at full /O2 with no errors.** Now the default.
+  eVT 3.0 shipped in 2000, so it is a plausible June 2001 toolchain. eVC 4.0 (Downloads) not needed.
+- WCE300 build vs original: .text 0x16A3CC vs 0x1677D0 (+0.5%), .rdata 0x1AC3E vs 0x1915D, .data virtual
+  0x1BB9D5 vs 0x1ACAD9 (+60 KiB), new `.edata` 0x4B91 (exports; original has none, investigate:
+  likely `__declspec(dllexport)` in sources, costs RAM). Same 7 imported DLLs. Subsystem 2.12.
+- **Emulator tested:** `work\gdi_baseline_wce300\` boots to title screen in Flycast. This is the working
+  baseline build (`obj\WCE300Rel`). Gameplay not yet tested.
+
 ## Done
 - Baseline tag, branches, remote renamed to `upstream`.
 - `tools/gdi_manifest.py`: read-only GDI ISO walker (manifest + extract).
@@ -77,8 +88,8 @@ _Last updated: 2026-11-29_
 3. ~~Publication~~ resolved: public fork approved. Still never push prototype data, discs or new SDK binaries.
 
 ## Next actions (in order)
-1. Get a compiler that handles the three ICE files (eVC 3.0 SH-4 compiler or a Dragon SDK compiler update),
-   rebuild without fallback, then function-level diff against `RE/HALFLIFE_DC.EXE`.
+1. Investigate `.edata`; function-level diff against `RE/HALFLIFE_DC.EXE`; gameplay smoke test
+   (new game, first map transition, save/load) via scripted Flycast input.
    Also: master the original prototype through the same buildgdi path for an equal-layout reference disc.
 2. Add lightweight frame / load timing instrumentation behind a profile define.
 3. Kalisto 1999 D3D audit against `src/render` (no build needed — can start now).
