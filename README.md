@@ -31,6 +31,33 @@ Before building the project, you need to install:
 
 ## Building
 
+### One command (no IDE) — this fork
+
+Needs Python 3, the eMbedded Visual Tools 3.0 SH-4 compiler (`EVC\WCE300\BIN`) and linker
+(`EVC\WCE212\BIN\LINK.EXE`), a VC6 copy (for `mspdb60.dll`), and your May 15 prototype GDI.
+Set paths once (PowerShell):
+
+```powershell
+$env:HLDC_WCE_BIN   = 'E:\Microsoft eMbedded Tools\EVC\WCE300\BIN'
+$env:HLDC_LINK      = 'E:\Microsoft eMbedded Tools\EVC\WCE212\BIN\LINK.EXE'
+$env:HLDC_VC6       = 'D:\Visual Studio 6'
+$env:HLDC_PROTO_GDI = 'D:\ROMS\DC\Half-Life\Half-Life.GDI'
+$env:HLDC_FLYCAST   = 'D:\Flycast\flycast.exe'
+```
+
+| What | Command |
+|---|---|
+| Gold 2001 EXE | `python tools\build_dc.py` |
+| ...plus a GDI and boot it in Flycast | `python tools\build_dc.py --gdi out\gold --run` |
+| Profiling overlay build | `python tools\build_dc.py --define HLDC_PROFILE=1 --out ../obj/Prof` |
+| A mod (see `docs/mod-framework.md`) | `python tools\build_dc.py --mod mods\testmod --gdi out\testmod --run` |
+
+The prototype is only read; the GDI is a copy with the new EXE (and mod files) added.
+Why not a modern GCC/KallistiOS toolchain: the game is a Windows CE PE executable using Microsoft's
+SH-4 ABI and the WinCE/Direct3D runtime, which KOS GCC does not target. Swapping compilers would mean
+replacing Windows CE, which changes the result. Modern tooling is used around the period compiler instead
+(Python build/mastering, Flycast, scripted boot tests).
+
 ### Visual C++ 6.0
 
 Open the workspace at `projects\halflife_dc.dsw` and press `Build` -> `Build halflife_dc.exe`.

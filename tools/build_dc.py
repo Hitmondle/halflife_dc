@@ -10,7 +10,7 @@ usage: build_dc.py [--config Release|Debug] [--wce <dir with SHCL.EXE>] [--vc6 <
 Environment overrides: HLDC_WCE_BIN, HLDC_VC6.
 Full compiler output goes to <out>/build.log; only errors and warnings are echoed.
 """
-import argparse, os, re, shlex, subprocess, sys, time
+import argparse, os, re, shlex, shutil, subprocess, sys, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PROJ = os.path.join(ROOT, "projects")
@@ -122,25 +122,33 @@ def main():
     ap.add_argument("--clean", action="store_true")
     ap.add_argument("--ice-fallback", action="store_true",
                     help="recompile files that crash the 8281 back-end with /Od (non-faithful, testing only)")
+    ap.add_argument("--mod", help="mod folder (dlls/, cl_dlls/, data/); builds a separate mod EXE")
+    ap.add_argument("--gdi", help="also master a GDI into this folder (needs HLDC_PROTO_GDI or --proto)")
+    ap.add_argument("--proto", default=os.environ.get("HLDC_PROTO_GDI", r"D:\ROMS\DC\Half-Life\Half-Life.GDI"))
+    ap.add_argument("--run", action="store_true", help="boot the mastered GDI in Flycast (HLDC_FLYCAST)")
     a = ap.parse_args()
     fallback = []
+    mod = setup_mod(a) if a.mod else None
 
     env = dict(os.environ)
     env["PATH"] = os.pathsep.join([a.wce, os.path.join(a.vc6, r"Common\MSDev98\Bin"),
                                    os.path.join(a.vc6, r"VC98\Bin"), env.get("PATH", "")])
-    env["INCLUDE"] = os.pathsep.join([os.path.join(ROOT, "wcesdk211", "inc"), os.path.join(ROOT, "dx6sdk", "include")])
+    env["INCLUDE"] = os.pathsep.join(([mod["gen"]] if mod else []) +
+                                     [os.path.join(ROOT, "wcesdk211", "inc"), os.path.join(ROOT, "dx6sdk", "include")])
     env["LIB"] = os.pathsep.join([os.path.join(ROOT, "wcesdk211", "lib", "retail"), os.path.join(ROOT, "dx6sdk", "lib")])
     shcl = os.path.join(a.wce, "SHCL.EXE")
     link = a.linker or os.path.join(a.wce, "LINK.EXE")
 
     first = parse_dsp("halflife_dc", a.config)
-    objroot = os.path.normpath(os.path.join(PROJ, a.out or first["outdir"]))
+    objroot = os.path.normpath(os.path.join(PROJ, a.out or (mod and mod["out"]) or first["outdir"]))
     os.makedirs(objroot, exist_ok=True)
     log = open(os.path.join(objroot, "build.log"), "w")
     t0 = time.time()
     errors = 0
     for name in ORDER:
         p = parse_dsp(name, a.config)
+        if mod:
+            add_mod_sources(p, mod["sources"].get(name, []))
         outdir = objroot
         intdir = os.path.join(objroot, os.path.basename(p["intdir"]))
         os.makedirs(intdir, exist_ok=True)
@@ -196,7 +204,96 @@ def main():
     for name, path, label, rc in fallback:
         print("WARNING non-faithful object: %s/%s built with %s (rc=%d)" % (name, path, label, rc))
     print("done in %.0fs, %d failing step(s); log: %s" % (time.time() - t0, errors, os.path.join(objroot, "build.log")))
-    sys.exit(1 if errors else 0)
+    if errors:
+        sys.exit(1)
+    if a.gdi:
+        gdi = master_gdi(a, os.path.join(objroot, "halflife_dc.exe"), mod)
+        if a.run:
+            flycast = os.environ.get("HLDC_FLYCAST", r"D:\Flycast\flycast.exe")
+            subprocess.Popen([flycast, gdi], cwd=os.path.dirname(flycast))
+
+
+# ---------------------------------------------------------------------------
+# Mod builds: the mod's game code is compiled into the same static EXE.
+# A mod folder holds dlls/*.cpp (server game code), cl_dlls/*.cpp (client),
+# data/ (files placed on the disc under /<MODNAME>/). A source file with the
+# same name as an SDK file replaces it; others are added.
+# ---------------------------------------------------------------------------
+MOD_SRC_DIRS = {"halflife": "dlls", "client": "cl_dlls"}
+
+
+def setup_mod(a):
+    root = os.path.abspath(a.mod)
+    name = os.path.basename(root.rstrip("\\/")).upper()
+    if not re.match(r"^[A-Z0-9_]{1,8}$", name):
+        sys.exit("mod folder name must be 1-8 chars A-Z 0-9 _ (ISO9660 directory): " + name)
+    if name in ("VALVE", "BARNEY"):
+        sys.exit("mod folder may not reuse a campaign directory name: " + name)
+    out = "../obj/Mod_" + name
+    gen = os.path.normpath(os.path.join(PROJ, out, "gen"))
+    os.makedirs(gen, exist_ok=True)
+    sources = {}
+    for proj, sub in MOD_SRC_DIRS.items():
+        d = os.path.join(root, sub)
+        if os.path.isdir(d):
+            sources[proj] = sorted(os.path.join(d, f) for f in os.listdir(d) if re.search(r"\.(c|cpp)$", f, re.I))
+    write_mod_tables(gen, sources.get("halflife", []))
+    a.define += ["HLDC_MODS=1", 'HLDC_MOD_DIR="%s"' % name]
+    print("mod %s: %s" % (name, ", ".join("%s %d files" % (k, len(v)) for k, v in sources.items()) or "data only"))
+    return {"name": name, "root": root, "gen": gen, "out": out, "sources": sources}
+
+
+def add_mod_sources(p, files):
+    by_base = {os.path.basename(f["path"]).lower(): f for f in p["files"]}
+    for src in files:
+        f = by_base.get(os.path.basename(src).lower())
+        if f:
+            f["path"] = src            # replaces the SDK file, keeps its per-file flags
+        else:
+            p["files"].append({"path": src, "add": [], "sub": [], "exclude": False})
+
+
+def write_mod_tables(gen, server_sources):
+    """mod_entities.inc / mod_saveexports.inc: only names the base game does not already have."""
+    base_ents = set(re.findall(r'\{ "(\w+)", \w+ \}', open(os.path.join(ROOT, "src", "engine", "entityclass.c")).read()))
+    base_saves = set(re.findall(r"SAVE_EXPORT\((\w+)\)", open(os.path.join(ROOT, "src", "halflife", "saveexports.inc")).read()))
+    ents, saves = [], []
+    for src in server_sources:
+        text = open(src, encoding="latin-1").read()
+        ents += [n for n in re.findall(r"^\s*LINK_ENTITY_TO_CLASS\s*\(\s*(\w+)", text, re.M) if n not in base_ents]
+        saves += [n for n in re.findall(r"^void\s+SR_Register_(\w+)\s*\(\s*void\s*\)", text, re.M) if n not in base_saves]
+    with open(os.path.join(gen, "mod_entities.inc"), "w") as f:
+        f.write("".join("HLDC_MOD_ENTITY( %s )\n" % n for n in sorted(set(ents))))
+    with open(os.path.join(gen, "mod_saveexports.inc"), "w") as f:
+        f.write("".join("SAVE_EXPORT(%s)\n" % n for n in sorted(set(saves))))
+    print("mod tables: %d new entities, %d save registrations" % (len(set(ents)), len(set(saves))))
+
+
+def master_gdi(a, exe, mod):
+    """Copy the prototype disc with the new EXE (and mod data) overlaid. The prototype is only read."""
+    out = os.path.abspath(a.gdi)
+    stage = out + "_stage"
+    if os.path.isdir(stage):
+        shutil.rmtree(stage)
+    os.makedirs(stage)
+    os.makedirs(out, exist_ok=True)
+    shutil.copy2(exe, os.path.join(stage, "HALFLIFE_DC.EXE"))
+    if mod and os.path.isdir(os.path.join(mod["root"], "data")):
+        for dirpath, _, files in os.walk(os.path.join(mod["root"], "data")):
+            rel = os.path.relpath(dirpath, os.path.join(mod["root"], "data"))
+            dst = os.path.join(stage, mod["name"], *(p.upper() for p in rel.split(os.sep) if p != "."))
+            os.makedirs(dst, exist_ok=True)
+            for fn in files:
+                shutil.copy2(os.path.join(dirpath, fn), os.path.join(dst, fn.upper()))
+    for f in os.listdir(out):
+        os.remove(os.path.join(out, f))
+    r = subprocess.run([os.path.join(ROOT, "utils", "buildgdi.exe"), "-rebuild", "-gdi", a.proto,
+                        "-data", stage, "-output", out], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    gdi = os.path.join(out, "disc.gdi")
+    if r.returncode or not os.path.exists(gdi):
+        sys.exit("buildgdi failed:\n" + r.stdout.decode("latin-1")[-2000:])
+    print("GDI: " + gdi)
+    return gdi
 
 
 if __name__ == "__main__":

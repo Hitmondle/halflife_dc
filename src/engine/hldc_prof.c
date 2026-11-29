@@ -168,10 +168,40 @@ void Prof_FrameMark( void )
 	s_ioTicks = 0;
 }
 
+/* Last console lines, shown on screen because the Dreamcast build has no console view. */
+#define CON_LINES	8
+#define CON_COLS	72
+static char	s_con[CON_LINES][CON_COLS];
+static int	s_conHead, s_conCol;
+
+void Prof_ConsoleText( const char *msg )
+{
+	for (; *msg; msg++)
+	{
+		if (*msg == '\n' || s_conCol >= CON_COLS - 1)
+		{
+			s_conHead = (s_conHead + 1) % CON_LINES;
+			s_conCol = 0;
+			s_con[s_conHead][0] = 0;
+			if (*msg == '\n')
+				continue;
+		}
+		if ((unsigned char)*msg >= ' ')
+		{
+			s_con[s_conHead][s_conCol++] = *msg;
+			s_con[s_conHead][s_conCol] = 0;
+		}
+	}
+}
+
 void Prof_Draw( void )
 {
+	int	i;
+
 	DCV_TexState_Blend();
 	DCV_SetHudDepth(6.5f);
+	for (i = 1; i <= CON_LINES; i++)
+		Text_DrawString(0.5f, 0.5f, s_con[(s_conHead + i) % CON_LINES], 40, 330 + i * 12, 200, 200, 200);
 	if (s_line1[0])
 		Text_DrawString(0.5f, 0.5f, s_line1, 40, 30, 255, 255, 0);
 	if (s_line2[0])

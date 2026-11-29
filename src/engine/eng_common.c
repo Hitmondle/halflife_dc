@@ -3640,7 +3640,13 @@ void COM_InitFilesystem( void )
 	if (i && i < com_argc - 1)
 	{
 		com_modified = TRUE;
+#if HLDC_MODS
+		// Flag 1 = startup path: survives the campaign menu's "gamedir valve/barney",
+		// which otherwise drops every non-startup directory from the search path.
+		COM_AddGameDirectory(1, basedir, com_argv[i + 1]);
+#else
 		COM_AddGameDirectory(0, basedir, com_argv[i + 1]);
+#endif
 	}
 
 //

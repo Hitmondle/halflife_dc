@@ -27,6 +27,15 @@
 #define HLDC_PROFILE 0
 #endif
 
+//
+// GoldSrc mod build (tools/build_dc.py --mod <dir>): runs with -game HLDC_MOD_DIR,
+// links the mod's game sources and their generated entity/save tables, and execs
+// maps/<map>.cfg after each map load. Must stay 0 for the Gold 2001 build.
+//
+#ifndef HLDC_MODS
+#define HLDC_MODS 0
+#endif
+
 #if HLDC_MP
 #undef HLDC_FIXES
 #define HLDC_FIXES 1

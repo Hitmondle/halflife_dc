@@ -428,6 +428,14 @@ void CL_ParsePacketEntities( qboolean delta )
 #if HLDC_PROFILE
 		Prof_LoadEnd();
 #endif
+#if HLDC_MODS
+		{
+			// Per-map mod script, e.g. TESTMOD/maps/c0a0.cfg; a missing file is harmless.
+			char base[MAX_OSPATH];
+			COM_FileBase(cl.worldmodel->name, base);
+			Cbuf_AddText(va("exec maps/%s.cfg\n", base));
+		}
+#endif
 	}
 
 	// Frame # of packet we are deltaing to
