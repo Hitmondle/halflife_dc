@@ -390,6 +390,301 @@ void CL_PlaybackEventLocal( int flags, const edict_t *pInvoker, unsigned short e
 	CL_QueueEvent(eventindex, (flags & FEV_RELIABLE) != 0, delay > 0.0f ? delay : 0.0f, &args);
 }
 
+/* ---------------------------------------------------------------- client event_api (SDK event_api.h v1)
+ * What SDK 2.x client event code calls. Built on the engine's own client prediction (pmove physents,
+ * CL_SetSolidPlayers), sound and BSP code. */
+
+#include "event_api.h"
+#include "pmove.h"
+
+extern msurface_t *SurfaceAtPoint( model_t *pModel, mnode_t *node, vec_t *start, vec_t *end );
+
+static int	ev_saved_numphysent = -1;
+static int	ev_saved_usehull;
+
+static void EV_PlaySound( int ent, float *origin, int channel, const char *sample, float volume, float attenuation, int fFlags, int pitch )
+{
+	sfx_t	*sfx;
+	vec3_t	org;
+
+	if (!sample || !sample[0])
+		return;
+	sfx = S_FindName((char *)sample);
+	if (!sfx)
+		return;
+	if (origin)
+	{
+		VectorCopy(origin, org);
+	}
+	else if (ent >= 0 && ent < MAX_EDICTS)
+	{
+		VectorCopy(cl_entities[ent].origin, org);
+	}
+	else
+	{
+		VectorClear(org);
+	}
+	S_StartDynamicSound(ent, channel, sfx, org, volume, attenuation, fFlags, pitch);
+}
+
+/* The DC mixer stops by entity+channel; the sample name only disambiguates on PC, where one channel can
+ * hold one sound anyway, so stopping the channel is the same result. */
+static void EV_StopSound( int ent, int channel, const char *sample )
+{
+	S_StopSound(ent, channel);
+}
+
+static void EV_StopAllSounds( int entnum, int entchannel )
+{
+	S_StopSound(entnum, entchannel);
+}
+
+static int EV_FindModelIndex( const char *pmodel )
+{
+	int i;
+
+	if (!pmodel)
+		return 0;
+	for (i = 1; i < MAX_MODELS && cl.model_precache[i]; i++)
+	{
+		if (!Q_strcasecmp(cl.model_precache[i]->name, (char *)pmodel))
+			return i;
+	}
+	return 0;
+}
+
+/* SDK convention: playernum = entity index - 1. */
+static int EV_IsLocal( int playernum )
+{
+	return playernum == cl.playernum;
+}
+
+static player_state_t *EV_LocalState( void )
+{
+	return &cl.frames[cls.netchan.outgoing_sequence & cl_update_mask].playerstate[cl.playernum];
+}
+
+static int EV_LocalPlayerDucking( void )
+{
+	return EV_LocalState()->usehull == 1;
+}
+
+static void EV_LocalPlayerViewheight( float *viewheight )
+{
+	viewheight[0] = 0.0f;
+	viewheight[1] = 0.0f;
+	viewheight[2] = cl.viewheight;
+}
+
+static void EV_LocalPlayerBounds( int hull, float *mins, float *maxs )
+{
+	if (hull < 0 || hull > 2)
+		hull = 0;	/* the DC player has three hulls: standing, ducked, point */
+	VectorCopy(player_mins[hull], mins);
+	VectorCopy(player_maxs[hull], maxs);
+}
+
+static int EV_IndexFromTrace( struct pmtrace_s *tr )
+{
+	if (!tr || tr->ent < 0 || tr->ent >= pmove.numphysent)
+		return 0;
+	return pmove.physents[tr->ent].info;
+}
+
+static struct physent_s *EV_GetPhysent( int idx )
+{
+	if (idx < 0 || idx >= pmove.numphysent)
+		return NULL;
+	return &pmove.physents[idx];
+}
+
+/* The DC engine always includes the local client in its player list; the flag is accepted for the API. */
+static void EV_SetUpPlayerPrediction( int dopred, int bIncludeLocalClient )
+{
+	CL_SetUpPlayerPrediction(dopred ? TRUE : FALSE);
+}
+
+/* Push/Pop bracket EV_SetSolidPlayers + traces: players are appended after the world physents, so
+ * restoring the count and hull is the whole state that has to come back. */
+static void EV_PushPMStates( void )
+{
+	ev_saved_numphysent = pmove.numphysent;
+	ev_saved_usehull = pmove.usehull;
+}
+
+static void EV_PopPMStates( void )
+{
+	if (ev_saved_numphysent < 0)
+		return;
+	pmove.numphysent = ev_saved_numphysent;
+	pmove.usehull = ev_saved_usehull;
+	ev_saved_numphysent = -1;
+}
+
+static void EV_SetSolidPlayers( int playernum )
+{
+	CL_SetSolidPlayers(playernum);
+}
+
+static void EV_SetTraceHull( int hull )
+{
+	pmove.usehull = hull;
+}
+
+/* Ignored physents are moved out of the world for the length of the trace and then put back,
+ * so indices in the result stay valid. */
+#define EV_FAR	99999.0f
+
+static void EV_PlayerTraceIgnoring( float *start, float *end, int traceFlags, int ignore_pe,
+	int (*pfnIgnore)( struct physent_s *pe ), struct pmtrace_s *tr )
+{
+	static vec3_t	saved[MAX_PHYSENTS];
+	static byte		moved[MAX_PHYSENTS];
+	int				i;
+
+	for (i = 0; i < pmove.numphysent; i++)
+	{
+		moved[i] = (i == ignore_pe) || (pfnIgnore && pfnIgnore(&pmove.physents[i]));
+		if (moved[i])
+		{
+			VectorCopy(pmove.physents[i].origin, saved[i]);
+			pmove.physents[i].origin[0] = pmove.physents[i].origin[1] = pmove.physents[i].origin[2] = EV_FAR;
+		}
+	}
+
+	*tr = PM_PlayerMove(start, end, traceFlags);
+
+	for (i = 0; i < pmove.numphysent; i++)
+	{
+		if (moved[i])
+			VectorCopy(saved[i], pmove.physents[i].origin);
+	}
+}
+
+static void EV_PlayerTrace( float *start, float *end, int traceFlags, int ignore_pe, struct pmtrace_s *tr )
+{
+	EV_PlayerTraceIgnoring(start, end, traceFlags, ignore_pe, NULL, tr);
+}
+
+static void EV_PlayerTraceExt( float *start, float *end, int traceFlags, int (*pfnIgnore)( struct physent_s *pe ), struct pmtrace_s *tr )
+{
+	EV_PlayerTraceIgnoring(start, end, traceFlags, -1, pfnIgnore, tr);
+}
+
+/* Same as svc_weaponanim: restart the view model on this sequence and body. */
+static void EV_WeaponAnimation( int sequence, int body )
+{
+	cl.weaponstarttime = 0.0f;
+	cl.weaponsequence = sequence;
+	cl.viewent.baseline.body = body;
+}
+
+/* The surface a ray hits on brush physent 'ground' (0 = world), in that model's space like TraceTexture. */
+static msurface_t *EV_SurfaceAt( int ground, float *vstart, float *vend )
+{
+	physent_t	*pe;
+	vec3_t		start, end, forward, right, up, temp;
+
+	if (ground < 0 || ground >= pmove.numphysent)
+		return NULL;
+	pe = &pmove.physents[ground];
+	if (!pe->model || pe->model->type != mod_brush)
+		return NULL;
+
+	VectorSubtract(vstart, pe->origin, start);
+	VectorSubtract(vend, pe->origin, end);
+	if (pe->angles[0] || pe->angles[1] || pe->angles[2])
+	{
+		AngleVectors(pe->angles, forward, right, up);
+		VectorCopy(start, temp);
+		start[0] = DotProduct(forward, temp);
+		start[1] = -DotProduct(right, temp);
+		start[2] = DotProduct(up, temp);
+		VectorCopy(end, temp);
+		end[0] = DotProduct(forward, temp);
+		end[1] = -DotProduct(right, temp);
+		end[2] = DotProduct(up, temp);
+	}
+	return SurfaceAtPoint(pe->model, pe->model->nodes + pe->model->hulls[0].firstclipnode, start, end);
+}
+
+static const char *EV_TraceTexture( int ground, float *vstart, float *vend )
+{
+	msurface_t *surf = EV_SurfaceAt(ground, vstart, vend);
+
+	if (!surf || !surf->texinfo || !surf->texinfo->texture)
+		return NULL;
+	return surf->texinfo->texture->name;
+}
+
+static struct msurface_s *EV_TraceSurface( int ground, float *vstart, float *vend )
+{
+	return EV_SurfaceAt(ground, vstart, vend);
+}
+
+/* Drop queued events of one entity, optionally only one event name. */
+static void EV_KillEvents( int entnum, const char *eventname )
+{
+	int i;
+
+	for (i = 0; i < HLDC_EVENT_QUEUE; i++)
+	{
+		if (cl_queue[i].index && cl_queue[i].args.entindex == entnum
+			&& (!eventname || !Q_strcasecmp(cl_event_names[cl_queue[i].index], (char *)eventname)))
+			cl_queue[i].index = 0;
+	}
+}
+
+static unsigned short EV_IndexForEvent( const char *name )
+{
+	return CL_PrecacheEventLocal(0, name);
+}
+
+static const char *EV_EventForIndex( unsigned short index )
+{
+	if (index < 1 || index >= HLDC_MAX_EVENTS || !cl_event_names[index][0])
+		return NULL;
+	return cl_event_names[index];
+}
+
+static const char *EV_SoundForIndex( int index )
+{
+	if (index < 1 || index >= MAX_SOUNDS || !cl.sound_precache[index])
+		return NULL;
+	return cl.sound_precache[index]->name;
+}
+
+event_api_t hldc_event_api =
+{
+	EVENT_API_VERSION,
+	EV_PlaySound,
+	EV_StopSound,
+	EV_FindModelIndex,
+	EV_IsLocal,
+	EV_LocalPlayerDucking,
+	EV_LocalPlayerViewheight,
+	EV_LocalPlayerBounds,
+	EV_IndexFromTrace,
+	EV_GetPhysent,
+	EV_SetUpPlayerPrediction,
+	EV_PushPMStates,
+	EV_PopPMStates,
+	EV_SetSolidPlayers,
+	EV_SetTraceHull,
+	EV_PlayerTrace,
+	EV_WeaponAnimation,
+	CL_PrecacheEventLocal,
+	CL_PlaybackEventLocal,
+	EV_TraceTexture,
+	EV_StopAllSounds,
+	EV_KillEvents,
+	EV_IndexForEvent,
+	EV_EventForIndex,
+	EV_PlayerTraceExt,
+	EV_SoundForIndex,
+	EV_TraceSurface,
+};
+
 /* Once per client frame, after the server messages of this frame are parsed. */
 void CL_FireEvents( void )
 {

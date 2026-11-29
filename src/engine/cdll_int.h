@@ -137,6 +137,7 @@ typedef struct cl_enginefuncs_s
 	unsigned short (*pfnPrecacheEvent) ( int type, const char *psz );
 	void  (*pfnPlaybackEvent) ( int flags, const struct edict_s *pInvoker, unsigned short eventindex, float delay,
 		float *origin, float *angles, float fparam1, float fparam2, int iparam1, int iparam2, int bparam1, int bparam2 );
+	struct event_api_s *pEventAPI;
 #endif
 } cl_enginefunc_t;
 

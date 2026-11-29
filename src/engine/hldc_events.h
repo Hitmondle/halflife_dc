@@ -24,6 +24,7 @@ void			CL_ClearEvents( void );
 void			CL_ParseHLDCEvent( void );
 void			CL_FireEvents( void );
 unsigned short	CL_PrecacheEventLocal( int type, const char *psz );
+extern struct event_api_s hldc_event_api;
 void			CL_PlaybackEventLocal( int flags, const struct edict_s *pInvoker, unsigned short eventindex, float delay,
 					float *origin, float *angles, float fparam1, float fparam2, int iparam1, int iparam2, int bparam1, int bparam2 );
 

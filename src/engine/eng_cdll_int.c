@@ -89,6 +89,7 @@ void ClientDLL_Init( void )
 	hldc_cl_engfuncs.pfnHookEvent = CL_HookEvent;
 	hldc_cl_engfuncs.pfnPrecacheEvent = CL_PrecacheEventLocal;
 	hldc_cl_engfuncs.pfnPlaybackEvent = CL_PlaybackEventLocal;
+	hldc_cl_engfuncs.pEventAPI = &hldc_event_api;
 	if (!Initialize(&hldc_cl_engfuncs, CLDLL_INTERFACE_VERSION))
 		Sys_Error("Client Initialize() rejected interface version %d\n", CLDLL_INTERFACE_VERSION);
 #endif

@@ -16,8 +16,8 @@ Measured with `python -I tools\interface_gap.py <hlsdk-portable clone> opfor [--
 | `DLL_FUNCTIONS` | engine -> game | 50 | 34 | 34 |
 | `NEW_DLL_FUNCTIONS` | engine -> game | 5 | 0 | 0 |
 | `enginefuncs_t` | game -> engine | 161 | 120 | **122** (PRECACHE_EVENT, PLAYBACK_EVENT_FULL) |
-| `cl_enginefunc_t` | client -> engine | 131 | 49 | **52** (pfnHookEvent, pfnPrecacheEvent, pfnPlaybackEvent) |
-| `event_api` | client -> engine | 27 | 0 | 0 |
+| `cl_enginefunc_t` | client -> engine | 131 | 49 | **53** (pfnHookEvent, pfnPrecacheEvent, pfnPlaybackEvent, pEventAPI) |
+| `event_api` | client -> engine | 27 | 0 | **27** (all; see below) |
 | `efx_api` (temp entities) | client -> engine | 78 | 65 | 65 |
 | `tri_api` | client -> engine | 19 | 4 | 4 |
 | `demo_api` | client -> engine | 4 | 0 | 0 |
@@ -39,20 +39,27 @@ Used by every SDK 2.x mod's weapons (sounds, muzzle flash, shells), trains, vehi
 - **Verified in Flycast:** test mod entity -> late precache -> reliable playback with 0.5 s delay -> client hook
   checked every parameter: `TESTMOD event: PASS ent 55 f 1.50 -2.25 i 42 -7 b 1 0`.
 
+## Done: client event API (`gEngfuncs.pEventAPI`, `hldc_events.c`)
+All 26 functions of SDK `event_api.h` v1, on the engine's own client prediction, sound and BSP code:
+sounds by name/entity/channel, model and event index lookups, local player (ducking from the predicted frame,
+view height, three DC hulls), prediction setup + Push/Pop + solid players + hull, player traces (ignored physents
+are moved out of the world for the trace, so result indices stay valid), weapon animation (same as
+svc_weaponanim), texture/surface traces on any brush physent (rotation handled like the server's TraceTexture),
+KillEvents, client-side precache/playback. DC notes: StopSound stops by entity+channel (one sound per channel);
+bounds clamp to the DC's three player hulls. `pmtrace_t`/`physent_t` got their SDK struct tags (layout unchanged).
+**Verified in Flycast:** weapon-style sequence from an event -> `TESTMOD event_api: PASS floor 52 units,
+ent 18, tex tmnl_lgtbrd2, player.mdl 220, local 0, view 28`.
+
 ## Next, in order of how many mods need it
-1. `event_api` (27): what SDK 2.x client event code calls — EV_PlaySound/StopSound, EV_WeaponAnimation,
-   EV_SetUpPlayerPrediction/PushPMStates/PopPMStates/SetSolidPlayers/SetTraceHull/PlayerTrace (client-side traces),
-   EV_IndexFromTrace, EV_GetPhysent, EV_LocalPlayer*, EV_FindModelIndex, EV_TraceTexture, EV_KillEvents. Needs a
-   client-side trace against the world and players; the DC engine has the pieces (cl prediction, pmove).
-2. `cl_enginefunc_t` members used by HUD and event code: GetLocalPlayer, GetViewModel, GetEntityByIndex,
+1. `cl_enginefunc_t` members used by HUD and event code: GetLocalPlayer, GetViewModel, GetEntityByIndex,
    GetClientTime, CL_LoadModel, pfnWeaponAnim, pfnGetCvarPointer, Get/SetViewAngles, GetMaxClients,
    pfnGetLevelName, pfnGetGameDirectory, COM_ParseFile, ServerInfo/PlayerInfo_ValueForKey, Con_NPrintf, then the rest.
-3. `efx_api` remainder (13) and `tri_api` (15): custom effects and HUD triangles.
-4. `NEW_DLL_FUNCTIONS`: OnFreeEntPrivateData, GameShutdown, ShouldCollide (engine calls them when present).
-5. `enginefuncs_t` remainder that single-player mods use: Cvar_DirectSet, AddServerCommand, GetPlayerAuthId
+2. `efx_api` remainder (13) and `tri_api` (15): custom effects and HUD triangles.
+3. `NEW_DLL_FUNCTIONS`: OnFreeEntPrivateData, GameShutdown, ShouldCollide (engine calls them when present).
+4. `enginefuncs_t` remainder that single-player mods use: Cvar_DirectSet, AddServerCommand, GetPlayerAuthId
    ("LOOPBACK"), CheckParm, GetFileSize, SetGroupMask/groupinfo, Get/SetPhysicsKeyValue, SequenceGet/
    PickSentence, CreateInstancedBaseline, SetFatPVS/PAS/CheckVisibility.
-6. `DLL_FUNCTIONS` prediction/networking members (AddToFullPack, UpdateClientData, GetWeaponData, CmdStart/End,
+5. `DLL_FUNCTIONS` prediction/networking members (AddToFullPack, UpdateClientData, GetWeaponData, CmdStart/End,
    RegisterEncoders + Delta*): only needed with client-side prediction and delta networking, which the DC engine
    does not have; mods work without them (server-authoritative weapons, events as above).
 

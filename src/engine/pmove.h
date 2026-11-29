@@ -15,7 +15,7 @@ typedef struct
 	float	dist;
 } pmplane_t;
 
-typedef struct
+typedef struct pmtrace_s	// tag so SDK 2.x code can name it (event_api.h); layout unchanged
 {
 	qboolean	allsolid;	      // if true, plane is not valid
 	qboolean	startsolid;	      // if true, the initial point was in a solid area
@@ -32,7 +32,7 @@ typedef struct
 
 #define	MAX_PHYSENTS 600 		  // Must have room for all entities in the world.
 #define	MAX_MOVEENTS 16		  // Pushers the player can be standing on.
-typedef struct
+typedef struct physent_s	// tag so SDK 2.x code can name it (event_api.h); layout unchanged
 {
 	vec3_t			origin;               // Model's origin in world coordinates.
 	model_t*		model;		          // only for bsp models

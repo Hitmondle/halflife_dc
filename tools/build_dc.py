@@ -99,6 +99,43 @@ def flags_for(base, f, defines):
     return toks
 
 
+INCLUDE_RE = re.compile(r'^\s*#\s*include\s+"([^"]+)"', re.M)
+_dep_cache = {}
+
+
+def include_dirs(toks, env):
+    """Directories quoted #includes resolve against: /I flags, then the repo's INCLUDE entries."""
+    dirs = [os.path.normpath(os.path.join(PROJ, toks[i + 1])) for i, t in enumerate(toks[:-1]) if t == "/I"]
+    dirs += [d for d in env.get("INCLUDE", "").split(os.pathsep) if d.startswith(ROOT)]
+    forced = [os.path.normpath(t[3:]) for t in toks if t.startswith("/FI")]
+    return tuple(dirs), tuple(forced)
+
+
+def newest_dep(src, dirs_forced):
+    """Latest mtime of a source and everything it #includes (quoted includes, recursively). Without this a
+    changed header, or a .c file included into another (hldc_events.c into host.c), would not rebuild."""
+    dirs, forced = dirs_forced
+    seen, newest = set(), 0.0
+    stack = [src] + list(forced)
+    while stack:
+        path = stack.pop()
+        if path in seen or not os.path.exists(path):
+            continue
+        seen.add(path)
+        newest = max(newest, os.path.getmtime(path))
+        if path not in _dep_cache:
+            names = INCLUDE_RE.findall(open(path, encoding="latin-1").read())
+            _dep_cache[path] = names
+        here = os.path.dirname(path)
+        for name in _dep_cache[path]:
+            for d in (here,) + dirs:
+                cand = os.path.normpath(os.path.join(d, name))
+                if os.path.exists(cand):
+                    stack.append(cand)
+                    break
+    return newest
+
+
 def run(cmd, cwd, log, env):
     log.write("\n> " + subprocess.list2cmdline(cmd) + "\n")
     r = subprocess.run(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -164,7 +201,7 @@ def main():
             src = os.path.normpath(os.path.join(PROJ, f["path"]))
             obj = os.path.join(intdir, os.path.splitext(os.path.basename(src))[0] + ".obj")
             objs.append(obj)
-            if a.clean or not os.path.exists(obj) or os.path.getmtime(obj) < os.path.getmtime(src):
+            if a.clean or not os.path.exists(obj) or os.path.getmtime(obj) < newest_dep(src, include_dirs(toks, env)):
                 groups.setdefault(tuple(toks), []).append(src)
         for toks, srcs in groups.items():
             cmd = [shcl] + list(toks) + ["/c", "/Fo" + intdir + "\\", "/Fd" + os.path.join(intdir, name + ".pdb")] + srcs

@@ -1,19 +1,60 @@
-// TESTMOD client side: registers the event hook the SDK 2.x way (EV_HookEvents via gEngfuncs)
-// and checks every parameter the server sent. Original code.
+// TESTMOD client side: registers the event hook the SDK 2.x way (EV_HookEvents via gEngfuncs),
+// checks every parameter the server sent, and drives gEngfuncs.pEventAPI the way weapon event
+// code does (prediction setup, solid players, hull trace, texture trace, sound). Original code.
 
 #include "hud.h"
 #include "util.h"
+#include "const.h"
+#include "pmtrace.h"
 #include "event_args.h"
+#include "event_api.h"
+
+#ifndef PM_STUDIO_BOX
+#define PM_STUDIO_BOX	0x00000002	// pm_defs.h: boxes for studio models
+#endif
 
 extern "C" void Con_Printf( char *fmt, ... );
 
 static void EV_HLDCTest( struct event_args_s *args )
 {
-	int ok = args->fparam1 == 1.5f && args->fparam2 == -2.25f && args->iparam1 == 42 && args->iparam2 == -7
-		&& args->bparam1 == 1 && args->bparam2 == 0 && args->entindex > 0;
+	event_api_t		*ev = gEngfuncs.pEventAPI;
+	pmtrace_t		tr;
+	float			start[3], end[3], view[3];
+	const char		*tex;
+	int				params, traced, model, local;
 
-	Con_Printf( "TESTMOD event: %s ent %d f %.2f %.2f i %d %d b %d %d\n", ok ? "PASS" : "FAIL",
+	params = args->fparam1 == 1.5f && args->fparam2 == -2.25f && args->iparam1 == 42 && args->iparam2 == -7
+		&& args->bparam1 == 1 && args->bparam2 == 0 && args->entindex > 0;
+	Con_Printf( "TESTMOD event: %s ent %d f %.2f %.2f i %d %d b %d %d\n", params ? "PASS" : "FAIL",
 		args->entindex, args->fparam1, args->fparam2, args->iparam1, args->iparam2, args->bparam1, args->bparam2 );
+
+	if ( !ev || ev->version != EVENT_API_VERSION )
+	{
+		Con_Printf( "TESTMOD event_api: FAIL (missing or wrong version)\n" );
+		return;
+	}
+
+	// The usual weapon-event sequence: trace from the event origin straight down to the floor.
+	start[0] = args->origin[0]; start[1] = args->origin[1]; start[2] = args->origin[2] + 16;
+	end[0] = start[0]; end[1] = start[1]; end[2] = start[2] - 4096;
+
+	ev->EV_SetUpPlayerPrediction( 0, 1 );
+	ev->EV_PushPMStates();
+	ev->EV_SetSolidPlayers( -1 );
+	ev->EV_SetTraceHull( 2 );
+	ev->EV_PlayerTrace( start, end, PM_STUDIO_BOX, -1, &tr );
+	tex = ev->EV_TraceTexture( tr.ent, start, end );
+	ev->EV_PopPMStates();
+
+	traced = tr.fraction < 1.0f && !tr.allsolid;
+	model = ev->EV_FindModelIndex( "models/player.mdl" );
+	local = ev->EV_IsLocal( args->entindex - 1 );
+	ev->EV_LocalPlayerViewheight( view );
+	ev->EV_PlaySound( args->entindex, args->origin, CHAN_ITEM, "weapons/ric1.wav", 1.0f, ATTN_NORM, 0, PITCH_NORM );
+
+	Con_Printf( "TESTMOD event_api: %s floor %.0f units, ent %d, tex %s, player.mdl %d, local %d, view %.0f\n",
+		traced && tex && model > 0 ? "PASS" : "FAIL", tr.fraction * 4112.0f, ev->EV_IndexFromTrace( &tr ),
+		tex ? tex : "(none)", model, local, view[2] );
 }
 
 void EV_HookEvents( void )
