@@ -37,6 +37,27 @@ _Last updated: 2026-11-29_
 - Track layout: t1 data LBA 0, t2 audio 756, t3 data 45000, t4 audio 309713, t5 data 310314.
   Files sit in both t3 and t5 (e.g. `US_WARN.DA` at 308981, WADs from 310314).
 
+## Toolchain and first build (2026-11-29)
+- Compiler: Windows CE Toolkit for VC6, `E:\VCplusplus6\WCE\WCE211\BIN` (owner-installed by copy).
+  SHCL 12.00.8281 for Hitachi SH, LINK 6.01.8285. VC6 copy at `D:\Visual Studio 6` (not registry-installed;
+  VC6 SETUP.EXE is blocked on Windows 11, not needed).
+- Original EXE header: linker 6.01, subsystem 2.12, timestamp 2001-05-11 02:48:53 UTC.
+- `tools/build_dc.py` builds all four projects from the .dsp files (no IDE). Release macros:
+  CEVersion=211, CEConfigName=DRAGON, CESubsystem=windowsce,2.12.
+- **Compiler problem:** back-end 8281 crashes (CBE6051, 0xe0000043) on `cl_input.c` (CAM_Init),
+  `sv_phys.c` (~SV_Trace_Toss) and `zap.cpp` at every optimisation level. Upstream builds with eMbedded
+  Visual C++ (newer SH compiler). `--ice-fallback` recompiles only those files (/Od, or without /Qfast for
+  zap.cpp) and prints a non-faithful warning. Need a newer SH-4 compiler (eVC 3.0 or a Dragon SDK compiler
+  update) for a faithful baseline.
+- Result (fallback build) vs original: .text 0x16B8C0 vs 0x1677D0 (+1.1%), .rdata 0x1F7D1 vs 0x1915D,
+  .data virtual 0x1BBC55 vs 0x1ACAD9 (+60 KiB, check RAM budget later), .pdata 0xB030 vs 0xB318.
+- Disc: `utils\buildgdi.exe -rebuild` with only HALFLIFE_DC.EXE overlaid → `work\gdi_baseline_ice\`.
+  Manifest diff: 737/738 files byte-identical, only the EXE differs, **but every file's LBA moved**, so
+  load-time comparisons must use discs mastered the same way (or a mastering tool that keeps layout).
+  `deploy/0winceos.bin` == prototype 0WINCEOS.BIN (sha1 ae80e36d…).
+- **Emulator tested:** `tools/flycast_boot_test.ps1` → boots to the title screen ("Press Start") in Flycast.
+  Gameplay not yet tested.
+
 ## Done
 - Baseline tag, branches, remote renamed to `upstream`.
 - `tools/gdi_manifest.py`: read-only GDI ISO walker (manifest + extract).
@@ -56,8 +77,9 @@ _Last updated: 2026-11-29_
 3. ~~Publication~~ resolved: public fork approved. Still never push prototype data, discs or new SDK binaries.
 
 ## Next actions (in order)
-1. Once the toolchain is present: build unmodified `Release`, diff against `RE/HALFLIFE_DC.EXE`
-   (section sizes, function-level), build baseline GDI with `GDISRC` set, boot in Flycast.
+1. Get a compiler that handles the three ICE files (eVC 3.0 SH-4 compiler or a Dragon SDK compiler update),
+   rebuild without fallback, then function-level diff against `RE/HALFLIFE_DC.EXE`.
+   Also: master the original prototype through the same buildgdi path for an equal-layout reference disc.
 2. Add lightweight frame / load timing instrumentation behind a profile define.
 3. Kalisto 1999 D3D audit against `src/render` (no build needed — can start now).
 4. Loading-path trace (file opens, read sizes, LBA order) from the GDI manifest plus instrumented build.

@@ -37,8 +37,11 @@ Current state and next action: `docs/status.md` (read first on resume, update at
   SDK binaries beyond what upstream already ships, or third-party mod assets.
 
 ## Commands
-- Build (needs Windows CE Toolkit for VC6 installed): open `projects\halflife_dc.dsw` in VC6,
-  config `Win32 (WCE SH4) Release`; post-build runs `postbuild_dc.bat` (set `GDISRC`).
+- Build: `python -I tools\build_dc.py [--clean] [--ice-fallback] [--define NAME=VAL]`
+  → `obj\WCESH4Rel\halflife_dc.exe` (log in `obj\WCESH4Rel\build.log`). Paths via `HLDC_WCE_BIN`, `HLDC_VC6`.
+  `--ice-fallback` is for testing only (toolkit 8281 crashes on 3 files; see status).
+- GDI: `utils\buildgdi.exe -rebuild -gdi <proto.gdi> -data <stage dir with HALFLIFE_DC.EXE> -output <dir>`
+- Boot test: `tools\flycast_boot_test.ps1 -Gdi <disc.gdi> -Out <dir>` (screenshots at 15/40/75 s).
 - Prototype manifest: `python -I tools\gdi_manifest.py <gdi> manifest <out.tsv>`
 - Extract one file: `python -I tools\gdi_manifest.py <gdi> extract HALFLIFE_DC.EXE <out>`
 - Emulator: `D:\Flycast\flycast.exe` (keep Sh4Clock=200, no enhancements for reference runs).
