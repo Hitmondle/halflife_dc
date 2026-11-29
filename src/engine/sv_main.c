@@ -2,6 +2,7 @@
 
 #include "quakedef.h"
 #include "hldc_prof.h"
+#include "hldc_events.h"
 #include "pr_cmds.h"
 #include "pr_edict.h"
 #include "pmove.h"
@@ -800,6 +801,10 @@ void SV_SendServerinfo( client_t *client )
 	MSG_WriteString(&client->netchan.message, message);
 
 	SV_WriteMovevarsToClient(&host_client->netchan.message);
+
+#if HLDC_MODS
+	SV_WriteEventNames(&client->netchan.message);
+#endif
 
 // send music
 	MSG_WriteByte(&client->netchan.message, svc_cdtrack);
@@ -4592,6 +4597,9 @@ int SV_SpawnServer( qboolean bIsDemo, char* server, char* startspot )
 
 #if HLDC_PROFILE
 	Prof_LoadBegin(server);
+#endif
+#if HLDC_MODS
+	SV_ClearEventPrecache();	/* the game precaches its events again while this map spawns */
 #endif
 
 //

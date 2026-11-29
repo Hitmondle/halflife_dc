@@ -121,4 +121,16 @@ inline void *GET_PRIVATE( edict_t *pent )
 #define NUMBER_OF_ENTITIES		PF_NumberOfEntities_I
 #define IS_DEDICATED_SERVER		PF_IsDedicatedServer
 
+#if HLDC_MODS
+// GoldSrc client events (src/engine/hldc_events.c), mod builds only.
+#include "hldc_events.h"
+#include "event_flags.h"
+#define PRECACHE_EVENT			PF_precache_event_I
+#define PLAYBACK_EVENT_FULL		PF_playback_event_I
+#define PLAYBACK_EVENT( flags, who, index ) \
+	PLAYBACK_EVENT_FULL( flags, who, index, 0, (float *)&g_vecZero, (float *)&g_vecZero, 0.0, 0.0, 0, 0, 0, 0 );
+#define PLAYBACK_EVENT_DELAY( flags, who, index, delay ) \
+	PLAYBACK_EVENT_FULL( flags, who, index, delay, (float *)&g_vecZero, (float *)&g_vecZero, 0.0, 0.0, 0, 0, 0, 0 );
+#endif
+
 #endif		//ENGINECALLBACK_H

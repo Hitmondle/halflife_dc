@@ -27,6 +27,10 @@
 cl_enginefunc_t gEngfuncs;
 CHud gHUD;
 
+#if HLDC_MODS
+void EV_HookEvents( void );	// mod client code, or the build's empty default when the mod hooks none
+#endif
+
 
 /*
 ========================== 
@@ -58,6 +62,10 @@ int DLLEXPORT Initialize( cl_enginefunc_t *pEnginefuncs, int iVersion )
 		return 0;
 
 	memcpy(&gEngfuncs, pEnginefuncs, sizeof(cl_enginefunc_t));
+
+#if HLDC_MODS
+	EV_HookEvents();	// SDK 2.x: the mod's client code registers its event handlers here
+#endif
 
 	return 1;
 }

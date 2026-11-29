@@ -130,6 +130,14 @@ typedef struct cl_enginefuncs_s
 	void  (*pfnConsolePrint) ( const char *string );
 	void  (*pfnCenterPrint) ( const char *string );
 
+#if HLDC_MODS
+	// SDK 2.x members the DC engine implements for mod client code. Appended, so the DC layout above is
+	// unchanged; filled by ClientDLL_Init and handed to the client's Initialize().
+	void  (*pfnHookEvent) ( char *name, void (*pfnEvent)( struct event_args_s *args ) );
+	unsigned short (*pfnPrecacheEvent) ( int type, const char *psz );
+	void  (*pfnPlaybackEvent) ( int flags, const struct edict_s *pInvoker, unsigned short eventindex, float delay,
+		float *origin, float *angles, float fparam1, float fparam2, int iparam1, int iparam2, int bparam1, int bparam2 );
+#endif
 } cl_enginefunc_t;
 
 

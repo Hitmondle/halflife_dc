@@ -44,6 +44,14 @@ typedef struct
 cldll_func_t cl_funcs;
 static HMODULE cl_dllhandle;
 
+#if HLDC_MODS
+#include "hldc_events.h"
+extern int Initialize( struct cl_enginefuncs_s* pEnginefuncs, int iVersion );
+// Mod builds hand the client a filled engine table, as GoldSrc does, so SDK 2.x client code can call
+// gEngfuncs.pfnHookEvent etc. Members the DC client calls directly are left NULL (a call faults loudly).
+static cl_enginefunc_t hldc_cl_engfuncs;
+#endif
+
 /*
 ==============
 ClientDLL_Init
@@ -75,6 +83,15 @@ void ClientDLL_Init( void )
 	COM_ExpandFilename(szDllName);
 	CL_HookUserMsg("ScreenShake", V_ScreenShake);
 	CL_HookUserMsg("ScreenFade", V_ScreenFade);
+
+#if HLDC_MODS
+	memset(&hldc_cl_engfuncs, 0, sizeof(hldc_cl_engfuncs));
+	hldc_cl_engfuncs.pfnHookEvent = CL_HookEvent;
+	hldc_cl_engfuncs.pfnPrecacheEvent = CL_PrecacheEventLocal;
+	hldc_cl_engfuncs.pfnPlaybackEvent = CL_PlaybackEventLocal;
+	if (!Initialize(&hldc_cl_engfuncs, CLDLL_INTERFACE_VERSION))
+		Sys_Error("Client Initialize() rejected interface version %d\n", CLDLL_INTERFACE_VERSION);
+#endif
 }
 
 void ClientDLL_Shutdown( void )

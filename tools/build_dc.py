@@ -152,6 +152,7 @@ def main():
         p = parse_dsp(name, a.config)
         if mod:
             add_mod_sources(p, name, mod["trees"], mod["overlays"])
+            p["files"] += [{"path": f, "add": [], "sub": [], "exclude": False} for f in mod["extra"].get(name, [])]
         outdir = objroot
         intdir = os.path.join(objroot, os.path.basename(p["intdir"]))
         os.makedirs(intdir, exist_ok=True)
@@ -348,8 +349,17 @@ def setup_mods(a):
         a.define.append('HLDC_MOD_DIR="%s"' % code[0]["name"])
     write_mod_tables(gen, mod_files)
     write_mod_menu(gen, mods)
+    extra = {}
+    client_dir = trees.get("client", os.path.join(ROOT, "src", "client"))
+    # look for a definition of EV_HookEvents, not the declaration in cdll_int.cpp
+    if not any(re.search(r"^void\s+EV_HookEvents\s*\([^)]*\)\s*(\{|$)", open(os.path.join(client_dir, f), encoding="latin-1").read(), re.M)
+               for f in os.listdir(client_dir) if f.lower().endswith((".c", ".cpp"))):
+        default = os.path.join(gen, "hldc_ev_default.cpp")
+        with open(default, "w") as f:
+            f.write("// Generated: this mod's client code registers no GoldSrc events.\nvoid EV_HookEvents( void ) {}\n")
+        extra["client"] = [default]
     a.define.append("HLDC_MODS=1")
-    return {"mods": mods, "gen": gen, "out": out, "trees": trees, "overlays": overlays}
+    return {"mods": mods, "gen": gen, "out": out, "trees": trees, "overlays": overlays, "extra": extra}
 
 
 GUARD = re.compile(r"^\s*#\s*(?:pragma\s+once|ifndef\s+\w+|if\s+!\s*defined)", re.M)
