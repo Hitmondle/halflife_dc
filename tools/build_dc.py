@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 """Command-line build of projects/halflife_dc.dsw without the VC6 IDE.
 
 Reads each .dsp's settings for the chosen configuration (ADD CPP / LIB32 / LINK32, per-file
@@ -10,7 +10,7 @@ usage: build_dc.py [--config Release|Debug] [--wce <dir with SHCL.EXE>] [--vc6 <
 Environment overrides: HLDC_WCE_BIN, HLDC_VC6.
 Full compiler output goes to <out>/build.log; only errors and warnings are echoed.
 """
-import argparse, os, re, shlex, shutil, subprocess, sys, time
+import argparse, glob, os, re, shlex, shutil, struct, subprocess, sys, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PROJ = os.path.join(ROOT, "projects")
@@ -122,13 +122,16 @@ def main():
     ap.add_argument("--clean", action="store_true")
     ap.add_argument("--ice-fallback", action="store_true",
                     help="recompile files that crash the 8281 back-end with /Od (non-faithful, testing only)")
-    ap.add_argument("--mod", help="mod folder (dlls/, cl_dlls/, data/); builds a separate mod EXE")
+    ap.add_argument("--mod", action="append", default=[],
+                    help="mod folder; repeatable. Source mod (dlls/, cl_dlls/, data/) or a PC mod folder (liblist.gam)")
+    ap.add_argument("--pc-valve", default=os.environ.get("HLDC_PC_VALVE", r"D:\Half-Life\valve"),
+                    help="PC Half-Life valve folder, for WADs that mod maps expect")
     ap.add_argument("--gdi", help="also master a GDI into this folder (needs HLDC_PROTO_GDI or --proto)")
     ap.add_argument("--proto", default=os.environ.get("HLDC_PROTO_GDI", r"D:\ROMS\DC\Half-Life\Half-Life.GDI"))
     ap.add_argument("--run", action="store_true", help="boot the mastered GDI in Flycast (HLDC_FLYCAST)")
     a = ap.parse_args()
     fallback = []
-    mod = setup_mod(a) if a.mod else None
+    mod = setup_mods(a) if a.mod else None
 
     env = dict(os.environ)
     env["PATH"] = os.pathsep.join([a.wce, os.path.join(a.vc6, r"Common\MSDev98\Bin"),
@@ -214,33 +217,107 @@ def main():
 
 
 # ---------------------------------------------------------------------------
-# Mod builds: the mod's game code is compiled into the same static EXE.
-# A mod folder holds dlls/*.cpp (server game code), cl_dlls/*.cpp (client),
-# data/ (files placed on the disc under /<MODNAME>/). A source file with the
-# same name as an SDK file replaces it; others are added.
+# Mods. Two kinds, any number of either, at most one with game code:
+#  - source mod:  dlls/*.cpp (server), cl_dlls/*.cpp (client), data/ (disc files).
+#    Its code is linked into this EXE (a file named like an SDK file replaces it)
+#    and the EXE starts with -game <NAME>.
+#  - PC mod folder (has liblist.gam): its content goes on the disc as /<NAME>/ and
+#    the in-game Mods page starts it. Binaries (dlls, exes) are never copied.
 # ---------------------------------------------------------------------------
 MOD_SRC_DIRS = {"halflife": "dlls", "client": "cl_dlls"}
+SKIP_DIRS = {"dlls", "cl_dlls", "save", "logs", "bin", "addons", "podbot", "media"}
+SKIP_EXT = {".dll", ".exe", ".so", ".dylib", ".pdb", ".lib", ".bat", ".log", ".avi", ".mp4", ".bik", ".dem"}
+GD_HD_BYTES = (549150 - 45000) * 2048   # GD-ROM high-density area
+
+# What each requested mod needs from the game code (lower-case folder name).
+# "hl" = runs on the stock Half-Life game code; "port:<branch>" = custom game code with an
+# open-source reimplementation in FWGS hlsdk-portable, not yet ported to the Dreamcast build;
+# "closed" = custom game code with no compatibly licensed source.
+MOD_CODE = {
+    "darkstar": "hl", "uplink": "hl", "valve": "hl",
+    "gearbox": "port:opfor", "opfor": "port:opfor", "hunger": "port:theyhunger", "theyhunger": "port:theyhunger",
+    "poke646": "port:poke646", "aom": "port:aom", "aomdc": "port:aomdc", "asheep": "port:asheep",
+    "azuresheep": "port:asheep", "dmc": "port:dmc",
+    "ricochet": "closed", "tfc": "closed", "cstrike": "closed",
+}
 
 
-def setup_mod(a):
-    root = os.path.abspath(a.mod)
-    name = os.path.basename(root.rstrip("\\/")).upper()
+def read_liblist(root):
+    info = {}
+    p = os.path.join(root, "liblist.gam")
+    if os.path.exists(p):
+        for line in open(p, encoding="latin-1"):
+            m = re.match(r'\s*(\w+)\s+"([^"]*)"', line)
+            if m:
+                info.setdefault(m.group(1).lower(), m.group(2))
+    return info
+
+
+def classify_mod(root):
+    """(kind, status, note) for a mod folder. Used by the build and the launcher."""
+    root = os.path.abspath(root)
+    key = os.path.basename(root.rstrip("\\/")).lower()
+    lib = read_liblist(root)
+    if any(os.path.isdir(os.path.join(root, d)) and any(f.lower().endswith((".c", ".cpp")) for f in os.listdir(os.path.join(root, d)))
+           for d in MOD_SRC_DIRS.values()):
+        return "source", "ok", "game code built from source"
+    if not lib:
+        return "unknown", "error", "no liblist.gam and no dlls/*.cpp: not a mod folder"
+    mp = lib.get("type", "").lower().startswith("multiplayer")
+    code = MOD_CODE.get(key)
+    if code is None:
+        gd = lib.get("gamedll", "").lower().replace("/", "\\")
+        code = "hl" if "valve\\dlls\\hl.dll" in gd else "unknown"
+    if code == "hl":
+        return "content", "ok" if not mp else "warn", "runs on Half-Life game code" + (" (multiplayer-only mod)" if mp else "")
+    if code.startswith("port:"):
+        return "content", "warn", ("custom game code: open-source port 'hlsdk-portable/%s' exists, not yet ported to DC; "
+                                   "maps load, custom weapons/monsters missing" % code[5:])
+    if code == "closed":
+        return "content", "error", "closed-source game code, no compatible source: maps load but the game will not play correctly"
+    return "content", "warn", "unknown game DLL '%s': content only, custom code missing" % lib.get("gamedll", "?")
+
+
+def mod_name(root):
+    name = os.path.basename(os.path.abspath(root).rstrip("\\/")).upper()
     if not re.match(r"^[A-Z0-9_]{1,8}$", name):
         sys.exit("mod folder name must be 1-8 chars A-Z 0-9 _ (ISO9660 directory): " + name)
     if name in ("VALVE", "BARNEY"):
         sys.exit("mod folder may not reuse a campaign directory name: " + name)
-    out = "../obj/Mod_" + name
+    return name
+
+
+def setup_mods(a):
+    mods = []
+    for path in a.mod:
+        root = os.path.abspath(path)
+        kind, status, note = classify_mod(root)
+        if kind == "unknown":
+            sys.exit("%s: %s" % (path, note))
+        lib = read_liblist(root)
+        data = os.path.join(root, "data") if kind == "source" else root
+        if kind == "source" and os.path.exists(os.path.join(data, "liblist.gam")):
+            lib = read_liblist(data)
+        m = {"name": mod_name(root), "root": root, "kind": kind, "data": data, "lib": lib, "note": note}
+        mods.append(m)
+        print("mod %-8s %-7s [%s] %s" % (m["name"], kind, status, note))
+    code = [m for m in mods if m["kind"] == "source"]
+    if len(code) > 1:
+        sys.exit("only one mod with game code per EXE (static link): " + ", ".join(m["name"] for m in code))
+    out = "../obj/Mod_" + "_".join(m["name"] for m in mods)[:40]
     gen = os.path.normpath(os.path.join(PROJ, out, "gen"))
     os.makedirs(gen, exist_ok=True)
     sources = {}
-    for proj, sub in MOD_SRC_DIRS.items():
-        d = os.path.join(root, sub)
-        if os.path.isdir(d):
-            sources[proj] = sorted(os.path.join(d, f) for f in os.listdir(d) if re.search(r"\.(c|cpp)$", f, re.I))
+    if code:
+        for proj, sub in MOD_SRC_DIRS.items():
+            d = os.path.join(code[0]["root"], sub)
+            if os.path.isdir(d):
+                sources[proj] = sorted(os.path.join(d, f) for f in os.listdir(d) if re.search(r"\.(c|cpp)$", f, re.I))
+        a.define.append('HLDC_MOD_DIR="%s"' % code[0]["name"])
     write_mod_tables(gen, sources.get("halflife", []))
-    a.define += ["HLDC_MODS=1", 'HLDC_MOD_DIR="%s"' % name]
-    print("mod %s: %s" % (name, ", ".join("%s %d files" % (k, len(v)) for k, v in sources.items()) or "data only"))
-    return {"name": name, "root": root, "gen": gen, "out": out, "sources": sources}
+    write_mod_menu(gen, mods)
+    a.define.append("HLDC_MODS=1")
+    return {"mods": mods, "gen": gen, "out": out, "sources": sources}
 
 
 def add_mod_sources(p, files):
@@ -269,6 +346,154 @@ def write_mod_tables(gen, server_sources):
     print("mod tables: %d new entities, %d save registrations" % (len(set(ents)), len(set(saves))))
 
 
+def c_str(s):
+    return '"%s"' % re.sub(r'[^ -~]', "", s).replace("\\", "\\\\").replace('"', "'")[:60]
+
+
+def write_mod_menu(gen, mods):
+    """In-game Mods page: 0x11f on the main menu, one item per mod that has a start map."""
+    items = ['\t{ 0x11f, "Mods", "menu mods", "Play an installed mod" },\n']
+    ids = []
+    n = 0
+    for m in mods:
+        start = m["lib"].get("startmap")
+        if not start or n >= 16:
+            continue
+        cmd = '"startgame %s\\nskill 2\\nmap %s"' % (m["name"].lower(), re.sub(r"[^\w]", "", start))
+        desc = m["lib"].get("type") or m["name"]
+        items.append("\t{ 0x%x, %s, %s, %s },\n" % (0x120 + n, c_str(m["lib"].get("game", m["name"]).strip()), cmd, c_str(desc)))
+        ids.append("0x%x," % (0x120 + n))
+        n += 1
+    with open(os.path.join(gen, "mod_menu_items.inc"), "w") as f:
+        f.write("".join(items))
+    with open(os.path.join(gen, "mod_menu_ids.inc"), "w") as f:
+        f.write("\t\t  " + " ".join(ids) + "\n")
+    print("mod menu: %d entries" % n)
+
+
+def dc_valve_files(proto):
+    """Lower-case relative paths the prototype provides under valve/ (loose files and pak0.pak)."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import gdi_manifest
+    g = gdi_manifest.Gdi(proto)
+    have, pak = set(), None
+    for path, lba, size in gdi_manifest.walk(g, *gdi_manifest.root(g)):
+        if path.upper().startswith("VALVE/"):
+            have.add(path[6:].lower())
+            if path.upper() == "VALVE/PAK0.PAK":
+                pak = (lba, size)
+    if pak:
+        head = g.read(pak[0], 12)
+        dirofs, dirlen = struct.unpack("<ii", head[4:12])
+        d = g.read(pak[0] + dirofs // 2048, dirofs % 2048 + dirlen)[dirofs % 2048:]
+        for i in range(0, dirlen, 64):
+            have.add(d[i:i + 56].split(b"\0")[0].decode("latin-1").replace("\\", "/").lower())
+    return have
+
+
+def pak_entries(path):
+    """(name, offset, length) of each file in a Quake/GoldSrc .pak."""
+    with open(path, "rb") as f:
+        head = f.read(12)
+        if head[:4] != b"PACK":
+            return []
+        dirofs, dirlen = struct.unpack("<ii", head[4:12])
+        f.seek(dirofs)
+        d = f.read(dirlen)
+    return [(d[i:i + 56].split(bytes(1))[0].decode("latin-1").replace("\\", "/").lower(),) + struct.unpack("<ii", d[i + 56:i + 64])
+            for i in range(0, dirlen, 64)]
+
+
+def bsp_resources(data):
+    """WADs, models, sprites and sounds a BSP's entities ask for (data = whole .bsp bytes)."""
+    if len(data) < 12 or struct.unpack("<i", data[:4])[0] != 30:
+        return set(), set()
+    ofs, ln = struct.unpack("<ii", data[4:12])
+    ents = data[ofs:ofs + ln].decode("latin-1", "replace")
+    wads = set()
+    m = re.search(r'"wad"\s+"([^"]*)"', ents)
+    if m:
+        wads = {os.path.basename(w.replace("\\", "/")).lower() for w in m.group(1).split(";") if w.strip()}
+    files = set()
+    for v in re.findall(r'"[^"]*"\s+"([^"]+\.(?:mdl|spr|wav))"', ents, re.I):
+        v = v.replace("\\", "/").lstrip("/").lower()
+        files.add(v if v.startswith(("models/", "sprites/")) else "sound/" + v.lstrip("!*"))
+    return wads, files
+
+
+def stage_mod(m, stage, pc_valve, dc_have):
+    root, dst_root = m["data"], os.path.join(stage, m["name"])
+    if not os.path.isdir(root):
+        return 0
+    total, have = 0, set()
+    for dirpath, dirs, files in os.walk(root):
+        rel = os.path.relpath(dirpath, root)
+        if m["kind"] == "content":
+            dirs[:] = [d for d in dirs if d.lower() not in SKIP_DIRS]
+        dst = os.path.join(dst_root, *(p.upper() for p in rel.split(os.sep) if p != "."))
+        os.makedirs(dst, exist_ok=True)
+        for fn in files:
+            if os.path.splitext(fn)[1].lower() in SKIP_EXT:
+                continue
+            shutil.copy2(os.path.join(dirpath, fn), os.path.join(dst, fn.upper()))
+            total += os.path.getsize(os.path.join(dirpath, fn))
+            have.add(fn.lower())
+    # Files the mod's maps expect from PC Half-Life that are neither in the mod nor on the DC disc
+    # (the DC valve/ has per-map WAD pieces and only the assets the DC campaigns use).
+    wads, files, bsps = set(), set(), []
+    mod_have = {os.path.relpath(os.path.join(d, f), root).replace("\\", "/").lower()
+                for d, _, fs in os.walk(root) for f in fs}
+    for rel in sorted(mod_have):
+        if rel.endswith(".bsp"):
+            bsps.append(open(os.path.join(root, rel), "rb").read())
+        elif rel.endswith(".pak") and "/" not in rel:
+            with open(os.path.join(root, rel), "rb") as pf:
+                for name, ofs, ln in pak_entries(os.path.join(root, rel)):
+                    mod_have.add(name)
+                    if name.endswith(".bsp"):
+                        pf.seek(ofs)
+                        bsps.append(pf.read(ln))
+    for data in bsps:
+        w, f = bsp_resources(data)
+        wads |= w
+        files |= f
+    want = {w for w in wads if w not in have}
+    for f in files:
+        if f not in mod_have and f not in dc_have:
+            want.add(f)
+            if f.endswith(".mdl"):  # texture and sequence-group companions
+                base = f[:-4]
+                want |= {base + s + ".mdl" for s in ["t"] + ["%02d" % i for i in range(1, 10)]
+                         if os.path.exists(os.path.join(pc_valve, base + s + ".mdl"))}
+    pc_pak = {}
+    for pak in sorted(glob.glob(os.path.join(pc_valve, "pak*.pak")), reverse=True):  # higher pak wins
+        for name, ofs, ln in pak_entries(pak):
+            pc_pak.setdefault(name, (pak, ofs, ln))
+    for f in list(want):
+        if f.endswith(".mdl"):  # companions inside the PC pak
+            want |= {n for n in pc_pak if n.startswith(f[:-4]) and re.match(r"^(t|\d\d)\.mdl$", n[len(f) - 4:])}
+    for f in sorted(want):
+        src = os.path.join(pc_valve, f)
+        dst = os.path.join(dst_root, *f.upper().split("/"))
+        if os.path.exists(src):
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            shutil.copy2(src, dst)
+            total += os.path.getsize(src)
+        elif f in pc_pak:
+            pak, ofs, ln = pc_pak[f]
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            with open(pak, "rb") as pf, open(dst, "wb") as out:
+                pf.seek(ofs)
+                out.write(pf.read(ln))
+            total += ln
+        else:
+            if f.endswith((".wad", ".mdl")):
+                print("  %s: WARNING %s not found anywhere (map may fail to load)" % (m["name"], f))
+            continue
+        print("  %s: added %s from PC valve" % (m["name"], f))
+    return total
+
+
 def master_gdi(a, exe, mod):
     """Copy the prototype disc with the new EXE (and mod data) overlaid. The prototype is only read."""
     out = os.path.abspath(a.gdi)
@@ -278,13 +503,12 @@ def master_gdi(a, exe, mod):
     os.makedirs(stage)
     os.makedirs(out, exist_ok=True)
     shutil.copy2(exe, os.path.join(stage, "HALFLIFE_DC.EXE"))
-    if mod and os.path.isdir(os.path.join(mod["root"], "data")):
-        for dirpath, _, files in os.walk(os.path.join(mod["root"], "data")):
-            rel = os.path.relpath(dirpath, os.path.join(mod["root"], "data"))
-            dst = os.path.join(stage, mod["name"], *(p.upper() for p in rel.split(os.sep) if p != "."))
-            os.makedirs(dst, exist_ok=True)
-            for fn in files:
-                shutil.copy2(os.path.join(dirpath, fn), os.path.join(dst, fn.upper()))
+    dc_have = dc_valve_files(a.proto) if mod else set()
+    extra = sum(stage_mod(m, stage, a.pc_valve, dc_have) for m in (mod["mods"] if mod else []))
+    base = 488940705  # prototype ISO contents (docs/status.md)
+    print("disc data: %.0f MB of %.0f MB" % ((base + extra) / 1e6, GD_HD_BYTES / 1e6))
+    if base + extra > GD_HD_BYTES:
+        sys.exit("too much data for one GD-ROM: drop a mod")
     for f in os.listdir(out):
         os.remove(os.path.join(out, f))
     r = subprocess.run([os.path.join(ROOT, "utils", "buildgdi.exe"), "-rebuild", "-gdi", a.proto,

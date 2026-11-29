@@ -11,7 +11,7 @@
 #include <windows.h>
 #include <wdm.h>
 
-#if HLDC_MODS
+#ifdef HLDC_MOD_DIR
 static char          *g_GameArgv[3];
 #else
 static char          *g_GameArgv[1];
@@ -64,7 +64,7 @@ qboolean GameInit( void )
 	parms.cachedir = NULL;
 	parms.argc = 1;
 	g_GameArgv[0] = "";
-#if HLDC_MODS
+#ifdef HLDC_MOD_DIR
 	// Mod builds run as "-game <dir>": the engine's own search path puts
 	// /CD-ROM/<dir> (and its pak files) in front of valve.
 	g_GameArgv[1] = "-game";
