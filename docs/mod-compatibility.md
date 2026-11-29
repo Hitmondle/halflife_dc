@@ -17,7 +17,7 @@ Evidence: **E** = booted and played in Flycast, **B** = disc builds, **-** = not
 | Poke646 | custom | Maps load, custom weapons/monsters missing | B | port `hlsdk-portable/poke646` |
 | Afraid of Monsters / DC | custom | as above | - | port `hlsdk-portable/aom`, `aomdc`; AoMDC is 609 MB, disc space tight |
 | They Hunger | custom (`einar.dll`) | as above | - | port `hlsdk-portable/theyhunger` |
-| Opposing Force | custom (`opfor.dll`) | as above | - | port `hlsdk-portable/opfor` |
+| Opposing Force | custom (`opfor.dll`) | **port in progress** (`mods/gearbox`): merged, client nearly compiles, server not yet | - | SDK 2.x structures in the DC game code (see below) |
 | Azure Sheep | custom | as above (not installed here) | - | port `hlsdk-portable/asheep` |
 | Deathmatch Classic | custom, multiplayer | not playable | - | port `hlsdk-portable/dmc` + multiplayer (`HLDC_MP`) + bots |
 | Ricochet | custom, multiplayer | not playable | - | Valve source + multiplayer + bots |
@@ -29,6 +29,23 @@ hlsdk-portable branches are SDK reimplementations under Valve's SDK licence (sam
 A port = take the branch's changes against hlsdk-portable `master`, apply them to this repo's SDK-1.0-era game
 code in `mods/<name>/dlls` (same file name replaces the SDK file), build with `--mod`. One code mod per disc
 (static link). Expect real work per mod: newer SDK code, weapon prediction, client HUD changes.
+
+### Tooling (done)
+- `python -I tools\port_hlsdk_mod.py <hlsdk-portable clone> <branch> <name> [--force]` writes `mods/<name>`:
+  3-way merge of every changed dlls/cl_dll file onto the DC code, new files copied, pm_shared headers,
+  conflicts auto-resolved to the mod side except DC-specific code (save/restore registration, HLDC_, Mnemo),
+  classes moved to headers keep their SR_FRIEND lines, include guards repaired. Hand fixes live in
+  `tools/ports/<name>.patch` and are re-applied on every run.
+- Mod builds compile the game from a merged tree (SDK + mod files) with `#pragma once` on guard-less SDK
+  headers and `tools/hlsdk_compat.h` force-included. Dropping `D:\Half-Life\gearbox` into the launcher picks
+  up `mods/gearbox` code automatically.
+
+### Opposing Force: where it stands (2026-11-29)
+`opfor` @ 7d618678: 65 files merged, 72 added, 0 conflicts left. Build: client 2 files failing, server ~100.
+The remaining errors are one gap: the DC game code is the 1998 SDK 1.0 layout; OpFor is written against
+SDK 2.x, which declares every weapon class in `weapons.h` (OpFor's spore launcher derives from `CShotgun`),
+has the status bar (`SBAR_*`), observer support and HUD title fields. Next: bring those SDK 2.x declarations
+into `mods/gearbox` (patch), then save/restore registrations for OpFor's EXPORT functions, then boot `of0a0`.
 
 ## Known gaps
 - HUD text from `game_text` / `UTIL_HudMessage` does not show (client receives it; under investigation).

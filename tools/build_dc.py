@@ -80,7 +80,7 @@ def split(s):
     for t in shlex.split(expand(s), posix=False):
         if len(t) >= 2 and t[0] == '"' and t[-1] == '"':
             t = t[1:-1]
-        t = re.sub(r'^(/\w+:)"(.*)"$', r"\1\2", t)
+        t = re.sub(r'^(/\w+:?)"(.*)"$', r"\1\2", t)  # /libpath:"x" and /FI"x"
         out.append(t)
     return out
 
@@ -151,7 +151,7 @@ def main():
     for name in ORDER:
         p = parse_dsp(name, a.config)
         if mod:
-            add_mod_sources(p, mod["sources"].get(name, []))
+            add_mod_sources(p, name, mod["trees"], mod["overlays"])
         outdir = objroot
         intdir = os.path.join(objroot, os.path.basename(p["intdir"]))
         os.makedirs(intdir, exist_ok=True)
@@ -287,47 +287,101 @@ def mod_name(root):
     return name
 
 
+SRC_TREES = {"halflife": ("src/halflife", "dlls"), "client": ("src/client", "cl_dlls")}
+
+
+def source_port_for(name):
+    """mods/<name> in this repo when it carries game code (e.g. a port made by port_hlsdk_mod.py)."""
+    d = os.path.join(ROOT, "mods", name.lower())
+    return d if os.path.isdir(d) and classify_mod(d)[0] == "source" else None
+
+
 def setup_mods(a):
-    mods = []
+    by_name = {}
     for path in a.mod:
         root = os.path.abspath(path)
         kind, status, note = classify_mod(root)
         if kind == "unknown":
             sys.exit("%s: %s" % (path, note))
-        lib = read_liblist(root)
-        data = os.path.join(root, "data") if kind == "source" else root
-        if kind == "source" and os.path.exists(os.path.join(data, "liblist.gam")):
-            lib = read_liblist(data)
-        m = {"name": mod_name(root), "root": root, "kind": kind, "data": data, "lib": lib, "note": note}
-        mods.append(m)
-        print("mod %-8s %-7s [%s] %s" % (m["name"], kind, status, note))
-    code = [m for m in mods if m["kind"] == "source"]
+        name = mod_name(root)
+        m = by_name.setdefault(name, {"name": name, "code": None, "data": None, "lib": {}, "note": note})
+        if kind == "source":
+            m["code"] = root
+            if os.path.isdir(os.path.join(root, "data")) and not m["data"]:
+                m["data"], m["lib"] = os.path.join(root, "data"), read_liblist(os.path.join(root, "data"))
+        else:
+            m["data"], m["lib"], m["note"] = root, read_liblist(root), note
+            if not m["code"] and source_port_for(name):
+                m["code"] = source_port_for(name)
+                m["note"] = "game code from " + os.path.relpath(m["code"], ROOT)
+    mods = list(by_name.values())
+    for m in mods:
+        m["kind"] = "source" if m["code"] else "content"
+        print("mod %-8s %-7s %s" % (m["name"], m["kind"], m["note"]))
+    code = [m for m in mods if m["code"]]
     if len(code) > 1:
         sys.exit("only one mod with game code per EXE (static link): " + ", ".join(m["name"] for m in code))
     out = "../obj/Mod_" + "_".join(m["name"] for m in mods)[:40]
     gen = os.path.normpath(os.path.join(PROJ, out, "gen"))
     os.makedirs(gen, exist_ok=True)
-    sources = {}
+    trees, overlays, mod_files = {}, {}, []
     if code:
-        for proj, sub in MOD_SRC_DIRS.items():
-            d = os.path.join(code[0]["root"], sub)
-            if os.path.isdir(d):
-                sources[proj] = sorted(os.path.join(d, f) for f in os.listdir(d) if re.search(r"\.(c|cpp)$", f, re.I))
+        # Compile the game projects from a merged tree (SDK files + the mod's files on top), so every
+        # #include "x.h" sees the mod's version, also from SDK files the mod did not touch.
+        for proj, (src, sub) in SRC_TREES.items():
+            tree = os.path.join(gen, proj)
+            if os.path.isdir(tree):
+                shutil.rmtree(tree)
+            shutil.copytree(os.path.join(ROOT, src), tree)
+            overlay = os.path.join(code[0]["code"], sub)
+            overlays[proj] = set()
+            if os.path.isdir(overlay):
+                for f in os.listdir(overlay):
+                    overlays[proj].add(f.lower())
+                    shutil.copy2(os.path.join(overlay, f), os.path.join(tree, f))
+                    if proj == "halflife" and f.lower().endswith((".c", ".cpp")):
+                        mod_files.append(os.path.join(tree, f))
+            for f in os.listdir(tree):  # newer mod code includes SDK headers along more paths
+                if f.lower().endswith(".h"):
+                    add_pragma_once(os.path.join(tree, f))
+            trees[proj] = tree
         a.define.append('HLDC_MOD_DIR="%s"' % code[0]["name"])
-    write_mod_tables(gen, sources.get("halflife", []))
+    write_mod_tables(gen, mod_files)
     write_mod_menu(gen, mods)
     a.define.append("HLDC_MODS=1")
-    return {"mods": mods, "gen": gen, "out": out, "sources": sources}
+    return {"mods": mods, "gen": gen, "out": out, "trees": trees, "overlays": overlays}
 
 
-def add_mod_sources(p, files):
-    by_base = {os.path.basename(f["path"]).lower(): f for f in p["files"]}
-    for src in files:
-        f = by_base.get(os.path.basename(src).lower())
-        if f:
-            f["path"] = src            # replaces the SDK file, keeps its per-file flags
-        else:
-            p["files"].append({"path": src, "add": [], "sub": [], "exclude": False})
+GUARD = re.compile(r"^\s*#\s*(?:pragma\s+once|ifndef\s+\w+|if\s+!\s*defined)", re.M)
+
+
+def add_pragma_once(path):
+    """Mod builds only: give a guard-less SDK header '#pragma once' in the merged tree."""
+    text = open(path, encoding="latin-1").read()
+    first = re.search(r"^\s*#", text, re.M)
+    if first and not GUARD.match(text, first.start()):
+        open(path, "w", encoding="latin-1", newline="").write("#pragma once\r\n" + text)
+
+
+def add_mod_sources(p, proj, trees, overlays):
+    """Point a game project at its merged tree: SDK files keep their per-file flags, new mod files are added."""
+    for key, (src, _) in SRC_TREES.items():
+        if key in trees:
+            rel = "../" + src
+            p["cpp"] = p["cpp"].replace('"%s"' % rel, '"%s"' % trees[key]).replace(rel.replace("/", "\\"), trees[key])
+    tree = trees.get(proj)
+    if not tree:
+        return
+    p["cpp"] += ' /FI"%s"' % os.path.join(ROOT, "tools", "hlsdk_compat.h")
+    listed = set()
+    for f in p["files"]:
+        base = os.path.basename(f["path"])
+        if os.path.exists(os.path.join(tree, base)):
+            f["path"] = os.path.join(tree, base)
+            listed.add(base.lower())
+    for f in sorted(os.listdir(tree)):
+        if f.lower().endswith((".c", ".cpp")) and f.lower() not in listed and f.lower() in overlays.get(proj, ()):
+            p["files"].append({"path": os.path.join(tree, f), "add": [], "sub": [], "exclude": False})
 
 
 def write_mod_tables(gen, server_sources):

@@ -1,0 +1,39 @@
+diff --git b/mods/gearbox/cl_dlls/hud.cpp a/mods/gearbox/cl_dlls/hud.cpp
+index ea5255c..92a67b5 100644
+--- b/mods/gearbox/cl_dlls/hud.cpp
++++ a/mods/gearbox/cl_dlls/hud.cpp
+@@ -126,10 +126,7 @@ void CHud :: Init( void )
+ 	m_TextMessage.Init();
+ 	m_StatusIcons.Init();
+ 	m_Nightvision.Init();
+-	GetClientVoiceMgr()->Init(&g_VoiceStatusHelper, (vgui::Panel**)&gViewPort);
+-
+-	m_MOTD.Init();
+-	m_Scoreboard.Init();
++	// DC: no VGUI voice manager; scoreboard/MOTD are initialised above under HLDC_MP.
+ 
+ 	m_SayText.Init();
+ 	m_Menu.Init();
+@@ -266,9 +263,6 @@ void CHud :: VidInit( void )
+ 	m_TextMessage.VidInit();
+ 	m_StatusIcons.VidInit();
+ 	m_Nightvision.VidInit();
+-	GetClientVoiceMgr()->VidInit();
+-	m_MOTD.VidInit();
+-	m_Scoreboard.VidInit();
+ }
+ 
+ int CHud::MsgFunc_Logo(const char *pszName,  int iSize, void *pbuf)
+diff --git b/mods/gearbox/cl_dlls/hud.h a/mods/gearbox/cl_dlls/hud.h
+index b66d028..811ebd6 100644
+--- b/mods/gearbox/cl_dlls/hud.h
++++ a/mods/gearbox/cl_dlls/hud.h
+@@ -638,8 +638,6 @@ public:
+ 	CHudTextMessage m_TextMessage;
+ 	CHudStatusIcons m_StatusIcons;
+ 	CHudNightvision m_Nightvision;
+-	CHudScoreboard	m_Scoreboard;
+-	CHudMOTD	m_MOTD;
+ 
+ 	void Init( void );
+ 	void VidInit( void );
