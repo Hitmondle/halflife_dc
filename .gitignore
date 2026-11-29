@@ -67,3 +67,4 @@ __pycache__/
 !/docs/*.md
 /work/
 /out/
+/tools/launcher.local.json

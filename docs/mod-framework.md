@@ -4,7 +4,11 @@ Builds a **separate** executable and disc for a GoldSrc mod on the same engine. 
 compiles none of it: with `HLDC_MODS=0` its code is byte-identical to the unmodified source (checked with
 `dumpbin /rawdata` against a reference build).
 
-## A mod folder
+PC mod folders (with `liblist.gam`) can also be passed straight to `--mod` or dropped into the launcher;
+several can share one disc and are started from the in-game **Mods** menu. Status per mod:
+`docs/mod-compatibility.md`.
+
+## A source mod folder
 
 ```
 mods/<name>/            name: 1-8 chars A-Z 0-9 _  (becomes /CD-ROM/<NAME> on the disc)

@@ -31,6 +31,12 @@ Before building the project, you need to install:
 
 ## Building
 
+### Launcher (easiest)
+
+`python tools\launcher.pyw` opens a window: set your tool paths once on TOOLS, drag mod folders onto MODS
+(or Add mod / double-click), tick options on GAME, press **BUILD & PLAY**. Mod support status per mod is shown
+in the list; see `docs/mod-compatibility.md`.
+
 ### One command (no IDE) — this fork
 
 Needs Python 3, the eMbedded Visual Tools 3.0 SH-4 compiler (`EVC\WCE300\BIN`) and linker
