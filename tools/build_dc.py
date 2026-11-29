@@ -204,6 +204,10 @@ def main():
             if a.clean or not os.path.exists(obj) or os.path.getmtime(obj) < newest_dep(src, include_dirs(toks, env)):
                 groups.setdefault(tuple(toks), []).append(src)
         for toks, srcs in groups.items():
+            for s in srcs:  # a failed compile must not leave an older .obj behind to be linked
+                stale = os.path.join(intdir, os.path.splitext(os.path.basename(s))[0] + ".obj")
+                if os.path.exists(stale):
+                    os.remove(stale)
             cmd = [shcl] + list(toks) + ["/c", "/Fo" + intdir + "\\", "/Fd" + os.path.join(intdir, name + ".pdb")] + srcs
             rc, out = run(cmd, PROJ, log, env)
             ice = [s for s in srcs if re.search(r"[\\/]" + re.escape(os.path.basename(s)) + r"\(\d+\) : error CBE6051", out, re.I)]
@@ -407,7 +411,9 @@ def add_pragma_once(path):
     text = open(path, encoding="latin-1").read()
     first = re.search(r"^\s*#", text, re.M)
     if first and not GUARD.match(text, first.start()):
+        st = os.stat(path)
         open(path, "w", encoding="latin-1", newline="").write("#pragma once\r\n" + text)
+        os.utime(path, (st.st_atime, st.st_mtime))  # keep the source's time so dependents do not all rebuild
 
 
 def add_mod_sources(p, proj, trees, overlays):

@@ -55,6 +55,22 @@ static void EV_HLDCTest( struct event_args_s *args )
 	Con_Printf( "TESTMOD event_api: %s floor %.0f units, ent %d, tex %s, player.mdl %d, local %d, view %.0f\n",
 		traced && tex && model > 0 ? "PASS" : "FAIL", tr.fraction * 4112.0f, ev->EV_IndexFromTrace( &tr ),
 		tex ? tex : "(none)", model, local, view[2] );
+
+	// Client engine functions SDK 2.x HUD code calls through gEngfuncs.
+	{
+		int				idx = 0;
+		struct model_s	*mdl = gEngfuncs.CL_LoadModel( "models/player.mdl", &idx );
+		const char		*dir = gEngfuncs.pfnGetGameDirectory();
+		const char		*lvl = gEngfuncs.pfnGetLevelName();
+		const char		*key = gEngfuncs.Key_LookupBinding( "+attack" );
+		int ok = gEngfuncs.GetLocalPlayer() != NULL && gEngfuncs.GetClientTime() > 0.0f
+			&& !stricmp( dir, "testmod" ) && strstr( lvl, "t0a0" ) && mdl && idx == model
+			&& gEngfuncs.pfnGetCvarPointer( "sv_cheats" ) && gEngfuncs.pfnGetCvarFloat( "sv_cheats" ) == 1.0f
+			&& gEngfuncs.GetMaxClients() == 1 && gEngfuncs.pfnRandomLong( 5, 5 ) == 5;
+
+		Con_Printf( "TESTMOD clapi: %s dir %s lvl %s mdl %d time %.1f +attack=%s\n", ok ? "PASS" : "FAIL",
+			dir, lvl, idx, gEngfuncs.GetClientTime(), key ? key : "-" );
+	}
 }
 
 void EV_HookEvents( void )

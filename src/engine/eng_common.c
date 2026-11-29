@@ -3071,9 +3071,20 @@ void COM_ChangeGameDir( char* pszDir )
 		keep = next;
 	}
 
+#ifdef HLDC_MOD_DIR
+	// A source-mod build runs as "-game <mod>": the campaign menu's "startgame valve" keeps the mod as
+	// the game directory (its saves, configs, GetGameDirectory), like PC GoldSrc. Its path is already a
+	// startup search path, so it takes the same branch as the base game below.
+	if (!Q_stricmp(pszDir, GAMENAME))
+		pszDir = HLDC_MOD_DIR;
+#endif
 	strcpy(com_gamedirname, pszDir);
 
+#ifdef HLDC_MOD_DIR
+	if (!Q_stricmp(pszDir, GAMENAME) || !Q_stricmp(pszDir, HLDC_MOD_DIR))
+#else
 	if (!Q_stricmp(pszDir, GAMENAME))
+#endif
 	{
 		// the base game is always on the path, only the current directory moves
 		sprintf(dir, "%s/%s", host_parms.basedir, pszDir);

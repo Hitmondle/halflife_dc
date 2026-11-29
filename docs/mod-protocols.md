@@ -16,7 +16,7 @@ Measured with `python -I tools\interface_gap.py <hlsdk-portable clone> opfor [--
 | `DLL_FUNCTIONS` | engine -> game | 50 | 34 | 34 |
 | `NEW_DLL_FUNCTIONS` | engine -> game | 5 | 0 | 0 |
 | `enginefuncs_t` | game -> engine | 161 | 120 | **122** (PRECACHE_EVENT, PLAYBACK_EVENT_FULL) |
-| `cl_enginefunc_t` | client -> engine | 131 | 49 | **53** (pfnHookEvent, pfnPrecacheEvent, pfnPlaybackEvent, pEventAPI) |
+| `cl_enginefunc_t` | client -> engine | 131 | 49 | **85**, all filled in the table (see below) |
 | `event_api` | client -> engine | 27 | 0 | **27** (all; see below) |
 | `efx_api` (temp entities) | client -> engine | 78 | 65 | 65 |
 | `tri_api` | client -> engine | 19 | 4 | 4 |
@@ -50,10 +50,28 @@ bounds clamp to the DC's three player hulls. `pmtrace_t`/`physent_t` got their S
 **Verified in Flycast:** weapon-style sequence from an event -> `TESTMOD event_api: PASS floor 52 units,
 ent 18, tex tmnl_lgtbrd2, player.mdl 220, local 0, view 28`.
 
+## Done: client engine table (`src/engine/hldc_clapi.c`)
+Mod builds now hand the client a **filled** `cl_enginefunc_t`: all 30 members the DC table had (sprites,
+FillRGBA, screen info, crosshair, cvars incl. name/value/flags registration, commands, user messages,
+player info, sounds by name/index, text messages, console strings) plus the SDK 2.x members HUD and event
+code use most: GetLocalPlayer, GetViewModel, GetEntityByIndex, GetClientTime/OldTime, Get/SetViewAngles,
+GetMaxClients, GetLevelName, GetGameDirectory, GetCvarPointer, COM_ParseFile, ServerInfo/PlayerInfo
+_ValueForKey, Con_NPrintf, CheckParm, GetClientMaxspeed, IsNoClipping, WeaponAnim, CL_LoadModel,
+GetModelByIndex, GetGravity, Key_LookupBinding, Con_IsVisible, Get/SetScreenFade, PlaySoundByNameAtLocation/
+AtPitch, COM_LoadFile/FreeFile, RandomFloat/Long. DC note: Con_NPrintf goes to the console (no numbered notify
+area on DC). **Verified in Flycast:** `TESTMOD clapi: PASS dir TESTMOD lvl maps/t0a0.bsp mdl 220 time 2.7 +attack=ENTER`.
+
+Engine fix found by that test: in a source-mod build the campaign menu's `startgame valve` made `valve` the
+game directory. Now the mod stays the game directory (its saves, configs, GetGameDirectory), as with `-game`
+on PC. Side effect to optimise later: Hazard Course load 5.03 s -> 6.56 s (+34 reads) because lookups now
+search the mod directory first.
+
+Build-tool fixes found on the way: objects are rebuilt when anything they include changes, a failed compile
+can no longer link a stale object, and merged mod trees keep source timestamps (incremental mod build 5 s).
+
 ## Next, in order of how many mods need it
-1. `cl_enginefunc_t` members used by HUD and event code: GetLocalPlayer, GetViewModel, GetEntityByIndex,
-   GetClientTime, CL_LoadModel, pfnWeaponAnim, pfnGetCvarPointer, Get/SetViewAngles, GetMaxClients,
-   pfnGetLevelName, pfnGetGameDirectory, COM_ParseFile, ServerInfo/PlayerInfo_ValueForKey, Con_NPrintf, then the rest.
+1. Remaining `cl_enginefunc_t` (46): mostly VGUI, Steam/tracker, career/tutor, mouse/filter; the useful ones
+   (PM_TraceLine, CL_CreateVisibleEntity, GetSpritePointer, pfnDrawString, LoadMapSprite) as mods need them.
 2. `efx_api` remainder (13) and `tri_api` (15): custom effects and HUD triangles.
 3. `NEW_DLL_FUNCTIONS`: OnFreeEntPrivateData, GameShutdown, ShouldCollide (engine calls them when present).
 4. `enginefuncs_t` remainder that single-player mods use: Cvar_DirectSet, AddServerCommand, GetPlayerAuthId
