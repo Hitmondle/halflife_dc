@@ -117,6 +117,8 @@ def main():
     ap.add_argument("--vc6", default=os.environ.get("HLDC_VC6", r"D:\Visual Studio 6"))
     ap.add_argument("--define", action="append", default=[])
     ap.add_argument("--out", default=None, help="override obj root (default: dsp Output_Dir)")
+    ap.add_argument("--linker", default=os.environ.get("HLDC_LINK", r"E:\Microsoft eMbedded Tools\EVC\WCE212\BIN\LINK.EXE"),
+                    help="linker 6.01 (WCE212) matches the original EXE and emits no .edata")
     ap.add_argument("--clean", action="store_true")
     ap.add_argument("--ice-fallback", action="store_true",
                     help="recompile files that crash the 8281 back-end with /Od (non-faithful, testing only)")
@@ -129,7 +131,7 @@ def main():
     env["INCLUDE"] = os.pathsep.join([os.path.join(ROOT, "wcesdk211", "inc"), os.path.join(ROOT, "dx6sdk", "include")])
     env["LIB"] = os.pathsep.join([os.path.join(ROOT, "wcesdk211", "lib", "retail"), os.path.join(ROOT, "dx6sdk", "lib")])
     shcl = os.path.join(a.wce, "SHCL.EXE")
-    link = os.path.join(a.wce, "LINK.EXE")
+    link = a.linker or os.path.join(a.wce, "LINK.EXE")
 
     first = parse_dsp("halflife_dc", a.config)
     objroot = os.path.normpath(os.path.join(PROJ, a.out or first["outdir"]))
