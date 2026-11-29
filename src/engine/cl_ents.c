@@ -1,6 +1,7 @@
 // cl_ents.c -- entity parsing and management
 
 #include "quakedef.h"
+#include "hldc_prof.h"
 #include "cl_demo.h"
 #include "cl_tent.h"
 #include "pr_cmds.h"
@@ -424,6 +425,9 @@ void CL_ParsePacketEntities( qboolean delta )
 
 		// Clear loading plaque.
 		CL_SignonReply();
+#if HLDC_PROFILE
+		Prof_LoadEnd();
+#endif
 	}
 
 	// Frame # of packet we are deltaing to

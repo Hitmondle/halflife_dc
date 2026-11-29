@@ -1,6 +1,7 @@
 // sv_main.c -- server main program
 
 #include "quakedef.h"
+#include "hldc_prof.h"
 #include "pr_cmds.h"
 #include "pr_edict.h"
 #include "pmove.h"
@@ -4588,6 +4589,10 @@ int SV_SpawnServer( qboolean bIsDemo, char* server, char* startspot )
 	int			i;
 	int			edictBytes;
 	int			edictReserveSize;
+
+#if HLDC_PROFILE
+	Prof_LoadBegin(server);
+#endif
 
 //
 // tell all connected clients that we are going to a new level

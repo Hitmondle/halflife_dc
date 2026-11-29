@@ -14,6 +14,12 @@
 #include <platutil.h>
 #include <dbt.h>
 #include "vmu.h"
+#include "hldc_prof.h"
+#if HLDC_PROFILE
+// Compiled into this unit so release builds carry no trace of it (even an empty
+// translation unit adds 128 bytes of .rdata with this compiler).
+#include "../engine/hldc_prof.c"
+#endif
 
 #pragma intrinsic(fabsf)
 
@@ -616,8 +622,14 @@ void DCV_Flip( void )
 {
 	DCV_DrawScreenSaver();
 	DCV_UpdateMeters();
+#if HLDC_PROFILE
+	Prof_Draw();
+#endif
 	DCV_FlushInline();
 	g_pddsPrimary->lpVtbl->Flip(g_pddsPrimary, NULL, DDFLIP_WAIT);
+#if HLDC_PROFILE
+	Prof_FrameMark();
+#endif
 	DCV_AddMeterTimed(COLOR_OPAQUE_WHITE);
 	DCV_DrawCurrentProgress();
 	DCV_SetPackedColor(COLOR_OPAQUE_WHITE);
