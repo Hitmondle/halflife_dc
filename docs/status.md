@@ -3,24 +3,23 @@
 _Last updated: 2026-11-30_
 ## Current checkpoint - Codex CDI control boot (2026-11-30)
 
-### Claim - Codex - 2026-11-30 20:33 UTC
+### Claim - Codex - 2026-11-30 21:06 UTC
 Branch: `codex/cdi-control`
 Area: Track B / CD boot evidence and documentation
-Goal: record the WinCE control GDI/CDI comparison and preserve the unresolved CDI behavior.
-Status: this documentation step complete; the boot-path investigation remains open.
+Goal: establish the WinCE control CDI's exact startup/reset stage and preserve local-only image evidence.
+Status: startup stage verified; root cause remains open.
 
-**Compiled + emulator evidence:** The `wince-dc` source at `c929784ba13226cc36b024e016ada099a6b71232` builds a GDI that reached the DCWin desktop at 75 seconds in Flycast. The GDI is `E:\hldc-gold-2001\work\wince-control-build-win\disc\disc.gdi`, SHA-256 `6B7D6D8B646A5C10DCC1DE8E20E20FAEF0E7AFE417F253650AD41E6A519C250A`.
+**Compiled + emulator evidence:** The `wince-dc` source at `c929784ba13226cc36b024e016ada099a6b71232` builds a GDI that reached the DCWin desktop at 75 seconds in the earlier default Flycast run. GDI: `E:\hldc-gold-2001\work\wince-control-build-win\disc\disc.gdi`, SHA-256 `6B7D6D8B646A5C10DCC1DE8E20E20FAEF0E7AFE417F253650AD41E6A519C250A`.
 
-A minimal CDI and a second CDI containing all four GDI data files were created outside the repo. Both cold-booted past the Dreamcast system menu but displayed the WinCE clock/lock screen at 20 and 75 seconds; neither reached the DCWin desktop by 75 seconds. Return and Space were sent at 85 seconds in separate runs; the 120-second capture still showed the clock screen. These tests do not establish a CDI desktop pass or hardware compatibility. See `docs/cdr-mastering.md` for tool versions, hashes, exact profile and screenshots.
+Full-tree control CDI: 8,706,048-byte ISO (4,251 sectors), SHA-256 `2ACE8DD8F409326EE591731A8D067658CEFE385AFB740786A3C736C655B7BA57`; CDI 11,349,395 bytes, SHA-256 `1871A0490701943439E3B07746B5250740FF9BF91779B9A703EBF9F4C6D10118`. Startup captures in `work/boot-control-full-startup-sequence` show Dreamcast logo, the Sega/Windows CE boot splash at 12 seconds, then the Dreamcast BIOS menu at 15 seconds; it remains in BIOS at 75 seconds. This matches Hitmondle's report. No CDI desktop pass or hardware compatibility is claimed.
 
-Flycast was `v2.7-1-g44e4c7b50`; BIOS `D:\Flycast\bios\dc_boot.bin`, SHA-256 `88D6A666495AD14AB5988D8CB730533CFC94EC2CFD53A7EEDA14642AB0D4ABF9`; `Sh4Clock=200`, `UseReios=no`. The installed config also has texture upscaling, anisotropic filtering and threaded rendering enabled, so this is not the strict no-enhancements reference profile. GDI/CDI comparison used the same profile. No CD-R was burned.
+Flycast `v2.7-1-g44e4c7b50`, BIOS `D:\Flycast\bios\dc_boot.bin`, SHA-256 `88D6A666495AD14AB5988D8CB730533CFC94EC2CFD53A7EEDA14642AB0D4ABF9`; `Sh4Clock=200`, `UseReios=no`. Test used an isolated executable/config copy, texture upscale and anisotropic filtering off, threaded rendering on, no emulated keyboard device, and no input during the startup sequence. The original D: config and active testmod process were not changed. No CD-R was burned.
 
-Build harness note: C: currently reports 0 GiB free. Redirect $env:TEMP and $env:TMP to E:\hldc-gold-2001\work\powershell-temp before running the Flycast screenshot helper; its Add-Type otherwise fails.
+Earlier runs were labeled as showing a WinCE clock/lock screen. Those captures conflict with the one-second startup sequence and are not accepted as proof of a CDI desktop or shell session. See `docs/cdr-mastering.md` for the corrected chronology and exact tool hashes. C: currently has 0 GiB free; PowerShell test helpers that use `Add-Type` need TEMP/TMP redirected to `E:\hldc-gold-2001\work\powershell-temp`.
 
-Human report: Hitmondle says the CE ROM is running perfectly. That observation is recorded, but the exact image/format/session has not been matched to the lock-screen CDI run.
+Human report: Hitmondle says the CE ROM runs perfectly; their later clarification identifies the CDI failure as the Windows CE boot splash followed by a return to BIOS. The exact previously working image format/session is still not established.
 
-**Next:** rerun both formats under a separate strict reference Flycast profile, identify the clock-screen interaction/boot-stage difference, then cold-boot the Half-Life CD candidate only after control behavior is understood. Do not change codecs or burn media for this issue. Track A reload remains pending.
-
+**Next:** compare the control CDI IP.BIN and session/track layout against the GDI and a known-good WinCE CDI recipe; investigate why it resets after the CE splash. Do not change codecs or burn media. Track A reload remains pending.
 ## Resume here — GetSpritePointer Gold isolation and WinCE CD control
 
 **Static, 30 November 2026.** Reviewed published Grok tip `b25eb90` against the pre-sprite mod branch at `71ea432`. The engine table member was guarded, but the renderer compiled `SPR_GetModel` unconditionally. Its insertion also shifted the `__LINE__` passed to the allocator in `SPR_Init`. This branch guards the declaration and puts the guarded definition after the last existing renderer function. The preceding renderer source matches `71ea432` exactly.
