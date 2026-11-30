@@ -33,6 +33,9 @@ void	SPR_DrawAdditive( int frame, int x, int y, const wrect_t* prcSubRect );
 void	SPR_EnableScissor( int x, int y, int width, int height );
 void	SPR_DisableScissor( void );
 
+/* model_t* for a loaded HUD sprite handle; refreshes lastSpawnCount (handle lifetime). */
+struct model_s *SPR_GetModel( HSPRITE_t hSprite );
+
 #ifdef __cplusplus
 }
 #endif
