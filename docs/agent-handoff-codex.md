@@ -38,3 +38,12 @@ The main checkout `E:\hldc-gold-2001\halflife_dc` is on `gold-2001` with unrelat
 ## Evidence labels
 
 Keep evidence explicit: static, compiled, emulator, hardware. No WinCE control build, CDI boot, reload PASS, or hardware result is currently confirmed.
+
+
+## Track B update — native build and emulator control boot — 30 November 2026
+
+**Compiled:** Installed portable CMake 4.4.4 on E: and Ninja 1.13.2. Native Windows CMake configured the upstream control project. Its vendored SH-4 sources, Windows CE image pipeline and GDI mastering completed. First GDI attempt found a missing `utils/ip.bin`. Supplied the existing repository `utils/ip.bin` to the isolated control clone's local `utils` directory. SHA-256 `586F3F8916CC7CB191B80D8031BBB364127CDE72E32B4EC4E86E328C7768ADAF`. The control project's own `ip_drago.bin` differs, so this control reuses HL's boot IP.BIN for comparability. Output: `E:\hldc-gold-2001\work\wince-control-build-win\disc\disc.gdi`.
+
+**Emulator:** Booted Flycast `v2.7-1-g44e4c7b50`, default BIOS `dc_boot.bin` SHA-256 `88D6A666495AD14AB5988D8CB730533CFC94EC2CFD53A7EEDA14642AB0D4ABF9`, `Sh4Clock=200`, `UseReios=no`. Reached DCWin desktop at 75 seconds. This confirms WinCE control GDI boots in this setup. Screenshot: `E:\hldc-gold-2001\work\boot-wince-control-gdi\t075.0.png`. GDI SHA-256 `6B7D6D8B646A5C10DCC1DE8E18E20FAEF0E7AFE417F253650AD41E6A519C250A`. Four tracks at LBAs 0, 756, 45000 and 544926. No CDI or hardware run yet.
+
+**Next:** use this working GDI control to investigate CDI mastering and compare the HL CD candidate boot layout. Track A reload verification remains pending.
