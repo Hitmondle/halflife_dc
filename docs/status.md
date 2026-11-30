@@ -353,3 +353,8 @@ Read IMG4DC's upstream `cdidata.c` and `main.c` implementation. Its `-d` recipe 
 Sources: [IMG4DC cdidata.c](https://github.com/sizious/img4dc/blob/master/cdi4dc/src/cdidata.c), [IMG4DC main.c](https://github.com/sizious/img4dc/blob/master/cdi4dc/src/main.c). No source code was copied into the project. This validates the authored Data/Data geometry against the converter's implementation; it still does not explain why BIOS/WinCE resets after the IP.BIN splash.
 
 Next: establish whether the same WinCE image is expected to boot from CD-R with this session layout, preferably by reproducing a known-good WinCE CDI or using an independent mastering implementation.
+
+
+## IMG4DC version-label caveat - 2026-11-30T21:53:05Z - static
+
+The local `cdi4dc.exe` (SHA-256 `D8FBC76D7B9765B709AB262F6654F9488F2C3A956D0A5FC953A30FAB70CBF41F`) prints version 0.3b. The cloned upstream tag `v20120512` labels the README, source-file comments, and changes list 0.3b, but `main.c` defines the console version as 0.4b and `version.rc` says 0.4.0. Treat the source read as a geometry cross-check, not proof the local executable was built from those exact source bytes. The local CDI descriptors independently match the source's stated Data/Data formula (4,259 + 11,400 = LBA 15,659; 302-sector boot track). No source build was run.
