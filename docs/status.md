@@ -363,3 +363,8 @@ The local `cdi4dc.exe` (SHA-256 `D8FBC76D7B9765B709AB262F6654F9488F2C3A956D0A5FC
 ## Human clarification — DCWin loader — Codex — 2026-11-30
 
 Hitmondle reports: “DCWin loader boots.” The format/image for this latest report was not specified. Keep it separate from the controlled CDI result: the same-profile GDI test independently reached the DCWin Loader and desktop, while both recorded CDI tests still show the CE-branded IP.BIN splash followed by the BIOS. This user report does not establish a CDI boot or hardware result. No new local build or emulator run was possible in this checkpoint because the Windows command runner failed before process startup (`helper_unknown_error: setup refresh had errors`). Static review of the published GetSpritePointer implementation found no new issue; the required reload check remains pending.
+
+
+## Track B static follow-up — SDK CD procedure boundary — 2026-11-30
+
+Read the control clone's vendored Windows CE SDK `makecd.bat` and GD Workshop readme. The batch file stages `0winceos.bin` plus OS modules but does not master a disc. The readme describes a high-density GD-ROM workflow with `ip_drago.bin` in both System Area File slots, KABUTO BootRom 0.81, GD Workshop 2.4.11a and CodeScape/SET5; it gives no CDI/CD-R session recipe. This qualifies the local evidence: our GDI pass is a GD-layout control, while the `mkisofs -C 0,11702` + `cdi4dc` CDI runs remain unvalidated CD-R recipes despite internally consistent ISO extents. No code, image or hardware state changed. Next: identify the format/image from Hitmondle's successful DCWin report or test an independent known-good WinCE-aware CDI. Keep HL assets untouched.

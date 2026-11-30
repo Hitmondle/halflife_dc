@@ -126,3 +126,10 @@ Next: establish whether the same WinCE image is expected to boot from CD-R with 
 ## IMG4DC version-label caveat - 2026-11-30T21:53:05Z - static
 
 The local `cdi4dc.exe` (SHA-256 `D8FBC76D7B9765B709AB262F6654F9488F2C3A956D0A5FC953A30FAB70CBF41F`) prints version 0.3b. The cloned upstream tag `v20120512` labels the README, source-file comments, and changes list 0.3b, but `main.c` defines the console version as 0.4b and `version.rc` says 0.4.0. Treat the source read as a geometry cross-check, not proof the local executable was built from those exact source bytes. The local CDI descriptors independently match the source's stated Data/Data formula (4,259 + 11,400 = LBA 15,659; 302-sector boot track). No source build was run.
+
+
+## Original WinCE SDK CD assembly boundary — static
+
+The local control clone's vendored `vendor/wcesdk/tools/makecd.bat` only stages `0winceos.bin` at the root and copies the selected OS modules into `WinCE`. It does not create an ISO/CDI or define a CD-R session layout. The adjacent GD Workshop readme describes a GD-ROM workflow: set `ip_drago.bin` in both System Area File slots for the high-density area, use KABUTO BootRom 0.81 with GD Workshop 2.4.11a, then run through CodeScape/SET5. It does not document the `mkisofs -C 0,11702` plus `cdi4dc` path as a tested WinCE CD-R recipe.
+
+This establishes a limit on the control claim: the successful GDI proves this OS image reaches DCWin through the tested GD-layout pipeline, while the failing CDI proves only that these locally authored CDI variants return to BIOS. The SDK's GD-R instructions do not establish that the image or loader supports this CDI/CD-R presentation. Next, reproduce the exact format/image from Hitmondle's successful report or obtain an independently known-good WinCE-aware CDI; keep Half-Life assets unchanged. Evidence: static; no new build, emulator run, or hardware test.
