@@ -358,3 +358,8 @@ Next: establish whether the same WinCE image is expected to boot from CD-R with 
 ## IMG4DC version-label caveat - 2026-11-30T21:53:05Z - static
 
 The local `cdi4dc.exe` (SHA-256 `D8FBC76D7B9765B709AB262F6654F9488F2C3A956D0A5FC953A30FAB70CBF41F`) prints version 0.3b. The cloned upstream tag `v20120512` labels the README, source-file comments, and changes list 0.3b, but `main.c` defines the console version as 0.4b and `version.rc` says 0.4.0. Treat the source read as a geometry cross-check, not proof the local executable was built from those exact source bytes. The local CDI descriptors independently match the source's stated Data/Data formula (4,259 + 11,400 = LBA 15,659; 302-sector boot track). No source build was run.
+
+
+## Human clarification — DCWin loader — Codex — 2026-11-30
+
+Hitmondle reports: “DCWin loader boots.” The format/image for this latest report was not specified. Keep it separate from the controlled CDI result: the same-profile GDI test independently reached the DCWin Loader and desktop, while both recorded CDI tests still show the CE-branded IP.BIN splash followed by the BIOS. This user report does not establish a CDI boot or hardware result. No new local build or emulator run was possible in this checkpoint because the Windows command runner failed before process startup (`helper_unknown_error: setup refresh had errors`). Static review of the published GetSpritePointer implementation found no new issue; the required reload check remains pending.
