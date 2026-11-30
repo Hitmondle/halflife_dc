@@ -73,7 +73,40 @@ static void EV_HLDCTest( struct event_args_s *args )
 	}
 }
 
+/* Dispatched by the real map script, after client initialization. */
+static void TestClientCommand( void )
+{
+	char name[] = "hldc_test_value";
+	cvar_t *var = gEngfuncs.pfnRegisterVariable(name, "7", 0);
+	int ok = var && gEngfuncs.Cmd_Argc() == 3
+		&& !strcmp(gEngfuncs.Cmd_Argv(1), "two words")
+		&& !strcmp(gEngfuncs.Cmd_Argv(2), "19")
+		&& !*gEngfuncs.Cmd_Argv(-1) && !*gEngfuncs.Cmd_Argv(3);
+
+	name[0] = 'X';  // caller-owned name can now be reused
+	if (var)
+	{
+		cvar_t *entry = gEngfuncs.GetFirstCvarPtr();
+		while (entry && entry != var)
+			entry = entry->next;
+		ok = ok && entry && gEngfuncs.pfnRegisterVariable("HLDC_TEST_VALUE", "0", 0) == var
+			&& !gEngfuncs.pfnRegisterVariable("hldc_test_args", "0", 0)
+			&& !gEngfuncs.pfnAddCommand("HLDC_TEST_VALUE", TestClientCommand)
+			&& !gEngfuncs.pfnAddCommand("HLDC_TEST_ARGS", TestClientCommand);
+		gEngfuncs.Cvar_Set("hldc_test_value", gEngfuncs.Cmd_Argv(2));
+		ok = ok && var->value == 19.0f;
+		if (!strcmp(var->string, "19"))
+			gEngfuncs.Cvar_Set("hldc_test_value", var->string + 1);
+		ok = ok && var->value == 9.0f;
+		gEngfuncs.Cvar_SetValue("hldc_test_value", -2.5f);
+		ok = ok && var->value == -2.5f;
+	}
+	Con_Printf("TESTMOD client command: %s\n", ok ? "PASS" : "FAIL");
+}
+
 void EV_HookEvents( void )
 {
+	if (!gEngfuncs.pfnAddCommand("hldc_test_args", TestClientCommand))
+		Con_Printf("TESTMOD client command: registration failed\n");
 	gEngfuncs.pfnHookEvent( "events/hldc_test.sc", EV_HLDCTest );
 }

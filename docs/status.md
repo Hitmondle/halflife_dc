@@ -2,7 +2,40 @@
 
 _Last updated: 2026-11-30_
 
-## Resume here — 30 November 2026
+## Resume here — SDK client commands and cvars, 30 November 2026
+
+Marker: branch `codex/mod-client-commands`, based on the published mod disc staging commit
+`9dc7260`. The implementation and the test mod are in the same commit as this entry.
+This branch is independent of the missing local full-tree OpFor work mentioned below.
+
+A source-built mod can register a client command, read the parsed arguments, register a cvar
+and use the returned pointer, enumerate cvars, and set string and numeric values. The SDK
+entry points and engine-specific decisions are in `docs/mod-protocols.md`.
+
+**Verified on host:** compiled the affected production functions and test callback in an
+isolated GNU C host harness using the DC parser and command dispatcher, with libc allocation
+and inactive network calls. Dispatched the command from `mods/testmod/data/maps/t0a0.cfg`,
+removed HUD commands and cvars, then repeated. Both passes printed
+`TESTMOD client command: PASS`. A long printable value and the largest finite float also
+passed AddressSanitizer and UndefinedBehaviorSanitizer checks (leak detection disabled).
+All three mod staging tests passed. With includes elided and `HLDC_MODS=0`, the four changed
+shared engine sources/headers preprocess to identical tokens versus `9dc7260`, including
+the allocator diagnostic line number. The client adapter is already included only in mod builds.
+
+**Next on the target build machine:**
+
+1. Clean-build the parent and candidate Gold executables with identical tools and flags, and
+   compare their sections. Then clean-build `python -I tools/build_dc.py --mod mods/testmod
+   --gdi <temporary-output-dir>` (run the options on one line).
+2. Boot that GDI in Flycast, enter Hazard Course, and check the console for
+   `TESTMOD client command: PASS` alongside the existing event markers. Repeat after a
+   reload. Neither SH-4 code generation nor emulator execution was checked here.
+3. Continue with `GetSpritePointer` and sprite handle lifetime, then `PM_TraceLine` and
+   prediction state restoration. Exercise invalid handles and traces against actual map
+   geometry in the test mod before increasing the compatibility count. Reconcile the
+   outstanding full-tree OpFor changes before touching that port.
+
+## Previous checkpoint — disc staging, 30 November 2026
 
 The latest published Gold commit inspected was `019e8b7`. It includes the mod client engine table.
 `docs/mod-protocols.md` records the checks for that work. The older environment and task lists

@@ -103,7 +103,11 @@ typedef struct cl_enginefuncs_s
 	void	(*pfnSetCrosshair)		(HSPRITE_t hspr, wrect_t rc, int r, int g, int b);
 
 	// cvar handlers
+#if HLDC_MODS
+	struct cvar_s *(*pfnRegisterVariable)(char *name, char *value, int flags);
+#else
 	int		(*pfnRegisterVariable)  (char* szName, char* szValue, int flags);
+#endif
 	float	(*pfnGetCvarFloat)		(char* szName);
 	char* (*pfnGetCvarString)		(char* szName);
 
@@ -172,6 +176,11 @@ typedef struct cl_enginefuncs_s
 	void	(*COM_FreeFile)( void *buffer );
 	float	(*pfnRandomFloat)( float flLow, float flHigh );
 	int		(*pfnRandomLong)( int lLow, int lHigh );
+	int (*Cmd_Argc)( void );
+	char *(*Cmd_Argv)( int arg );
+	void (*Cvar_Set)( char *name, char *value );
+	void (*Cvar_SetValue)( char *name, float value );
+	struct cvar_s *(*GetFirstCvarPtr)( void );
 #endif
 } cl_enginefunc_t;
 

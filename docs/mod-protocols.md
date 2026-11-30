@@ -69,8 +69,28 @@ search the mod directory first.
 Build-tool fixes found on the way: objects are rebuilt when anything they include changes, a failed compile
 can no longer link a stale object, and merged mod trees keep source timestamps (incremental mod build 5 s).
 
+## SDK client commands and cvars (host-tested)
+
+Valve's `engine/APIProxy.h` at `b1b5cf5` supplies the member names and signatures.
+FWGS Xash3D at `5d406526`, `engine/client/dll_int/cl_game.c` and
+`engine/common/cmd.c`, was cross-referenced for client registration, command ownership,
+and dispatch behaviour. Implementation uses the DC engine's own lists and parser.
+
+| SDK call | Dreamcast mod-build behaviour |
+|---|---|
+| `Cmd_Argc`, `Cmd_Argv` | Direct DC parser calls. Quoted arguments stay together. Out-of-range indices return an empty string. |
+| `Cvar_Set`, `Cvar_SetValue` | Direct DC setters for registered variables. The string setter accepts the current value or a substring of it. Numeric formatting uses DC's existing precision. |
+| `GetFirstCvarPtr` | Returns the current head of the DC cvar list. Follow `next` to enumerate. |
+| `pfnRegisterVariable` | Returns the live cvar pointer, reuses existing registrations and rejects command collisions. The engine owns a copy of each new name. |
+| `pfnAddCommand` | Registers a HUD-owned command that can be removed at client shutdown. Returns 1 on success and 0 on invalid input or collision. The DC port rejects existing commands, including those Xash might mark overridable. |
+
+The five new table members above supplement the earlier table snapshot. The last two rows
+correct existing members. These names apply to a client recompiled against the shared DC
+header. The test command in the Hazard Course map script checks the adapter through
+`gEngfuncs`. See the latest status entry for verification and remaining target checks.
+
 ## Next, in order of how many mods need it
-1. Remaining `cl_enginefunc_t` (46): mostly VGUI, Steam/tracker, career/tutor, mouse/filter; the useful ones
+1. Remaining `cl_enginefunc_t` members: mostly VGUI, Steam/tracker, career/tutor, mouse/filter; the useful ones
    (PM_TraceLine, CL_CreateVisibleEntity, GetSpritePointer, pfnDrawString, LoadMapSprite) as mods need them.
 2. `efx_api` remainder (13) and `tri_api` (15): custom effects and HUD triangles.
 3. `NEW_DLL_FUNCTIONS`: OnFreeEntPrivateData, GameShutdown, ShouldCollide (engine calls them when present).
