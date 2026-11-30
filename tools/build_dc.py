@@ -12,6 +12,9 @@ Full compiler output goes to <out>/build.log; only errors and warnings are echoe
 """
 import argparse, glob, os, re, shlex, shutil, struct, subprocess, sys, time
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import sky_pvr  # noqa: E402
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PROJ = os.path.join(ROOT, "projects")
 ORDER = ["zlib", "client", "halflife", "halflife_dc"]  # dependency order from halflife_dc.dsw
@@ -541,6 +544,13 @@ def stage_mod(m, stage, pc_valve, dc_have):
         os.makedirs(dst, exist_ok=True)
         for fn in files:
             if os.path.splitext(fn)[1].lower() in SKIP_EXT:
+                continue
+            if fn.lower().endswith(".tga") and rel.replace("\\", "/").lower() == "gfx/env":
+                # R_LoadSkys reads only VQ .pvr faces. shortcut: skies inside a mod .pak are not converted
+                out = os.path.join(dst, fn[:-4].upper() + ".PVR")
+                sky_pvr.convert(os.path.join(dirpath, fn), out)
+                total += os.path.getsize(out)
+                print("  %s: sky %s -> %s" % (m["name"], fn, os.path.basename(out)))
                 continue
             shutil.copy2(os.path.join(dirpath, fn), os.path.join(dst, fn.upper()))
             total += os.path.getsize(os.path.join(dirpath, fn))
