@@ -1,7 +1,7 @@
-diff --git b/mods/gearbox/cl_dlls/hud.cpp a/mods/gearbox/cl_dlls/hud.cpp
+diff --git a/mods/gearbox/cl_dlls/hud.cpp b/mods/gearbox/cl_dlls/hud.cpp
 index ea5255c..92a67b5 100644
---- b/mods/gearbox/cl_dlls/hud.cpp
-+++ a/mods/gearbox/cl_dlls/hud.cpp
+--- a/mods/gearbox/cl_dlls/hud.cpp
++++ b/mods/gearbox/cl_dlls/hud.cpp
 @@ -126,10 +126,7 @@ void CHud :: Init( void )
  	m_TextMessage.Init();
  	m_StatusIcons.Init();
@@ -24,11 +24,20 @@ index ea5255c..92a67b5 100644
  }
  
  int CHud::MsgFunc_Logo(const char *pszName,  int iSize, void *pbuf)
-diff --git b/mods/gearbox/cl_dlls/hud.h a/mods/gearbox/cl_dlls/hud.h
-index b66d028..811ebd6 100644
---- b/mods/gearbox/cl_dlls/hud.h
-+++ a/mods/gearbox/cl_dlls/hud.h
-@@ -638,8 +638,6 @@ public:
+diff --git a/mods/gearbox/cl_dlls/hud.h b/mods/gearbox/cl_dlls/hud.h
+index b66d028..075bec5 100644
+--- a/mods/gearbox/cl_dlls/hud.h
++++ b/mods/gearbox/cl_dlls/hud.h
+@@ -510,6 +510,8 @@ private:
+ 
+ 	int m_HUD_title_life;
+ 	int m_HUD_title_half;
++	int m_HUD_title_blue;	// DC: Blue Shift title, kept through the merge
++	int m_HUD_title_shift;
+ 
+ 	int m_HUD_title_opposing;
+ 	int m_HUD_title_force;
+@@ -638,8 +640,6 @@ public:
  	CHudTextMessage m_TextMessage;
  	CHudStatusIcons m_StatusIcons;
  	CHudNightvision m_Nightvision;
@@ -37,3 +46,62 @@ index b66d028..811ebd6 100644
  
  	void Init( void );
  	void VidInit( void );
+diff --git a/mods/gearbox/cl_dlls/hud_nightvision.cpp b/mods/gearbox/cl_dlls/hud_nightvision.cpp
+index c352082..504eace 100644
+--- a/mods/gearbox/cl_dlls/hud_nightvision.cpp
++++ b/mods/gearbox/cl_dlls/hud_nightvision.cpp
+@@ -19,7 +19,7 @@
+ //
+ 
+ #include "hud.h"
+-#include "cl_util.h"
++#include "util.h"	// DC client name for the SDK's cl_util.h
+ #include "parsemsg.h"
+ 
+ #include <string.h>
+diff --git a/mods/gearbox/cl_dlls/message.cpp b/mods/gearbox/cl_dlls/message.cpp
+index f4e52ed..2d40a82 100644
+--- a/mods/gearbox/cl_dlls/message.cpp
++++ b/mods/gearbox/cl_dlls/message.cpp
+@@ -344,17 +344,18 @@ int CHudMessage::Draw( float fTime )
+ 		{
+ 			brightness = FadeBlend( m_pGameTitle->fadein, m_pGameTitle->fadeout, m_pGameTitle->holdtime, localTime );
+ 
++			int x, y, halfWidth, fullWidth, fullHeight;	// DC: used by both title branches and the OpFor line below
+ 			if ( !strncmp( sv.name, "ba_", 3 ) )
+ 			{
+-				int halfWidth = gHUD.GetSpriteRect(m_HUD_title_half).right - gHUD.GetSpriteRect(m_HUD_title_half).left;
+-				int fullWidth = halfWidth + gHUD.GetSpriteRect(m_HUD_title_life).right - gHUD.GetSpriteRect(m_HUD_title_life).left;
+-				int fullHeight = (gHUD.GetSpriteRect(m_HUD_title_half).bottom - gHUD.GetSpriteRect(m_HUD_title_half).top) * 2;
++				halfWidth = gHUD.GetSpriteRect(m_HUD_title_half).right - gHUD.GetSpriteRect(m_HUD_title_half).left;
++				fullWidth = halfWidth + gHUD.GetSpriteRect(m_HUD_title_life).right - gHUD.GetSpriteRect(m_HUD_title_life).left;
++				fullHeight = (gHUD.GetSpriteRect(m_HUD_title_half).bottom - gHUD.GetSpriteRect(m_HUD_title_half).top) * 2;
+ 
+ 				int blueWidth = gHUD.GetSpriteRect(m_HUD_title_blue).right - gHUD.GetSpriteRect(m_HUD_title_blue).left;
+ 				int shiftWidth = blueWidth + gHUD.GetSpriteRect(m_HUD_title_shift).right - gHUD.GetSpriteRect(m_HUD_title_shift).left;
+ 
+-				int x = XPosition( m_pGameTitle->x, fullWidth, fullWidth );
+-				int y = YPosition( m_pGameTitle->y, fullHeight ) - (fullHeight / 2);
++				x = XPosition( m_pGameTitle->x, fullWidth, fullWidth );
++				y = YPosition( m_pGameTitle->y, fullHeight ) - (fullHeight / 2);
+ 
+ 				int subX = XPosition( m_pGameTitle->x, shiftWidth, shiftWidth );
+ 
+@@ -372,12 +373,12 @@ int CHudMessage::Draw( float fTime )
+ 			}
+ 			else
+ 			{
+-				int halfWidth = gHUD.GetSpriteRect(m_HUD_title_half).right - gHUD.GetSpriteRect(m_HUD_title_half).left;
+-				int fullWidth = halfWidth + gHUD.GetSpriteRect(m_HUD_title_life).right - gHUD.GetSpriteRect(m_HUD_title_life).left;
+-				int fullHeight = gHUD.GetSpriteRect(m_HUD_title_half).bottom - gHUD.GetSpriteRect(m_HUD_title_half).top;
++				halfWidth = gHUD.GetSpriteRect(m_HUD_title_half).right - gHUD.GetSpriteRect(m_HUD_title_half).left;
++				fullWidth = halfWidth + gHUD.GetSpriteRect(m_HUD_title_life).right - gHUD.GetSpriteRect(m_HUD_title_life).left;
++				fullHeight = gHUD.GetSpriteRect(m_HUD_title_half).bottom - gHUD.GetSpriteRect(m_HUD_title_half).top;
+ 
+-				int x = XPosition( m_pGameTitle->x, fullWidth, fullWidth );
+-				int y = YPosition( m_pGameTitle->y, fullHeight );
++				x = XPosition( m_pGameTitle->x, fullWidth, fullWidth );
++				y = YPosition( m_pGameTitle->y, fullHeight );
+ 
+ 				SPR_Set( gHUD.GetSprite(m_HUD_title_half), brightness * m_pGameTitle->r1, brightness * m_pGameTitle->g1, brightness * m_pGameTitle->b1 );
+ 				SPR_DrawAdditive( 0, x, y, &gHUD.GetSpriteRect(m_HUD_title_half) );

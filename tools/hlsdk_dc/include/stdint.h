@@ -1,0 +1,16 @@
+/* hlsdk_dc: the Windows CE 2.11 SDK has no <stdint.h>; exact-width types for the SH-4 (32-bit, MS compiler). */
+#ifndef HLDC_STDINT_H
+#define HLDC_STDINT_H
+
+typedef signed char			int8_t;
+typedef unsigned char		uint8_t;
+typedef short				int16_t;
+typedef unsigned short		uint16_t;
+typedef int					int32_t;
+typedef unsigned int		uint32_t;
+typedef __int64				int64_t;
+typedef unsigned __int64	uint64_t;
+typedef int					intptr_t;
+typedef unsigned int		uintptr_t;
+
+#endif
