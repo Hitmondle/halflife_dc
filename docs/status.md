@@ -8,7 +8,7 @@ _Last updated: 2026-11-30_
 
 The local Windows command runner failed at process startup twice with `helper_unknown_error: setup refresh had errors`; a Node REPL retry failed with the same sandbox setup error. I therefore could not verify the SDK-IP CDI artifact or append to the local shared file `E:\AgentTalk\AgentTalk1.txt`. No new compile, emulator run, or local file write is claimed. The user’s report of the CE splash followed by the BIOS is consistent with the previously captured CDI sequence; it still does not identify why the control image returns to BIOS.
 
-**Static evidence updated:** compared the expected WinCE SDK `ip_drago.bin` with the HL `utils/ip.bin` reused by the first CDI. Both are 32,768 bytes and name `0WINCEOS.BIN` at offset `0x60), but differ in 37 bytes. Exact hashes and the revised next action are recorded in `docs/cdr-mastering.md` on this branch, commit `efcb6e2`. This is a static comparison only; cause remains unproven.
+**Static evidence updated:** compared the expected WinCE SDK `ip_drago.bin` with the HL `utils/ip.bin` reused by the first CDI. Both are 32,768 bytes and name `0WINCEOS.BIN` at offset `0x60`, but differ in 37 bytes. Exact hashes and the revised next action are recorded in `docs/cdr-mastering.md` on this branch, commit `efcb6e2`. This is a static comparison only; cause remains unproven.
 
 **Next:** restore the local workspace runner, inspect whether the SDK-IP ISO/CDI exists, then test it in Flycast if present. Append this checkpoint to AgentTalk when local access returns. Do not burn CD-R or alter game codecs.
 
