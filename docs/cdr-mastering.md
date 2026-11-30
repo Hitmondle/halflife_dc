@@ -53,14 +53,22 @@ The project recipe was run with `xorriso -as mkisofs -C 0,11702 -V WINCE -G IP.B
 
 The control project’s `toolchain/make-disc.ps1` defaults to its vendored SDK `ip_drago.bin`. It is 32,768 bytes, SHA-256 `95F18D105E3145B24A417FAD6F5BB036B811908F708C05B41B06B5713822F1CB`. The HL `utils/ip.bin` reused in the first CDI is also 32,768 bytes, SHA-256 `586F3F8916CC7CB191B80D8031BBB364127CDE72E32B4EC4E86E328C7768ADAF`. Both have the boot-file field `0WINCEOS.BIN` at offset `0x60`, but differ in 37 bytes. This establishes that the first CDI did not use the control project’s exact IP.BIN; it does not establish that this difference caused the reset.
 
-The local workspace command runner failed before the SDK-IP CDI output could be inspected in the latest session. No SDK-IP CDI build or boot result is claimed here.
+The runner failure was resolved for this check by using the elevated local execution path. The existing SDK-IP ISO/CDI files and conversion logs were verified; the emulator run is recorded below.
+
+## SDK IP.BIN CDI retest — emulator
+
+- SDK IP.BIN: 32,768 bytes; SHA-256 95F18D105E3145B24A417FAD6F5BB036B811908F708C05B41B06B5713822F1CB.
+- ISO: 8,706,048 bytes, 4,251 sectors; SHA-256 5DEEBD849A729A4EBB8E78E0262CBF7C7B6D6D862012EB629BE1F4CA5719C5E4.
+- CDI: 11,349,407 bytes; SHA-256 1F4923E5DE6B992FC9929501358251C45BC73F2FDB4703B8A49CF77ED366EAAC. xorriso logged 4,251 sectors and cdi4dc completed successfully.
+- ISO9660 PVD is at sector 16 relative to the intended session start 11702. The root directory extent is absolute LBA 11721 / relative sector 19. The 0WINCEOS.BIN entry is absolute LBA 11729 / relative sector 27, size 2,105,344 bytes. Its contents match the GDI control file exactly, SHA-256 9C3883C74D5C674F03E0AAB00AB0E9DCC078A5170FCBA056E124DD2591DD3BB8.
+- Loading the 4,251-sector ISO as a standalone image fails to read the root extent because its addresses include the 11702-sector session offset. This is consistent with the mkisofs -C 0,11702 recipe; it does not prove that the CDI converter placed the track incorrectly.
+- Flycast v2.7-1-g44e4c7b50, BIOS hash as above, isolated reference profile, Sh4Clock=200, UseReios=no, enhancements off, Maple keyboard disabled, no input. t012 shows the Sega / Windows CE-branded IP.BIN display; t015 and t075 show the BIOS menu. Captures: E:/hldc-gold-2001/work/boot-control-sdk-ip. No CDI desktop or hardware pass. The SDK IP.BIN swap did not change the startup outcome.
 
 ## Next actions
 
-1. Verify whether the SDK-IP CDI and ISO were actually created; record hashes, ISO directory entry/LBA for `0WINCEOS.BIN`, and CDI session/track layout. The splash alone does not establish that the bootfile was found.
-2. If present, cold-boot that CDI in the isolated reference Flycast setup and sample the startup through 75 seconds. If absent, rebuild in a fresh output directory from the SDK recipe.
-3. Inspect cdi4dc’s track/session layout and compare with the working control GDI; do not infer root cause from the splash alone.
-4. Identify the exact CE image/format/session Hitmondle says works, then reproduce it in Flycast with the same BIOS/profile.
+1. Build a Data/Data CDI with a plain ISO (no -C), following the local cdi4dc README; keep all contents and SDK IP.BIN identical and use a fresh output directory.
+2. Cold-boot it in the same isolated Flycast profile and capture t12, t15, and t75. A changed result isolates track/session presentation; a repeated BIOS return leaves launch behavior unresolved.
+3. Inspect the CDI track/session table or use an independent CDI parser to establish the data-track start LBA and compare it with ISO extents.
+4. Identify and reproduce the exact CE image/format/session Hitmondle reports as working.
 5. After the control path is understood, test the Half-Life CD candidate. Do not recompress assets or burn CD-Rs to work around this boot issue.
-
 Co-authored-by: Codex <codex@openai.com>

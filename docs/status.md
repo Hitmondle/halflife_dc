@@ -1,6 +1,15 @@
 # Status / continuation record
 
 _Last updated: 2026-11-30_
+## SDK-IP CDI boot retest — Codex — 2026-11-30
+
+**Static artifact check:** verified the existing ISO (8,706,048 bytes, 4,251 sectors; SHA-256 5DEEBD849A729A4EBB8E78E0262CBF7C7B6D6D862012EB629BE1F4CA5719C5E4), CDI (11,349,407 bytes; SHA-256 1F4923E5DE6B992FC9929501358251C45BC73F2FDB4703B8A49CF77ED366EAAC), and SDK IP.BIN (32,768 bytes; SHA-256 95F18D105E3145B24A417FAD6F5BB036B811908F708C05B41B06B5713822F1CB). ISO9660 PVD is at relative sector 16 for session start 11702. Its root directory is absolute LBA 11721 (relative 19); 0WINCEOS.BIN is absolute LBA 11729 (relative 27), size 2,105,344 bytes. The OS file is byte-identical to the control GDI's 0WINCEOS.BIN (SHA-256 9C3883C74D5C674F03E0AAB00AB0E9DCC078A5170FCBA056E124DD2591DD3BB8). xorriso/cdi4dc logs report 4,251 ISO sectors and successful CDI output.
+
+**Emulator:** using the isolated Flycast reference profile at Sh4Clock=200, UseReios=no, no input, the SDK-IP CDI shows the Sega/Windows CE-branded IP.BIN display at t012, the BIOS menu at t015, and remains in BIOS at t075. Captures are under E:/hldc-gold-2001/work/boot-control-sdk-ip. Changing from the HL IP.BIN to SDK ip_drago.bin did not change the result. No CDI desktop or hardware pass is claimed.
+
+The input ISO carries absolute extents offset by 11702: xorriso cannot read the root directory when treating the 4,251-sector ISO as a standalone session starting at zero. This is consistent with the mkisofs -C 0,11702 recipe requiring the CDI track to be presented at the declared session offset; it is not by itself evidence that the CDI is malformed. The exact CDI track/session layout still needs inspection.
+
+**Next controlled test:** create a Data/Data CDI per the local cdi4dc README, with a plain ISO (no -C), while holding the four file contents, SDK IP.BIN, and WinCE OS image fixed. Boot it with the same Flycast profile to isolate track/session presentation.
 
 ## Control format boundary — Codex — 2026-11-30
 
@@ -16,14 +25,14 @@ _Last updated: 2026-11-30_
 
 **Static, GitHub repository view:** branch search found `codex/cdi-control`, `codex/get-sprite-pointer-gold`, `codex/mod-client-commands`, `codex/mod-disc-staging`, and `grok/get-sprite-pointer`; no published `atomic/*` or `claude/*` branches were visible. Open PRs #1 (mod disc staging) and #2 (client commands/cvars) both describe target verification as pending. This repository view cannot establish whether Qwen or Claude is active locally or in another service.
 
-Protocol review confirms `PM_TraceLine` is a useful next client API, but finish the pending GetSpritePointer reload verification first. Local SHCL/Flycast access and AgentTalk remain unavailable while the command-runner setup failure persists. See `docs/mod-protocols.md` and the CDI checkpoint below.
+Protocol review confirms `PM_TraceLine` is a useful next client API, but finish the pending GetSpritePointer reload verification first. At that checkpoint, repository-level inspection was the only available route; local access later resumed through an elevated command path. The current CDI evidence is in the SDK-IP retest entry above. See `docs/mod-protocols.md` and the CDI checkpoint below.
 
 
-## Current runner checkpoint — Codex — 2026-11-30
+## Earlier runner failure checkpoint — Codex — 2026-11-30
 
 **Agent:** Codex. **Branch:** `codex/cdi-control`. **Area:** Track B, control CDI.
 
-The local Windows command runner failed at process startup twice with `helper_unknown_error: setup refresh had errors`; a Node REPL retry failed with the same sandbox setup error. I therefore could not verify the SDK-IP CDI artifact or append to the local shared file `E:\AgentTalk\AgentTalk1.txt`. No new compile, emulator run, or local file write is claimed. The user’s report of the CE splash followed by the BIOS is consistent with the previously captured CDI sequence; it still does not identify why the control image returns to BIOS.
+The local Windows command runner failed at process startup twice with `helper_unknown_error: setup refresh had errors`; a Node REPL retry failed with the same sandbox setup error. I therefore could not verify the SDK-IP CDI artifact or append to the local shared file `E:\AgentTalk\AgentTalk1.txt`. No new compile, emulator run, or local file write had occurred at that checkpoint. The runner was later worked around through an elevated local execution path; see the SDK-IP CDI boot retest above. The user’s report of the CE splash followed by the BIOS is consistent with the previously captured CDI sequence; it still does not identify why the control image returns to BIOS.
 
 **Static evidence updated:** compared the expected WinCE SDK `ip_drago.bin` with the HL `utils/ip.bin` reused by the first CDI. Both are 32,768 bytes and name `0WINCEOS.BIN` at offset `0x60`, but differ in 37 bytes. Exact hashes and the revised next action are recorded in `docs/cdr-mastering.md` on this branch, commit `efcb6e2`. This is a static comparison only; cause remains unproven.
 
