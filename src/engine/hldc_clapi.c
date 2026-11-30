@@ -339,7 +339,7 @@ static struct pmtrace_s *CLAPI_PM_TraceLine( float *start, float *end, int flags
 		{
 			entity = &cl_visedicts[i];
 			model = entity->model;
-			if (entity->index <= 0 || !model)
+			if (!model)
 				continue;
 
 			ents = &visible[count++];

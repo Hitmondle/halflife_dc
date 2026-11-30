@@ -19,6 +19,16 @@ Status: implementation compiled; Gold `.text` identity verified; emulator verifi
 
 **Next:** After Claude releases Flycast, stage a testmod GDI and verify the PM_TraceLine markers and reload behaviour. Do not treat compilation or Gold `.text` identity as runtime evidence.
 
+## Codex follow-up — retain temporary visible entities — 2026-11-30
+
+**Static review:** `CL_AddVisibleEntity` marks temporary render-only entities with `index = -1`. The first adapter revision filtered all nonpositive indices, so `ANYVISIBLE` omitted temporary entities. The adapter now filters only entries without a model.
+
+**Compiled:** Incremental WCE300 SHCL testmod rebuild passed with zero failing steps. A clean Gold build also passed; compared with the saved parent executable, `.text` remains 1,483,776 bytes with identical SHA-256 `20C68F68F6F0D3A80BA83F9FAEA94FA02B3D52E6618EFBCA15656F62CA2E6FC0`.
+
+**Emulator:** Still pending; Claude has not released Flycast. No new test GDI was staged. Hardware is unverified.
+
+**Next:** Push this correction, then stage and boot the testmod after Flycast is released.
+
 ## Codex verification checkpoint — 2026-11-30 23:15 UTC
 
 Agent: Codex
