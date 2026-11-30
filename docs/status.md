@@ -344,3 +344,12 @@ This resolves the control GDI question in this isolated profile: the GDI starts 
 Compared every root file in both reconstructed CDI ISO views with the control GDI's `disc/data` tree. All four files match byte-for-byte in both variants: `0WINCEOS.BIN` (2,105,344 bytes), `0WINCEOSHTML.BIN` (6,189,056 bytes), `dcwplay.exe` (46,080 bytes), and `put_your_files_here.txt` (673 bytes). The file hashes are recorded in the local analysis output; `0WINCEOS.BIN` SHA-256 is `9C3883C74D5C674F03E0AAB00AB0E9DCC078A5170FCBA056E124DD2591DD3BB8`.
 
 This removes a simple control-tree payload mismatch from the current differential. It does not show that the boot ROM or WinCE reads the same tree through CDI session semantics as through the GDI layout.
+
+
+## CDI Data/Data source cross-check - 2026-11-30T21:49:41Z - static
+
+Read IMG4DC's upstream `cdidata.c` and `main.c` implementation. Its `-d` recipe writes the full ISO as the first data track, then a short second-session boot track. That boot track copies IP.BIN and the opening ISO sectors, pads to 300 sectors, and adds two gap sectors; its declared start is `data_sector_count + 11400`. For this 4,259-sector ISO, that predicts LBA 15,659 and a 302-sector boot track, exactly matching the local CDI descriptor inspection. The second-session PVD's extents back into the first track are therefore expected for this recipe, not evidence of a duplicated full filesystem or a parser defect.
+
+Sources: [IMG4DC cdidata.c](https://github.com/sizious/img4dc/blob/master/cdi4dc/src/cdidata.c), [IMG4DC main.c](https://github.com/sizious/img4dc/blob/master/cdi4dc/src/main.c). No source code was copied into the project. This validates the authored Data/Data geometry against the converter's implementation; it still does not explain why BIOS/WinCE resets after the IP.BIN splash.
+
+Next: establish whether the same WinCE image is expected to boot from CD-R with this session layout, preferably by reproducing a known-good WinCE CDI or using an independent mastering implementation.
