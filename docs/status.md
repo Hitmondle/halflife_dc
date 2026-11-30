@@ -1,6 +1,45 @@
 # Status / continuation record
 
-_Last updated: 2026-11-29_
+_Last updated: 2026-11-30_
+
+## Resume here — 30 November 2026
+
+The latest published Gold commit inspected was `019e8b7`. It includes the mod client engine table.
+`docs/mod-protocols.md` records the checks for that work. The older environment and task lists
+below are historical. The supplied session notes end with a checklist to push full-tree work.
+No such commit is on the published Gold branch at this checkpoint. Preserve any newer work
+before integrating this branch. Do not reset a checkout containing uncommitted changes.
+
+On `codex/mod-disc-staging`, the host-side mod disc builder now uses the same mod file precedence
+as `COM_AddGameDirectory` and `COM_FindFileSearch` in `src/engine/eng_common.c`. A root WAD
+inside a mounted mod PAK used to be treated as missing. A loose PC fallback could then hide
+the mod textures. Conversely, a nested loose WAD or a sound inside an unmounted PAK could
+prevent an actual dependency from being imported. Loose maps are now opened with their
+original filename case. Only the winning version of each map contributes dependencies.
+
+Host verification: `python -I tools/test_mod_staging.py` passes three synthetic BSP/PAK tests.
+The two original failures were reproduced before the fix. The third checks loose map and
+higher-numbered pack precedence. This change touches the mod staging step only.
+To undo it after integration, revert the staging commit and its tests together.
+
+Prototype verification in a separate workspace: the May 15 GDI manifest contains 738 files,
+488,940,705 bytes. The disc EXE compares byte-for-byte equal to `RE/HALFLIFE_DC.EXE`
+(SHA-1 `1efeb2564752d9d295ac0e423c7d604baa3a5d68`). No prototype files are part of this change.
+
+### Next session
+
+1. Locate the outstanding full-tree diff or its published branch before continuing the OpFor
+   port. Keep it separate from the host staging change. The last checklist does not identify
+   the affected mod/map, sound, or floor texture.
+2. Reproduce the intro and first level transition on the affected build. Record map names,
+   the ambient entity's sound path, and the floor texture and WAD actually selected. Compare
+   a staged disc before/after the fix with identical inputs. A passing staging test does
+   not establish playback, texture decoding or transition behaviour.
+3. Clean-build Gold at the parent and candidate with identical WCE300 SHCL and WCE212 LINK
+   settings in separate output directories. Compare whole EXEs first, then PE headers and
+   sections if they differ. The prototype EXE check above is a different comparison.
+   This session had no SH-4 compiler or Flycast installed and ran no target build or boot.
+
 
 ## Repository
 - Local clone: `E:\hldc-gold-2001\halflife_dc`, branch `gold-2001`.
