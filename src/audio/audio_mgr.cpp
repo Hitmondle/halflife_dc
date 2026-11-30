@@ -484,7 +484,7 @@ sfx_t *S_PrecacheSound (CAudioMgr *mgr, char *name, qboolean fromserver)
 				sfx->flags |= SFX_KEEP;
 
 			if (S_IsPlayableSound (name))
-				S_LoadSound (mgr, sfx);
+				PROF_ZONE(PZ_SOUND, S_LoadSound (mgr, sfx));
 
 			return sfx;
 		}
@@ -498,7 +498,7 @@ sfx_t *S_PrecacheSound (CAudioMgr *mgr, char *name, qboolean fromserver)
 		sfx->flags |= SFX_KEEP;
 
 	if (!sfx->buffer && S_IsPlayableSound (name))
-		S_LoadSound (mgr, sfx);
+		PROF_ZONE(PZ_SOUND, S_LoadSound (mgr, sfx));
 
 	return sfx;
 }

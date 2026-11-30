@@ -351,7 +351,7 @@ void ZipSaveGame_WriteHeader( zapsave_t save, zapsave_t base, char *pszName )
 		base.entityCount, base.pEntities);
 
 	Bclose(handle);
-	Zip_CompressFile(pszName, 9);
+	PROF_ZONEV(PZ_ZIP, Zip_CompressFile(pszName, 9));
 }
 
 // Token-table slot each save field landed in. The save file stores field names
@@ -926,7 +926,7 @@ void UnzipSaveGame_ReadHeader( char *pszName, zapsave_t save, char *pszOutName )
 	int		tokenCount;
 	int		tokenSize;
 
-	Zip_DecompressFile(pszName, ZAP_UNZIP_TEMP_FILE);
+	PROF_ZONEV(PZ_ZIP, Zip_DecompressFile(pszName, ZAP_UNZIP_TEMP_FILE));
 
 	pIn = Sys_OpenHandle(ZAP_UNZIP_TEMP_FILE, "rb");
 	if (!pIn)
@@ -985,7 +985,7 @@ void UnzipSaveGame_ReadHeader( char *pszName, zapsave_t save, char *pszOutName )
 	Bclose(pOut);
 	Bremove_path(ZAP_UNZIP_TEMP_FILE);
 
-	Zip_CompressFile(pszOutName, 5);
+	PROF_ZONEV(PZ_ZIP, Zip_CompressFile(pszOutName, 5));
 }
 
 // Decode the savegame string table into the output stream.

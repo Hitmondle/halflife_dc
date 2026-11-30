@@ -273,7 +273,7 @@ model_t* Mod_LoadModel( model_t* mod, qboolean crash, qboolean bDefer )
 //
 	if (strstr(mod->name, ".bsp"))
 	{
-		if (!Mod_LoadModelWorldPiecewise(mod, crash))
+		if (!PROF_ZONEV(PZ_WORLD, Mod_LoadModelWorldPiecewise(mod, crash)))
 			return NULL;
 
 		return mod;
@@ -325,28 +325,28 @@ model_t* Mod_LoadModel( model_t* mod, qboolean crash, qboolean bDefer )
 
 	case IDSPRITEHEADER:
 		CL_UpdateProgressBar();
-		Mod_LoadSpriteModel(mod, buf);
+		PROF_ZONE(PZ_MODEL, Mod_LoadSpriteModel(mod, buf));
 		sprintf(taskname, "Loaded sprite model: %16s", mod->name);
 		CL_SetProgressName(taskname);
 		break;
 
 	case IDSTUDIOHEADER:
 		CL_UpdateProgressBar();
-		Mod_LoadStudioModel(mod, buf);
+		PROF_ZONE(PZ_MODEL, Mod_LoadStudioModel(mod, buf));
 		sprintf(taskname, "Loaded studio model: %16s", mod->name);
 		CL_SetProgressName(taskname);
 		break;
 
 	case IDSTUDIONEOHEADER:
 		CL_UpdateProgressBar();
-		Mod_LoadStudioNeoModel(mod, buf);
+		PROF_ZONE(PZ_MODEL, Mod_LoadStudioNeoModel(mod, buf));
 		sprintf(taskname, "Loaded neo model: %16s", mod->name);
 		CL_SetProgressName(taskname);
 		break;
 
 	default:
 		CL_UpdateProgressBar();
-		Mod_LoadBrushModel(mod, buf);
+		PROF_ZONE(PZ_MODEL, Mod_LoadBrushModel(mod, buf));
 		sprintf(taskname, "Loaded brush model: %16s", mod->name);
 		CL_SetProgressName(taskname);
 		break;
