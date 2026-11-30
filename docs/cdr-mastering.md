@@ -43,7 +43,7 @@ The project recipe was run with `xorriso -as mkisofs -C 0,11702 -V WINCE -G IP.B
   - `t012.0.png`: Sega / “Powered by Microsoft Windows CE” splash.
   - `t015.0.png`: Dreamcast system menu has returned.
   - `t075.0.png`: still at the system menu.
-- This confirms a Windows CE boot splash followed by a return to BIOS. It does not show the WinCE desktop from CDI. Hitmondle independently reported the same splash-to-BIOS behavior. No hardware run.
+- The capture shows the Sega license screen with Windows CE branding, followed by a return to BIOS. Dreamcast boot references describe this screen as part of IP.BIN execution; therefore the capture does **not** prove that IP.BIN found or started `0WINCEOS.BIN`, much less that Windows CE itself booted. This narrows the next check to boot-file discovery/launch and CDI session layout. Hitmondle independently reported the same screen sequence. No hardware run. See [Dreamcast boot process](https://dreamcast.wiki/Boot_process) and [IP.BIN](https://dreamcast.wiki/IP.BIN).
 - Earlier screenshots labeled as the CDI clock/lock screen conflict with this deterministic sequence and are not used to claim a successful CDI boot. Their process/profile attribution remains unresolved.
 - Hitmondle's separate report that the CE ROM runs perfectly is retained; the exact image format/session for that successful run is not yet known.
 - C: has 0 GiB free. PowerShell helpers that compile `Add-Type` need `TEMP` and `TMP` set to `E:\hldc-gold-2001\work\powershell-temp`.
@@ -56,7 +56,7 @@ The local workspace command runner failed before the SDK-IP CDI output could be 
 
 ## Next actions
 
-1. Verify whether the SDK-IP CDI and ISO were actually created; record their hashes and sector/session layout before booting.
+1. Verify whether the SDK-IP CDI and ISO were actually created; record hashes, ISO directory entry/LBA for `0WINCEOS.BIN`, and CDI session/track layout. The splash alone does not establish that the bootfile was found.
 2. If present, cold-boot that CDI in the isolated reference Flycast setup and sample the startup through 75 seconds. If absent, rebuild in a fresh output directory from the SDK recipe.
 3. Inspect cdi4dc’s track/session layout and compare with the working control GDI; do not infer root cause from the splash alone.
 4. Identify the exact CE image/format/session Hitmondle says works, then reproduce it in Flycast with the same BIOS/profile.
