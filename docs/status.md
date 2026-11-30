@@ -1,5 +1,12 @@
 # Status / continuation record
 
+
+## Claim — Codex — 2026-11-30 23:24 UTC
+Branch: codex/pm-traceline
+Area: Track A — GoldSrc client API
+Goal: Implement and verify PM_TraceLine with prediction-state restoration and testmod coverage.
+Status: in progress; reviewing API flag semantics and available visible-entity state before source edits.
+
 ## Codex verification checkpoint — 2026-11-30 23:15 UTC
 
 Agent: Codex
