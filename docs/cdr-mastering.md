@@ -17,6 +17,7 @@ This log records the local WinCE control images and the actual boot stage reache
 - Track LBAs: 0, 756, 45000, 544926.
 - In an earlier default-profile run, Flycast reached the DCWin desktop by 75 seconds (`work\boot-wince-control-gdi\t075.0.png`). This is compiled + emulator evidence only; no hardware run.
 - Later runs with an isolated Flycast copy showed a WinCE clock/lock screen at 75 seconds. The discrepancy is unresolved; retain the screenshot as a separate observation, not as the canonical GDI result.
+- **Format boundary:** the control GDI is created by `make-gdi.ps1` using the Half-Life DC high-density layout and its `utils/ip.bin`; the CDI is a separately authored ISO converted with `cdi4dc` and the SDK `ip_drago.bin` recipe. A GDI desktop pass establishes the control OS image and that GDI layout boot in Flycast, but does not validate the CDI/CD-R boot path. See [`make-gdi.ps1`](https://github.com/maximqaxd/wince-dc/blob/master/toolchain/make-gdi.ps1) and [`make-disc.ps1`](https://github.com/maximqaxd/wince-dc/blob/master/toolchain/make-disc.ps1).
 
 ## CDI control build
 
