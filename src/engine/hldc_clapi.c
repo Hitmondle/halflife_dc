@@ -16,6 +16,7 @@ extern float	RandomFloat( float flLow, float flHigh );
 extern int		RandomLong( long lLow, long lHigh );
 extern int		Draw_String( int x, int y, char *str );
 extern int		Draw_StringLen( char *psz );
+extern struct model_s *SPR_GetModel( HSPRITE_t hSprite );
 extern void		Draw_FillRGBA( int x, int y, int w, int h, int r, int g, int b, int a );
 extern int		TextMessageDrawCharacter( int x, int y, int number, int r, int g, int b );
 
@@ -387,4 +388,5 @@ void CL_FillEngineFuncs( cl_enginefunc_t *t )
 	t->Cvar_Set = Cvar_Set;
 	t->Cvar_SetValue = Cvar_SetValue;
 	t->GetFirstCvarPtr = CLAPI_GetFirstCvarPtr;
+	t->GetSpritePointer = SPR_GetModel;
 }
