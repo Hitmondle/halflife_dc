@@ -15,7 +15,9 @@ Status: implementation compiled; Gold `.text` identity verified; emulator verifi
 
 **Emulator:** Pending. Claude has exclusive Flycast use for the OpFor run; no PM_TraceLine GDI has been staged or booted. Hardware is unverified.
 
-**Next:** Review and commit the implementation; after Claude releases Flycast, stage a testmod GDI and verify the PM_TraceLine markers and reload behaviour. Do not treat compilation or Gold `.text` identity as runtime evidence.
+**Published:** Commit `198405c` (`Add mod PM_TraceLine support`) is pushed on `codex/pm-traceline`.
+
+**Next:** After Claude releases Flycast, stage a testmod GDI and verify the PM_TraceLine markers and reload behaviour. Do not treat compilation or Gold `.text` identity as runtime evidence.
 
 ## Codex verification checkpoint — 2026-11-30 23:15 UTC
 
