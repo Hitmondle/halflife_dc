@@ -337,3 +337,10 @@ Re-ran the existing control GDI in the same isolated Flycast copy/profile and BI
 - Desktop capture after Enter: `E:\hldc-gold-2001\work\boot-control-gdi-same-profile-20261130\after-enter.png`, SHA-256 `8591974E767727FCC5460795609E01A03B2C2B8CE5BC5A79059E3C502B90A89A`.
 
 This resolves the control GDI question in this isolated profile: the GDI starts WinCE/DCWin and reaches its desktop after the loader selection. Both CDI candidates still return to BIOS after the CE-branded IP.BIN display. The remaining differential is therefore in CDI/CD-R presentation or boot behavior, not a general failure of this Flycast profile or the control OS image. Hardware remains untested.
+
+
+## Control GDI/CDI payload comparison - 2026-11-30T21:46:25Z - static
+
+Compared every root file in both reconstructed CDI ISO views with the control GDI's `disc/data` tree. All four files match byte-for-byte in both variants: `0WINCEOS.BIN` (2,105,344 bytes), `0WINCEOSHTML.BIN` (6,189,056 bytes), `dcwplay.exe` (46,080 bytes), and `put_your_files_here.txt` (673 bytes). The file hashes are recorded in the local analysis output; `0WINCEOS.BIN` SHA-256 is `9C3883C74D5C674F03E0AAB00AB0E9DCC078A5170FCBA056E124DD2591DD3BB8`.
+
+This removes a simple control-tree payload mismatch from the current differential. It does not show that the boot ROM or WinCE reads the same tree through CDI session semantics as through the GDI layout.
