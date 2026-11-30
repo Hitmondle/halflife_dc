@@ -94,3 +94,14 @@ Compare the control project's official CDI recipe and the generated CDI session/
 Compared the SDK `ip_drago.bin` with the HL `utils/ip.bin` using local byte reads and the bundled SDK IP Maker / GDWorkshop documentation. Both are 32,768 bytes; both name `0WINCEOS.BIN` in the first-read-file field at offset `0x60`. Both have the expected `SEGA SEGAKATANA` system identifier. The SDK IP Maker manual says the first-read file must use 8.3, begin with a digit, live in the GD root, and sort first alphabetically; the reconstructed CDI roots do list `0WINCEOS.BIN` first.
 
 There are 37 differing bytes. They are in metadata / embedded display text regions: bytes at `0x30`, `0x38`, release-date bytes `0x50-0x53` (`19990830` SDK vs `20260303` HL), and bytes around `0x3704-0x371F`. The boot-file field itself is identical. This narrows the simple filename/placement hypothesis but does not prove the metadata differences are harmless or explain the BIOS reset. Both candidates were already booted with the SDK IP.BIN and returned to BIOS. Evidence: static; no new boot test.
+
+
+## Same-profile GDI control retest - 2026-11-30T21:45:05Z - compiled artifact + emulator
+
+Re-ran the existing control GDI in the same isolated Flycast copy/profile and BIOS used for both CDI tests (Flycast v2.7-1-g44e4c7b50, Sh4Clock=200, Reios disabled, enhancements off). The GDI reached the DCWin Loader. I sent Enter as requested by the on-screen prompt; about 20 seconds later it showed the DCWin desktop. No changes were made to the GDI or BIOS, and only the isolated Flycast process was stopped afterward.
+
+- GDI SHA-256: `6B7D6D8B646A5C10DCC1DE8E20E20FAEF0E7AFE417F253650AD41E6A519C250A`.
+- Loader capture: `E:\hldc-gold-2001\work\boot-control-gdi-same-profile-20261130\manual-screen.png`, SHA-256 `CA181720A1A9D2B9F246677CEBFD7E5FB9292054E586C4F1433CB6E02089B3B7`.
+- Desktop capture after Enter: `E:\hldc-gold-2001\work\boot-control-gdi-same-profile-20261130\after-enter.png`, SHA-256 `8591974E767727FCC5460795609E01A03B2C2B8CE5BC5A79059E3C502B90A89A`.
+
+This resolves the control GDI question in this isolated profile: the GDI starts WinCE/DCWin and reaches its desktop after the loader selection. Both CDI candidates still return to BIOS after the CE-branded IP.BIN display. The remaining differential is therefore in CDI/CD-R presentation or boot behavior, not a general failure of this Flycast profile or the control OS image. Hardware remains untested.
