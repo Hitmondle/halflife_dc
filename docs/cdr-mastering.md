@@ -87,3 +87,10 @@ This confirms internally consistent ISO extents and recovered file bytes in the 
 ## Next investigation
 
 Compare the control project's official CDI recipe and the generated CDI session/track geometry against an independently known-good WinCE CDI or a bootable retail self-boot image. Reproduce the exact CE image and format Hitmondle observed working. Keep the Half-Life content unchanged until this control-path discrepancy is understood.
+
+
+## IP.BIN field comparison - 2026-11-30T21:40:15Z - static
+
+Compared the SDK `ip_drago.bin` with the HL `utils/ip.bin` using local byte reads and the bundled SDK IP Maker / GDWorkshop documentation. Both are 32,768 bytes; both name `0WINCEOS.BIN` in the first-read-file field at offset `0x60`. Both have the expected `SEGA SEGAKATANA` system identifier. The SDK IP Maker manual says the first-read file must use 8.3, begin with a digit, live in the GD root, and sort first alphabetically; the reconstructed CDI roots do list `0WINCEOS.BIN` first.
+
+There are 37 differing bytes. They are in metadata / embedded display text regions: bytes at `0x30`, `0x38`, release-date bytes `0x50-0x53` (`19990830` SDK vs `20260303` HL), and bytes around `0x3704-0x371F`. The boot-file field itself is identical. This narrows the simple filename/placement hypothesis but does not prove the metadata differences are harmless or explain the BIOS reset. Both candidates were already booted with the SDK IP.BIN and returned to BIOS. Evidence: static; no new boot test.
