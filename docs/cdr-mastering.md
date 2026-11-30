@@ -48,9 +48,18 @@ The project recipe was run with `xorriso -as mkisofs -C 0,11702 -V WINCE -G IP.B
 - Hitmondle's separate report that the CE ROM runs perfectly is retained; the exact image format/session for that successful run is not yet known.
 - C: has 0 GiB free. PowerShell helpers that compile `Add-Type` need `TEMP` and `TMP` set to `E:\hldc-gold-2001\work\powershell-temp`.
 
+## SDK IP.BIN comparison (static)
+
+The control project’s `toolchain/make-disc.ps1` defaults to its vendored SDK `ip_drago.bin`. It is 32,768 bytes, SHA-256 `95F18D105E3145B24A417FAD6F5BB036B811908F708C05B41B06B5713822F1CB`. The HL `utils/ip.bin` reused in the first CDI is also 32,768 bytes, SHA-256 `586F3F8916CC7CB191B80D8031BBB364127CDE72E32B4EC4E86E328C7768ADAF`. Both have the boot-file field `0WINCEOS.BIN` at offset `0x60`, but differ in 37 bytes. This establishes that the first CDI did not use the control project’s exact IP.BIN; it does not establish that this difference caused the reset.
+
+The local workspace command runner failed before the SDK-IP CDI output could be inspected in the latest session. No SDK-IP CDI build or boot result is claimed here.
+
 ## Next actions
 
-1. Compare this CDI's IP.BIN against the WinCE SDK `ip_drago.bin` that `wince-dc/toolchain/make-disc.ps1` expects. Check flags, boot filename and session offset; keep all SDK assets local.
-2. Inspect cdi4dc's track/session layout and compare the created CDI with the known-good GDI mastering path. Do not infer the root cause from the splash alone.
-3. Identify the exact CE image/format/session Hitmondle says works, then reproduce it in Flycast with the same BIOS/profile.
-4. After the control path is understood, test the Half-Life CD candidate. Do not recompress assets or burn CD-Rs to work around this boot issue.
+1. Verify whether the SDK-IP CDI and ISO were actually created; record their hashes and sector/session layout before booting.
+2. If present, cold-boot that CDI in the isolated reference Flycast setup and sample the startup through 75 seconds. If absent, rebuild in a fresh output directory from the SDK recipe.
+3. Inspect cdi4dc’s track/session layout and compare with the working control GDI; do not infer root cause from the splash alone.
+4. Identify the exact CE image/format/session Hitmondle says works, then reproduce it in Flycast with the same BIOS/profile.
+5. After the control path is understood, test the Half-Life CD candidate. Do not recompress assets or burn CD-Rs to work around this boot issue.
+
+Co-authored-by: Codex <codex@openai.com>
