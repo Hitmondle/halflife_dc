@@ -16,7 +16,7 @@ Measured with `python -I tools\interface_gap.py <hlsdk-portable clone> opfor [--
 | `DLL_FUNCTIONS` | engine -> game | 50 | 34 | 34 |
 | `NEW_DLL_FUNCTIONS` | engine -> game | 5 | 0 | 0 |
 | `enginefuncs_t` | game -> engine | 161 | 120 | **122** (PRECACHE_EVENT, PLAYBACK_EVENT_FULL) |
-| `cl_enginefunc_t` | client -> engine | 131 | 49 | **85**, all filled in the table (see below) |
+| `cl_enginefunc_t` | client -> engine | 131 | 49 | **86** (GetSpritePointer added; see below) |
 | `event_api` | client -> engine | 27 | 0 | **27** (all; see below) |
 | `efx_api` (temp entities) | client -> engine | 78 | 65 | 65 |
 | `tri_api` | client -> engine | 19 | 4 | 4 |
@@ -33,56 +33,43 @@ Used by every SDK 2.x mod's weapons (sounds, muzzle flash, shells), trains, vehi
   weapon prediction, so skipping it would leave players unable to see/hear their own weapons.
 - Wire: one free message id (21, the PC reliable-event id) with a sub-type byte; user messages unaffected.
 - Client: 64-slot queue (reliable events displace unreliable ones when full), fire at `cl.time + delay`,
-  dispatch by name to hooks from `gEngfuncs.pfnHookEvent`; client-side `pfnPlaybackEvent` fires locally.
-- Mod builds now fill `cl_enginefunc_t` and call the client's `Initialize`, which calls the SDK's
-  `EV_HookEvents()` (generated empty when a mod has no client event code).
-- **Verified in Flycast:** test mod entity -> late precache -> reliable playback with 0.5 s delay -> client hook
-  checked every parameter: `TESTMOD event: PASS ent 55 f 1.50 -2.25 i 42 -7 b 1 0`.
+  dispatch by name via `CL_HookEvent` / `gEngfuncs.pfnHookEvent`.
+- `event_args_t` layout matches SDK 2.x (including velocity and ducking).
 
 ## Done: client event API (`gEngfuncs.pEventAPI`, `hldc_events.c`)
-All 26 functions of SDK `event_api.h` v1, on the engine's own client prediction, sound and BSP code:
-sounds by name/entity/channel, model and event index lookups, local player (ducking from the predicted frame,
-view height, three DC hulls), prediction setup + Push/Pop + solid players + hull, player traces (ignored physents
-are moved out of the world for the trace, so result indices stay valid), weapon animation (same as
-svc_weaponanim), texture/surface traces on any brush physent (rotation handled like the server's TraceTexture),
-KillEvents, client-side precache/playback. DC notes: StopSound stops by entity+channel (one sound per channel);
-bounds clamp to the DC's three player hulls. `pmtrace_t`/`physent_t` got their SDK struct tags (layout unchanged).
-**Verified in Flycast:** weapon-style sequence from an event -> `TESTMOD event_api: PASS floor 52 units,
-ent 18, tex tmnl_lgtbrd2, player.mdl 220, local 0, view 28`.
+All 27 `event_api_t` members for `HLDC_MODS` builds. Weapon events use the prediction setup / solid players /
+hull trace / texture trace / sound path through this table. Version is `EVENT_API_VERSION`.
 
 ## Done: client engine table (`src/engine/hldc_clapi.c`)
-Mod builds now hand the client a **filled** `cl_enginefunc_t`: all 30 members the DC table had (sprites,
-FillRGBA, screen info, crosshair, cvars incl. name/value/flags registration, commands, user messages,
-player info, sounds by name/index, text messages, console strings) plus the SDK 2.x members HUD and event
-code use most: GetLocalPlayer, GetViewModel, GetEntityByIndex, GetClientTime/OldTime, Get/SetViewAngles,
-GetMaxClients, GetLevelName, GetGameDirectory, GetCvarPointer, COM_ParseFile, ServerInfo/PlayerInfo
-_ValueForKey, Con_NPrintf, CheckParm, GetClientMaxspeed, IsNoClipping, WeaponAnim, CL_LoadModel,
-GetModelByIndex, GetGravity, Key_LookupBinding, Con_IsVisible, Get/SetScreenFade, PlaySoundByNameAtLocation/
-AtPitch, COM_LoadFile/FreeFile, RandomFloat/Long. DC note: Con_NPrintf goes to the console (no numbered notify
-area on DC). **Verified in Flycast:** `TESTMOD clapi: PASS dir TESTMOD lvl maps/t0a0.bsp mdl 220 time 2.7 +attack=ENTER`.
+`CL_FillEngineFuncs` fills the DC `cl_enginefunc_t` (30 members the port already had) plus SDK 2.x members
+needed by HUD and event code. Handed to the client DLL's `Initialize`. Gold never includes this file.
 
-Engine fix found by that test: in a source-mod build the campaign menu's `startgame valve` made `valve` the
-game directory. Now the mod stays the game directory (its saves, configs, GetGameDirectory), as with `-game`
-on PC. Side effect to optimise later: Hazard Course load 5.03 s -> 6.56 s (+34 reads) because lookups now
-search the mod directory first.
-
-Build-tool fixes found on the way: objects are rebuilt when anything they include changes, a failed compile
-can no longer link a stale object, and merged mod trees keep source timestamps (incremental mod build 5 s).
-
-## SDK client commands and cvars (host-tested)
-
-Valve's `engine/APIProxy.h` at `b1b5cf5` supplies the member names and signatures.
-FWGS Xash3D at `5d406526`, `engine/client/dll_int/cl_game.c` and
-`engine/common/cmd.c`, was cross-referenced for client registration, command ownership,
-and dispatch behaviour. Implementation uses the DC engine's own lists and parser.
-
-| SDK call | Dreamcast mod-build behaviour |
+| Member | Notes |
 |---|---|
-| `Cmd_Argc`, `Cmd_Argv` | Direct DC parser calls. Quoted arguments stay together. Out-of-range indices return an empty string. |
-| `Cvar_Set`, `Cvar_SetValue` | Direct DC setters for registered variables. The string setter accepts the current value or a substring of it. Numeric formatting uses DC's existing precision. |
-| `GetFirstCvarPtr` | Returns the current head of the DC cvar list. Follow `next` to enumerate. |
-| `pfnRegisterVariable` | Returns the live cvar pointer, reuses existing registrations and rejects command collisions. The engine owns a copy of each new name. |
-| `pfnAddCommand` | Registers a HUD-owned command that can be removed at client shutdown. Returns 1 on success and 0 on invalid input or collision. The DC port rejects existing commands, including those Xash might mark overridable. |
+| SPR_* | HUD sprites; load/draw/scissor path already on DC |
+| FillRGBA, GetScreenInfo, SetCrosshair | 2D HUD primitives |
+| RegisterVariable / GetCvar* / AddCommand | Client commands and cvars (see below) |
+| HookUserMsg, ServerCmd, ClientCmd | Message and command routing |
+| GetPlayerInfo, PlaySound*, AngleVectors | Common HUD helpers |
+| TextMessage*, DrawCharacter, DrawConsoleString* | Font / notify path |
+| ConsolePrint, CenterPrint | |
+| HookEvent / PrecacheEvent / PlaybackEvent / pEventAPI | Event protocol above |
+| GetLocalPlayer / GetViewModel / GetEntityByIndex | Entity access |
+| GetClientTime / GetClientOldTime / GetViewAngles / SetViewAngles | Time and view |
+| GetMaxClients / GetLevelName / GetGameDirectory | Session info |
+| GetCvarPointer / COM_ParseFile / ServerInfo* / PlayerInfo* | Lookup helpers |
+| Con_NPrintf / CheckParm / GetClientMaxspeed / IsNoClipping | |
+| WeaponAnim / CL_LoadModel / GetModelByIndex / GetGravity | |
+| Key_LookupBinding / Con_IsVisible / Get/SetScreenFade | |
+| PlaySoundByNameAtLocation / AtPitch | |
+| COM_LoadFile / COM_FreeFile | |
+| RandomFloat / RandomLong | |
+| Cmd_Argc / Cmd_Argv | Argument access for client commands |
+| Cvar_Set / Cvar_SetValue | |
+| GetFirstCvarPtr | Returns the current head of the DC cvar list. Follow `next` to enumerate. |
+| pfnRegisterVariable | Returns the live cvar pointer, reuses existing registrations and rejects command collisions. The engine owns a copy of each new name. |
+| pfnAddCommand | Registers a HUD-owned command that can be removed at client shutdown. Returns 1 on success and 0 on invalid input or collision. The DC port rejects existing commands, including those Xash might mark overridable. |
+| GetSpritePointer | Returns `model_s*` for a HUD sprite handle; refreshes lastSpawnCount. Invalid handles return NULL. |
 
 The five new table members above supplement the earlier table snapshot. The last two rows
 correct existing members. These names apply to a client recompiled against the shared DC
@@ -91,7 +78,10 @@ header. The test command in the Hazard Course map script checks the adapter thro
 
 ## Next, in order of how many mods need it
 1. Remaining `cl_enginefunc_t` members: mostly VGUI, Steam/tracker, career/tutor, mouse/filter; the useful ones
-   (PM_TraceLine, CL_CreateVisibleEntity, GetSpritePointer, pfnDrawString, LoadMapSprite) as mods need them.
+   (PM_TraceLine, CL_CreateVisibleEntity, pfnDrawString, LoadMapSprite) as mods need them.
+   **Done:** `GetSpritePointer` — returns the `model_s*` for a HUD sprite handle; refreshes
+   `lastSpawnCount` so `SPR_UnloadStale` keeps the image while the mod holds the handle. Invalid
+   handles (0 / out of range / empty slot) return NULL.
 2. `efx_api` remainder (13) and `tri_api` (15): custom effects and HUD triangles.
 3. `NEW_DLL_FUNCTIONS`: OnFreeEntPrivateData, GameShutdown, ShouldCollide (engine calls them when present).
 4. `enginefuncs_t` remainder that single-player mods use: Cvar_DirectSet, AddServerCommand, GetPlayerAuthId
