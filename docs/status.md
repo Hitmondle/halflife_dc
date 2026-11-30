@@ -1,5 +1,19 @@
 # Status / continuation record
 
+## Codex verification checkpoint — 2026-11-30 23:15 UTC
+
+Agent: Codex
+Branch: codex/verify-getsprite-reload
+Area: Track A — GetSpritePointer reload verification
+
+**Compiled (prior SHCL evidence).** Reused the previously compiled WCE300 SHCL `HLDC_PROFILE=1` testmod executable. No game source changed for this callback-visibility test. The local-only test GDI was cloned and its map-config ISO sector and directory length patched; EDC/ECC checks passed against untouched and changed sectors.
+
+**Emulator.** Flycast `v2.7-1-g44e4c7b50`, `Sh4Clock=200`, `UseReios=no`, BIOS SHA-256 `88D6A666495AD14AB5988D8CB730533CFC94EC2CFD53A7EEDA14642AB0D4ABF9`. Local GDI `D:\\TGPATCH\\disc.gdi` booted to Hazard Course. After quitting to the main menu and re-entering Hazard Course, server #2, the overlay showed `CONFIG-BEFORE`, `TESTMOD GetSpritePointer: PASS handle 6`, `TESTMOD client command: PASS`, and `CONFIG-AFTER`. Captures: `D:\\hldc-work\\codex-getsprite-profile\\boot-callback-only\\hazard2.png` and `D:\\hldc-work\\codex-getsprite-profile\\boot-callback-only\\hazard-reload.png`. Patched GDI SHA-256: `B26280E09A32C27D12ECAB2F4B5AAAE054D8A87FDA8B1E28A8362256315C2FC1`. Disc and screenshot artifacts remain local.
+
+**Scope and caveat.** This callback-only map config did not spawn the event test entity, so event/event_api/clapi are not evidenced by these two captures; the earlier test GDI had shown those PASS markers. No new Gold identity build was run. Hardware remains unverified. The menu’s client-command registration warning remains visible even though the command callback passes. Source inspection suggests repeated `ClientDLL_Init` after game-directory change may explain it; this is a hypothesis, not a proven defect.
+
+**Next:** begin `PM_TraceLine` and prediction-state restoration on a separate `codex/pm-traceline` branch. Extend testmod with geometry and invalid-input coverage; keep all new code behind `HLDC_MODS`.
+
 _Last updated: 2026-11-30_
 
 ## Resume here — GetSpritePointer Gold isolation and WinCE CD control
@@ -12,11 +26,11 @@ _Last updated: 2026-11-30_
 
 **Emulator, partial.** Flycast `v2.7-1-g44e4c7b50` with `Sh4Clock = 200` and `UseReios = no` reached Press Start and the main menu with New Game selected. Local captures are `work/boot-sprite-942cdda/t040.0.png` and `t075.0.png`. The window repeatedly lost foreground focus during automated input.
 
-**Emulator, initial Hazard Course load.** Flycast console shows GetSpritePointer PASS (handle 6), client command PASS, event PASS, event_api PASS and clapi PASS on `maps/t0a0.bsp`. Captures are `work/boot-sprite-942cdda/console.png` and `console-up.png`. Reload evidence is pending because automated input lost foreground focus again.
+**Emulator, initial Hazard Course load.** Flycast console shows GetSpritePointer PASS (handle 6), client command PASS, event PASS, event_api PASS and clapi PASS on `maps/t0a0.bsp`. Captures are `work/boot-sprite-942cdda/console.png` and `console-up.png`. Reload was verified on the second Hazard Course load; see the checkpoint above.
 
 **Parallel handoff for Qwen via Atomic Agent, Claude and Grok.** Qwen can locate the mastering checkpoint and candidate image metadata. Claude can review the WinCE control build and prior CD-R handoff. Grok can review PM_TraceLine and prediction-state requirements on a separate branch. Codex owns local SHCL and Flycast verification, including the Hazard Course reload and DCWin control. Share findings here and keep disc images local.
 
-1. Repeat Hazard Course after reload. In Hazard Course capture the GetSpritePointer, client command and event PASS lines, reload once and capture them again before starting PM_TraceLine. The in-map checks and hardware verification remain pending.
+1. GetSpritePointer and client-command callback PASS were observed on initial and second Hazard Course loads in Flycast. Proceed to PM_TraceLine with map-geometry coverage. Hardware verification remains pending.
 2. For CD-R, the previous handoff reports that substituted content booted on GD layout and the corrected CDI returned to the system menu. Cold-boot the DCWin control CDI using the same BIOS and reference profile first. The upstream script is `toolchain/make-disc.ps1 -Cdi`. Give it a fresh dedicated output directory because it recursively removes its output directory. Record the Flycast version, BIOS and image hashes, formats, track sector counts and observed screens for the control and HL candidate. Defer further compression and burns.
 
 ## Previous — GetSpritePointer, 30 November 2026
