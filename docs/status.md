@@ -2,7 +2,38 @@
 
 _Last updated: 2026-11-30_
 
-## Resume here — SDK client commands and cvars, 30 November 2026
+## Resume here — GetSpritePointer, 30 November 2026
+
+Marker: branch `grok/get-sprite-pointer`, based on `codex/mod-client-commands` (`71ea432`).
+Agent: **Grok** (xAI).
+
+`GetSpritePointer` is wired into `cl_enginefunc_t` for `HLDC_MODS` builds:
+
+- `src/render/cl_draw.c` — `SPR_GetModel(HSPRITE_t)` uses `SPR_Get` so a successful lookup
+  refreshes `lastSpawnCount` (sprite handle lifetime across level changes / `SPR_UnloadStale`).
+  Invalid handles (0, out of range, empty slot) return NULL.
+- `src/engine/cdll_int.h` — new member after `GetFirstCvarPtr`.
+- `src/engine/hldc_clapi.c` — table fill points at `SPR_GetModel`.
+- `mods/testmod/cl_dlls/hldc_testmod_events.cpp` — `hldc_test_args` now loads
+  `sprites/640hud1.spr`, checks the model pointer, and rejects invalid handles; prints
+  `TESTMOD GetSpritePointer: PASS|FAIL`.
+
+Gold builds (`HLDC_MODS=0`) still never see the member or the adapter file.
+
+**Verified on host:** static review only in this session (no SH-4 toolchain / Flycast here).
+Preprocess identity with `HLDC_MODS=0` should hold (change is behind the same guard as prior
+clapi members). Target clean-build + Flycast check of the new PASS line is still required.
+
+**Next on the target build machine:**
+
+1. Clean-build parent (`9dc7260` / prior) and this candidate with identical tools; compare
+   Gold sections (`HLDC_MODS=0`). Then `python -I tools/build_dc.py --mod mods/testmod --gdi <tmpdir>`.
+2. Boot in Flycast, Hazard Course, confirm `TESTMOD GetSpritePointer: PASS` and the existing
+   `TESTMOD client command: PASS` / event markers. Reload once.
+3. Continue with `PM_TraceLine` and prediction state restoration; exercise invalid handles and
+   traces against map geometry in the test mod. Then reconcile outstanding full-tree OpFor work.
+
+## Previous — SDK client commands and cvars, 30 November 2026
 
 Marker: branch `codex/mod-client-commands`, based on the published mod disc staging commit
 `9dc7260`. The implementation and the test mod are in the same commit as this entry.
@@ -123,7 +154,7 @@ Prototype verification in a separate workspace: the May 15 GDI manifest contains
   update) for a faithful baseline.
 - Result (fallback build) vs original: .text 0x16B8C0 vs 0x1677D0 (+1.1%), .rdata 0x1F7D1 vs 0x1915D,
   .data virtual 0x1BBC55 vs 0x1ACAD9 (+60 KiB, check RAM budget later), .pdata 0xB030 vs 0xB318.
-- Disc: `utils\buildgdi.exe -rebuild` with only HALFLIFE_DC.EXE overlaid → `work\gdi_baseline_ice\`.
+- Disc: `utils\\buildgdi.exe -rebuild` with only HALFLIFE_DC.EXE overlaid → `work\\gdi_baseline_ice\\`.
   Manifest diff: 737/738 files byte-identical, only the EXE differs, **but every file's LBA moved**, so
   load-time comparisons must use discs mastered the same way (or a mastering tool that keeps layout).
   `deploy/0winceos.bin` == prototype 0WINCEOS.BIN (sha1 ae80e36d…).
@@ -131,15 +162,15 @@ Prototype verification in a separate workspace: the May 15 GDI manifest contains
   Gameplay not yet tested.
 
 ## Compiler resolved (2026-11-29)
-- eMbedded Visual Tools 3.0 at `E:\Microsoft eMbedded Tools\EVC\` (owner-installed). Tested SH-4 compilers:
+- eMbedded Visual Tools 3.0 at `E:\\Microsoft eMbedded Tools\\EVC\\` (owner-installed). Tested SH-4 compilers:
   WCE211 12.00.8281 and WCE212 12.00.8370 (linker 6.01.8463) both ICE on the same 3 files.
   **WCE300 SHCL 12.01.0014 / LINK 6.20.8700 builds all 234 files at full /O2 with no errors.** Now the default.
   eVT 3.0 shipped in 2000, so it is a plausible June 2001 toolchain. eVC 4.0 (Downloads) not needed.
 - WCE300 build vs original: .text 0x16A3CC vs 0x1677D0 (+0.5%), .rdata 0x1AC3E vs 0x1915D, .data virtual
   0x1BB9D5 vs 0x1ACAD9 (+60 KiB), new `.edata` 0x4B91 (exports; original has none, investigate:
   likely `__declspec(dllexport)` in sources, costs RAM). Same 7 imported DLLs. Subsystem 2.12.
-- **Emulator tested:** `work\gdi_baseline_wce300\` boots to title screen in Flycast. This is the working
-  baseline build (`obj\WCE300Rel`). Gameplay not yet tested.
+- **Emulator tested:** `work\\gdi_baseline_wce300\\` boots to title screen in Flycast. This is the working
+  baseline build (`obj\\WCE300Rel`). Gameplay not yet tested.
 
 ## Smoke test and profiling (2026-11-29)
 - Linking with LINK 6.01 (WCE212) removes the 19 KB `.edata` linker 6.20 emitted for 543 `dllexport`
@@ -163,11 +194,11 @@ Prototype verification in a separate workspace: the May 15 GDI manifest contains
    toolkit: `shcl.exe`, `shasm.exe`, WCE linker, VC6 platform add-in). Without it nothing can be compiled,
    so no baseline build, no benchmarks, no optimisation can be verified.
    VS6WCE.ISO downloaded, MD5 e28860bac628aac36e1cf01f97e05415 matches archive.org. Extracted (no execution)
-   to `E:\hldc-gold-2001\downloads\vs6wce_iso\`. Contains the generic Windows CE Toolkit for VC6:
-   `VC60_WINCETK\VCCE\SETUP.EXE` and loose compilers at `VCCE\WCE\WCE211\BIN\` (SHCL.EXE, SHASM.EXE,
+   to `E:\\hldc-gold-2001\\downloads\\vs6wce_iso\\`. Contains the generic Windows CE Toolkit for VC6:
+   `VC60_WINCETK\\VCCE\\SETUP.EXE` and loose compilers at `VCCE\\WCE\\WCE211\\BIN\\` (SHCL.EXE, SHASM.EXE,
    C1_SH/C1XX_SH/CBE, LINK.EXE). **No file is Authenticode-signed**, so Claude does not run them; the owner
-   runs the installer into `D:\Visual Studio 6`. HPC/PsPC SDKs, VB toolkit and DirectX patch are not needed.
-   Every Dreamcast lib in the link line is already in `wcesdk211\lib\retail\` (checked 13/13).
+   runs the installer into `D:\\Visual Studio 6`. HPC/PsPC SDKs, VB toolkit and DirectX patch are not needed.
+   Every Dreamcast lib in the link line is already in `wcesdk211\\lib\\retail\\` (checked 13/13).
 2. ~~GitHub~~ resolved (gh logged in as Hitmondle, fork created).
 3. ~~Publication~~ resolved: public fork approved. Still never push prototype data, discs or new SDK binaries.
 
