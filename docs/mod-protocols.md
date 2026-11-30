@@ -80,9 +80,7 @@ header. The test command in the Hazard Course map script checks the adapter thro
 `PM_TraceLine` keeps the 1999-2000 WON SDK flag values: `PM_TRACELINE_ANYVISIBLE` is 0 and
 `PM_TRACELINE_PHYSENTSONLY` is 1. The Valve 1996-2002 source snapshot reverses those two
 values; this port deliberately follows the earlier WON-era header for its initial compatibility
-target. Do not pass these values as `PM_PlayerMove` trace flags. `ANYVISIBLE` builds a bounded
-trace list from rendered entities (including non-solid models) and world; the result pointer is
-overwritten by the next call.
+target. The 1999-2000 declaration is in the [P4 HL `pm_defs.h`](https://swarm.workshop.perforce.com/files/guest/samwise/p4hl/src/pm_shared/pm_defs.h?v=1); the later order is in [ValveSoftware/halflife `pm_defs.h`](https://github.com/ValveSoftware/halflife/blob/master/pm_shared/pm_defs.h). Do not pass these values as `PM_PlayerMove` trace flags. `ANYVISIBLE` builds a bounded trace list from rendered entities (including non-solid models) and world; the result pointer is overwritten by the next call. No reference implementation code was copied.
 
 ## Next, in order of how many mods need it
 1. Remaining `cl_enginefunc_t` members: mostly VGUI, Steam/tracker, career/tutor, mouse/filter; the useful ones
