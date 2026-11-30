@@ -101,6 +101,22 @@ static void TestClientCommand( void )
 		gEngfuncs.Cvar_SetValue("hldc_test_value", -2.5f);
 		ok = ok && var->value == -2.5f;
 	}
+
+	/* GetSpritePointer: load a HUD sprite, resolve the model, reject invalid handles. */
+	{
+		HSPRITE_t h = gEngfuncs.pfnSPR_Load("sprites/640hud1.spr");
+		struct model_s *spr = gEngfuncs.GetSpritePointer ? gEngfuncs.GetSpritePointer(h) : NULL;
+		int spr_ok = h > 0 && spr != NULL
+			&& gEngfuncs.GetSpritePointer(0) == NULL
+			&& gEngfuncs.GetSpritePointer((HSPRITE_t)-1) == NULL
+			&& gEngfuncs.GetSpritePointer((HSPRITE_t)9999) == NULL;
+		/* A second lookup must still return the same model (handle still live). */
+		if (spr_ok && gEngfuncs.GetSpritePointer(h) != spr)
+			spr_ok = 0;
+		Con_Printf("TESTMOD GetSpritePointer: %s handle %d model %p\n",
+			spr_ok ? "PASS" : "FAIL", (int)h, (void *)spr);
+		ok = ok && spr_ok;
+	}
 	Con_Printf("TESTMOD client command: %s\n", ok ? "PASS" : "FAIL");
 }
 
