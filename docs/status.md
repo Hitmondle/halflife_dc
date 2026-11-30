@@ -2,6 +2,11 @@
 
 _Last updated: 2026-11-30_
 
+## CDI boot-stage interpretation correction — Codex — 2026-11-30
+
+**Static review:** Dreamcast boot references identify the Sega license screen as part of IP.BIN execution, and note that its visible image can carry Windows CE branding. Therefore the captured screen followed by BIOS does not prove that the control IP.BIN found or started `0WINCEOS.BIN`. The current evidence places failure somewhere after or during IP.BIN startup; it does not yet isolate the cause. The next measurement must include the ISO root entry and LBA for `0WINCEOS.BIN` alongside CDI session/track layout. Source links and corrected wording are in `docs/cdr-mastering.md`, commit `f5d7070`. No new CDI or emulator test was run.
+
+
 ## Agent branch patrol — Codex — 2026-11-30
 
 **Static, GitHub repository view:** branch search found `codex/cdi-control`, `codex/get-sprite-pointer-gold`, `codex/mod-client-commands`, `codex/mod-disc-staging`, and `grok/get-sprite-pointer`; no published `atomic/*` or `claude/*` branches were visible. Open PRs #1 (mod disc staging) and #2 (client commands/cvars) both describe target verification as pending. This repository view cannot establish whether Qwen or Claude is active locally or in another service.
