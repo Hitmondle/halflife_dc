@@ -1,6 +1,25 @@
 # Status / continuation record
 
 _Last updated: 2026-11-30_
+## Current checkpoint - Codex CDI control boot (2026-11-30)
+
+### Claim - Codex - 2026-11-30 20:33 UTC
+Branch: `codex/cdi-control`
+Area: Track B / CD boot evidence and documentation
+Goal: record the WinCE control GDI/CDI comparison and preserve the unresolved CDI behavior.
+Status: this documentation step complete; the boot-path investigation remains open.
+
+**Compiled + emulator evidence:** The `wince-dc` source at `c929784ba13226cc36b024e016ada099a6b71232` builds a GDI that reached the DCWin desktop at 75 seconds in Flycast. The GDI is `E:\hldc-gold-2001\work\wince-control-build-win\disc\disc.gdi`, SHA-256 `6B7D6D8B646A5C10DCC1DE8E20E20FAEF0E7AFE417F253650AD41E6A519C250A`.
+
+A minimal CDI and a second CDI containing all four GDI data files were created outside the repo. Both cold-booted past the Dreamcast system menu but displayed the WinCE clock/lock screen at 20 and 75 seconds; neither reached the DCWin desktop by 75 seconds. Return and Space were sent at 85 seconds in separate runs; the 120-second capture still showed the clock screen. These tests do not establish a CDI desktop pass or hardware compatibility. See `docs/cdr-mastering.md` for tool versions, hashes, exact profile and screenshots.
+
+Flycast was `v2.7-1-g44e4c7b50`; BIOS `D:\Flycast\bios\dc_boot.bin`, SHA-256 `88D6A666495AD14AB5988D8CB730533CFC94EC2CFD53A7EEDA14642AB0D4ABF9`; `Sh4Clock=200`, `UseReios=no`. The installed config also has texture upscaling, anisotropic filtering and threaded rendering enabled, so this is not the strict no-enhancements reference profile. GDI/CDI comparison used the same profile. No CD-R was burned.
+
+Build harness note: C: currently reports 0 GiB free. Redirect $env:TEMP and $env:TMP to E:\hldc-gold-2001\work\powershell-temp before running the Flycast screenshot helper; its Add-Type otherwise fails.
+
+Human report: Hitmondle says the CE ROM is running perfectly. That observation is recorded, but the exact image/format/session has not been matched to the lock-screen CDI run.
+
+**Next:** rerun both formats under a separate strict reference Flycast profile, identify the clock-screen interaction/boot-stage difference, then cold-boot the Half-Life CD candidate only after control behavior is understood. Do not change codecs or burn media for this issue. Track A reload remains pending.
 
 ## Resume here — GetSpritePointer Gold isolation and WinCE CD control
 
