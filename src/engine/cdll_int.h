@@ -181,6 +181,7 @@ typedef struct cl_enginefuncs_s
 	void (*Cvar_Set)( char *name, char *value );
 	void (*Cvar_SetValue)( char *name, float value );
 	struct cvar_s *(*GetFirstCvarPtr)( void );
+	struct model_s *(*GetSpritePointer)( HSPRITE_t hSprite );
 #endif
 } cl_enginefunc_t;
 
@@ -193,14 +194,14 @@ typedef struct cl_enginefuncs_s
 #define IN_FORWARD		(1<<3)
 #define IN_BACK			(1<<4)
 #define IN_USE			(1<<5)
-#define IN_CANCEL		(1<<6)
+#define IN_CANCEL			(1<<6)
 #define IN_LEFT			(1<<7)
-#define IN_RIGHT		(1<<8)
+#define IN_RIGHT			(1<<8)
 #define IN_MOVELEFT		(1<<9)
 #define IN_MOVERIGHT	(1<<10)
 #define IN_ATTACK2		(1<<11)
 #define IN_RUN			(1<<12)
-#define IN_RELOAD		(1<<13)
+#define IN_RELOAD			(1<<13)
 #define IN_ALT1			(1<<14)
 #define IN_ALT2			(1<<15)
 
