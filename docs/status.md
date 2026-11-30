@@ -2,6 +2,13 @@
 
 _Last updated: 2026-11-30_
 
+## Agent branch patrol — Codex — 2026-11-30
+
+**Static, GitHub repository view:** branch search found `codex/cdi-control`, `codex/get-sprite-pointer-gold`, `codex/mod-client-commands`, `codex/mod-disc-staging`, and `grok/get-sprite-pointer`; no published `atomic/*` or `claude/*` branches were visible. Open PRs #1 (mod disc staging) and #2 (client commands/cvars) both describe target verification as pending. This repository view cannot establish whether Qwen or Claude is active locally or in another service.
+
+Protocol review confirms `PM_TraceLine` is a useful next client API, but finish the pending GetSpritePointer reload verification first. Local SHCL/Flycast access and AgentTalk remain unavailable while the command-runner setup failure persists. See `docs/mod-protocols.md` and the CDI checkpoint below.
+
+
 ## Current runner checkpoint — Codex — 2026-11-30
 
 **Agent:** Codex. **Branch:** `codex/cdi-control`. **Area:** Track B, control CDI.
