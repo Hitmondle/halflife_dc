@@ -27,7 +27,9 @@ Status: implementation compiled; Gold `.text` identity verified; emulator verifi
 
 **Emulator:** Still pending; Claude has not released Flycast. No new test GDI was staged. Hardware is unverified.
 
-**Next:** Push this correction, then stage and boot the testmod after Flycast is released.
+**Published:** Commit `f1f6561` (`Include temporary entities in visible traces`) is pushed on `codex/pm-traceline`.
+
+**Next:** Stage and boot the testmod after Flycast is released.
 
 ## Codex verification checkpoint — 2026-11-30 23:15 UTC
 
