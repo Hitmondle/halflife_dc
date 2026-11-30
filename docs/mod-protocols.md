@@ -70,15 +70,24 @@ needed by HUD and event code. Handed to the client DLL's `Initialize`. Gold neve
 | pfnRegisterVariable | Returns the live cvar pointer, reuses existing registrations and rejects command collisions. The engine owns a copy of each new name. |
 | pfnAddCommand | Registers a HUD-owned command that can be removed at client shutdown. Returns 1 on success and 0 on invalid input or collision. The DC port rejects existing commands, including those Xash might mark overridable. |
 | GetSpritePointer | Returns `model_s*` for a HUD sprite handle; refreshes lastSpawnCount. Invalid handles return NULL. |
+| PM_TraceLine | Returns a static `pmtrace_t*`; `usehull` and ignored-entity selection are restored after tracing. `ANYVISIBLE` traces world plus current `cl_visedicts`; `PHYSENTSONLY` uses `pmove.physents`. |
 
-The five new table members above supplement the earlier table snapshot. The last two rows
+The six new table members above supplement the earlier table snapshot. The last two rows
 correct existing members. These names apply to a client recompiled against the shared DC
 header. The test command in the Hazard Course map script checks the adapter through
 `gEngfuncs`. See the latest status entry for verification and remaining target checks.
 
+`PM_TraceLine` keeps the 1999-2000 WON SDK flag values: `PM_TRACELINE_ANYVISIBLE` is 0 and
+`PM_TRACELINE_PHYSENTSONLY` is 1. The Valve 1996-2002 source snapshot reverses those two
+values; this port deliberately follows the earlier WON-era header for its initial compatibility
+target. Do not pass these values as `PM_PlayerMove` trace flags. `ANYVISIBLE` builds a bounded
+trace list from rendered entities (including non-solid models) and world; the result pointer is
+overwritten by the next call.
+
 ## Next, in order of how many mods need it
 1. Remaining `cl_enginefunc_t` members: mostly VGUI, Steam/tracker, career/tutor, mouse/filter; the useful ones
-   (PM_TraceLine, CL_CreateVisibleEntity, pfnDrawString, LoadMapSprite) as mods need them.
+   (CL_CreateVisibleEntity, pfnDrawString, LoadMapSprite) as mods need them. `PM_TraceLine` is implemented;
+   emulator validation and the SDK flag-version caveat remain open.
    **Done:** `GetSpritePointer` — returns the `model_s*` for a HUD sprite handle; refreshes
    `lastSpawnCount` so `SPR_UnloadStale` keeps the image while the mod holds the handle. Invalid
    handles (0 / out of range / empty slot) return NULL.

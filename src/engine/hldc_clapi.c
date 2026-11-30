@@ -308,6 +308,86 @@ static int CLAPI_RandomLong( int lLow, int lHigh )
 	return RandomLong(lLow, lHigh);
 }
 
+static struct pmtrace_s *CLAPI_PM_TraceLine( float *start, float *end, int flags, int usehull, int ignore_pe )
+{
+	static pmtrace_t result;
+	static physent_t visible[MAX_VISEDICTS + 1];
+	physent_t *ents;
+	cl_entity_t *entity;
+	model_t *model;
+	int count, i, ignore, oldhull;
+
+	memset(&result, 0, sizeof(result));
+	result.fraction = 1.0f;
+	result.ent = -1;
+	if (end)
+		VectorCopy(end, result.endpos);
+	if (!start || !end || !cl.worldmodel || usehull < 0 || usehull > 2 ||
+		(flags != PM_TRACELINE_ANYVISIBLE && flags != PM_TRACELINE_PHYSENTSONLY))
+		return &result;
+
+	if (flags == PM_TRACELINE_ANYVISIBLE)
+	{
+		if (cl_numvisedicts < 0 || cl_numvisedicts > MAX_VISEDICTS ||
+			(cl_numvisedicts > 0 && !cl_visedicts))
+			return &result;
+		memset(&visible[0], 0, sizeof(visible[0]));
+		visible[0].model = cl.worldmodel;
+		visible[0].solid = SOLID_BSP;
+		count = 1;
+		for (i = 0; i < cl_numvisedicts && count < MAX_VISEDICTS + 1; i++)
+		{
+			entity = &cl_visedicts[i];
+			model = entity->model;
+			if (entity->index <= 0 || !model)
+				continue;
+
+			ents = &visible[count++];
+			memset(ents, 0, sizeof(*ents));
+			VectorCopy(model->mins, ents->mins);
+			VectorCopy(model->maxs, ents->maxs);
+			if (model->type == mod_brush)
+			{
+				ents->model = model;
+				ents->solid = SOLID_BSP;
+			}
+			else if (model->type == mod_studio)
+			{
+				ents->studiomodel = model;
+				ents->solid = SOLID_BBOX;
+			}
+			else
+			{
+				ents->solid = SOLID_BBOX;
+			}
+			ents->info = entity->index;
+			VectorCopy(entity->origin, ents->origin);
+			VectorCopy(entity->angles, ents->angles);
+			ents->skin = entity->skin;
+			ents->rendermode = entity->rendermode;
+			ents->frame = entity->frame;
+			ents->sequence = entity->sequence;
+			memcpy(ents->controller, entity->controller, sizeof(ents->controller));
+			memcpy(ents->blending, entity->blending, sizeof(ents->blending));
+		}
+		ents = visible;
+	}
+	else
+	{
+		if (pmove.numphysent < 1 || pmove.numphysent > MAX_PHYSENTS)
+			return &result;
+		ents = pmove.physents;
+		count = pmove.numphysent;
+	}
+
+	ignore = (ignore_pe >= 0 && ignore_pe < count) ? ignore_pe : -1;
+	oldhull = pmove.usehull;
+	pmove.usehull = usehull;
+	result = PM_PlayerMoveMod(start, end, ents, count, ignore);
+	pmove.usehull = oldhull;
+	return &result;
+}
+
 /* ---------------------------------------------------------------- the table */
 
 void CL_FillEngineFuncs( cl_enginefunc_t *t )
@@ -389,4 +469,5 @@ void CL_FillEngineFuncs( cl_enginefunc_t *t )
 	t->Cvar_SetValue = Cvar_SetValue;
 	t->GetFirstCvarPtr = CLAPI_GetFirstCvarPtr;
 	t->GetSpritePointer = SPR_GetModel;
+	t->PM_TraceLine = CLAPI_PM_TraceLine;
 }

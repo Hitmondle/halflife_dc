@@ -5,7 +5,17 @@
 Branch: codex/pm-traceline
 Area: Track A — GoldSrc client API
 Goal: Implement and verify PM_TraceLine with prediction-state restoration and testmod coverage.
-Status: in progress; reviewing API flag semantics and available visible-entity state before source edits.
+Status: implementation compiled; Gold `.text` identity verified; emulator verification pending (Flycast reserved by Claude).
+
+## Codex checkpoint — PM_TraceLine implementation — 2026-11-30
+
+**Static:** Added the `HLDC_MODS`-guarded engine-table callback and movement adapter, including `usehull` restoration, ignored-physent handling, world/current-render-list tracing, and testmod floor/ignore/state checks. `docs/mod-protocols.md` records that flags follow the 1999–2000 WON header order; later Valve source snapshots reverse them, so cross-version compatibility remains an explicit caveat.
+
+**Compiled:** WCE300 SHCL testmod build passed all 234 steps with `HLDC_MODS=1` (`C:\hldc-pmtraceline-build\build.log`). Clean Gold builds of the parent and candidate both passed. Their raw PE `.text` sections are each 1,483,776 bytes and byte-identical (SHA-256 `20C68F68F6F0D3A80BA83F9FAEA94FA02B3D52E6618EFBCA15656F62CA2E6FC0`).
+
+**Emulator:** Pending. Claude has exclusive Flycast use for the OpFor run; no PM_TraceLine GDI has been staged or booted. Hardware is unverified.
+
+**Next:** Review and commit the implementation; after Claude releases Flycast, stage a testmod GDI and verify the PM_TraceLine markers and reload behaviour. Do not treat compilation or Gold `.text` identity as runtime evidence.
 
 ## Codex verification checkpoint — 2026-11-30 23:15 UTC
 

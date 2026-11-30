@@ -8,9 +8,14 @@
 #include "pmtrace.h"
 #include "event_args.h"
 #include "event_api.h"
+#include <math.h>
 
 #ifndef PM_STUDIO_BOX
 #define PM_STUDIO_BOX	0x00000002	// pm_defs.h: boxes for studio models
+#endif
+#ifndef PM_TRACELINE_ANYVISIBLE
+#define PM_TRACELINE_ANYVISIBLE 0	// WON-era SDK values
+#define PM_TRACELINE_PHYSENTSONLY 1
 #endif
 
 extern "C" void Con_Printf( char *fmt, ... );
@@ -44,6 +49,36 @@ static void EV_HLDCTest( struct event_args_s *args )
 	ev->EV_SetTraceHull( 2 );
 	ev->EV_PlayerTrace( start, end, PM_STUDIO_BOX, -1, &tr );
 	tex = ev->EV_TraceTexture( tr.ent, start, end );
+	{
+		pmtrace_t before, after, anyTrace, physTrace, ignoredTrace;
+		pmtrace_t *trace;
+		int restored, traceLineOK;
+
+		ev->EV_SetTraceHull( 1 );
+		ev->EV_PlayerTrace( start, end, PM_STUDIO_BOX, -1, &before );
+		trace = gEngfuncs.PM_TraceLine ? gEngfuncs.PM_TraceLine( start, end, PM_TRACELINE_ANYVISIBLE, 2, -1 ) : NULL;
+		if ( trace ) anyTrace = *trace; else memset( &anyTrace, 0, sizeof(anyTrace) );
+		ev->EV_PlayerTrace( start, end, PM_STUDIO_BOX, -1, &after );
+		restored = before.allsolid == after.allsolid && before.startsolid == after.startsolid
+			&& fabs( before.fraction - after.fraction ) < 0.001f
+			&& fabs( before.endpos[0] - after.endpos[0] ) < 0.01f
+			&& fabs( before.endpos[1] - after.endpos[1] ) < 0.01f
+			&& fabs( before.endpos[2] - after.endpos[2] ) < 0.01f;
+
+		ev->EV_SetTraceHull( 2 );
+		trace = gEngfuncs.PM_TraceLine ? gEngfuncs.PM_TraceLine( start, end, PM_TRACELINE_PHYSENTSONLY, 2, -1 ) : NULL;
+		if ( trace ) physTrace = *trace; else memset( &physTrace, 0, sizeof(physTrace) );
+		trace = (gEngfuncs.PM_TraceLine && physTrace.ent >= 0)
+			? gEngfuncs.PM_TraceLine( start, end, PM_TRACELINE_PHYSENTSONLY, 2, physTrace.ent ) : NULL;
+		if ( trace ) ignoredTrace = *trace; else memset( &ignoredTrace, 0, sizeof(ignoredTrace) );
+		traceLineOK = restored && anyTrace.ent >= 0 && anyTrace.fraction < 1.0f && physTrace.fraction < 1.0f
+			&& physTrace.ent >= 0 && ignoredTrace.ent != physTrace.ent
+			&& ignoredTrace.fraction >= physTrace.fraction;
+		Con_Printf( "TESTMOD PM_TraceLine: %s any %.3f phys %.3f ignored %.3f restore %s\n",
+			traceLineOK ? "PASS" : "FAIL", anyTrace.fraction, physTrace.fraction,
+			ignoredTrace.fraction, restored ? "PASS" : "FAIL" );
+	}
+	ev->EV_SetTraceHull( 2 );
 	ev->EV_PopPMStates();
 
 	traced = tr.fraction < 1.0f && !tr.allsolid;
