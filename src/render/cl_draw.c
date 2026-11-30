@@ -110,20 +110,6 @@ SPRITELIST* SPR_Get( HSPRITE_t hSprite )
 	return &gSpriteList[spriteIndex];
 }
 
-/* SDK GetSpritePointer: return the model for a HUD sprite handle, or NULL.
- * Invalid handles (0, out of range, empty slot) return NULL. A successful
- * lookup refreshes lastSpawnCount so SPR_UnloadStale will not drop the image
- * while the mod still holds the handle. */
-struct model_s *SPR_GetModel( HSPRITE_t hSprite )
-{
-	SPRITELIST *pList;
-
-	pList = SPR_Get(hSprite);
-	if (!pList)
-		return NULL;
-	return pList->pSprite;
-}
-
 msprite_t* SPR_Pointer( SPRITELIST* pList )
 {
 	unsigned int data;
@@ -381,3 +367,19 @@ void SPR_DisableScissor( void )
 {
 	DisableScissorTest();
 }
+
+#if HLDC_MODS
+/* SDK GetSpritePointer: return the model for a HUD sprite handle, or NULL.
+ * Invalid handles (0, out of range, empty slot) return NULL. A successful
+ * lookup refreshes lastSpawnCount so SPR_UnloadStale will not drop the image
+ * while the mod still holds the handle. */
+struct model_s *SPR_GetModel( HSPRITE_t hSprite )
+{
+	SPRITELIST *pList;
+
+	pList = SPR_Get(hSprite);
+	if (!pList)
+		return NULL;
+	return pList->pSprite;
+}
+#endif

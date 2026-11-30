@@ -2,7 +2,16 @@
 
 _Last updated: 2026-11-30_
 
-## Resume here — GetSpritePointer, 30 November 2026
+## Resume here — GetSpritePointer Gold isolation and WinCE CD control
+
+**Static, 30 November 2026.** Reviewed published Grok tip `b25eb90` against the pre-sprite mod branch at `71ea432`. The engine table member was guarded, but the renderer compiled `SPR_GetModel` unconditionally. Its insertion also shifted the `__LINE__` passed to the allocator in `SPR_Init`. This branch guards the declaration and puts the guarded definition after the last existing renderer function. The preceding renderer source matches `71ea432` exactly.
+
+**Compiled / emulator / hardware.** No new runs. The Windows process sandbox failed during setup before the shell launched. The local checkout, compiler, Flycast profile, BIOS and prototype paths could not be inspected. GitHub did not resolve mastering commit `226b373`; its local status is unknown.
+
+1. In isolated worktrees, clean-build Gold from `71ea432` and this candidate with identical SHCL flags. Compare raw PE `.text` bytes and record sizes and hashes. Then clean-build and stage testmod with `python -I tools\build_dc.py --clean --mod mods\testmod --gdi <fresh-work-dir>`. In Flycast, enter Hazard Course, capture the GetSpritePointer, client command and event PASS lines, reload once and capture them again before starting PM_TraceLine.
+2. For CD-R, the previous handoff reports that substituted content booted on GD layout and the corrected CDI returned to the system menu. Cold-boot the DCWin control CDI using the same BIOS and reference profile first. The upstream script is `toolchain/make-disc.ps1 -Cdi`. Give it a fresh dedicated output directory because it recursively removes its output directory. Record the Flycast version, BIOS and image hashes, formats, track sector counts and observed screens for the control and HL candidate. Defer further compression and burns.
+
+## Previous — GetSpritePointer, 30 November 2026
 
 Marker: branch `grok/get-sprite-pointer`, based on `codex/mod-client-commands` (`71ea432`).
 Agent: **Grok** (xAI).
