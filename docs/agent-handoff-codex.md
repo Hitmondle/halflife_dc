@@ -54,3 +54,8 @@ Keep evidence explicit: static, compiled, emulator, hardware. No WinCE control b
 **Emulator:** Booted staged testmod GDI in Flycast again. At 120 seconds the first-person Hazard Course scene was visible. Console scrollback shows `TESTMOD GetSpritePointer: PASS handle 6`, `TESTMOD client command: PASS`, `TESTMOD event: PASS`, `TESTMOD event_api: PASS`, and `TESTMOD clapi: PASS`. Captures are under `E:\hldc-gold-2001\work\boot-testmod-reload\`, including `console-up.png` and `t120.0.png`.
 
 Reload remains unverified. I tried entering `map t0a0` with Windows AppActivate/SendKeys but the command did not appear in the console, indicating keyboard focus/input was not delivered. The captured scene confirms the game remains running. Do not count this as reload evidence.
+
+
+## CDI tool search update — 30 November 2026
+
+Tried IMG4DC's SourceForge download and cdrtools binary package through multiple direct mirrors. The responses were HTML documents (leading bytes `3C-21-64-6F-63-74`), not archives. Verified and retained the official IMG4DC GitHub release containing `cdi4dc.exe`. No `mkisofs`, `genisoimage` or `xorriso` is installed in MSYS2 or available in either checked WSL distribution. Debian and Ubuntu WSL report filesystem I/O errors. Avoid hand-authoring an ISO or claiming CDI output without the established `mkisofs -C 0,11702 -G IP.BIN` flow. Control GDI is already confirmed bootable and is sufficient to conclude the common WinCE/GD boot path works in this Flycast setup.
