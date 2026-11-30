@@ -70,7 +70,7 @@ needed by HUD and event code. Handed to the client DLL's `Initialize`. Gold neve
 | pfnRegisterVariable | Returns the live cvar pointer, reuses existing registrations and rejects command collisions. The engine owns a copy of each new name. |
 | pfnAddCommand | Registers a HUD-owned command that can be removed at client shutdown. Returns 1 on success and 0 on invalid input or collision. The DC port rejects existing commands, including those Xash might mark overridable. |
 | GetSpritePointer | Returns `model_s*` for a HUD sprite handle; refreshes lastSpawnCount. Invalid handles return NULL. |
-| PM_TraceLine | Returns a static `pmtrace_t*`; `usehull` and ignored-entity selection are restored after tracing. `ANYVISIBLE` traces world plus current `cl_visedicts`; `PHYSENTSONLY` uses `pmove.physents`. |
+| PM_TraceLine | Returns a static `pmtrace_t*`; `usehull` and ignored-entity selection are restored after tracing. `ANYVISIBLE` traces world plus current `cl_visedicts`; `PHYSENTSONLY` uses `pmove.physents`. Invalid pointers, flags, hulls, or entity-list bounds return a no-hit trace. |
 
 The six new table members above supplement the earlier table snapshot. The last two rows
 correct existing members. These names apply to a client recompiled against the shared DC

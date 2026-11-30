@@ -25,6 +25,8 @@ Status: implementation compiled; Gold `.text` identity verified; emulator verifi
 
 **Compiled:** Incremental WCE300 SHCL testmod rebuild passed with zero failing steps. A clean Gold build also passed; compared with the saved parent executable, `.text` remains 1,483,776 bytes with identical SHA-256 `20C68F68F6F0D3A80BA83F9FAEA94FA02B3D52E6618EFBCA15656F62CA2E6FC0`.
 
+**Test coverage:** The testmod now checks invalid flags, an out-of-range hull, and a null start pointer all return a no-hit trace; the updated testmod client object compiled successfully. Runtime marker still awaits Flycast.
+
 **Emulator:** Still pending; Claude has not released Flycast. No new test GDI was staged. Hardware is unverified.
 
 **Published:** Commit `f1f6561` (`Include temporary entities in visible traces`) is pushed on `codex/pm-traceline`.
