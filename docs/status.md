@@ -1,5 +1,11 @@
 # Status / continuation record
 
+## Claim — Codex — 2026-11-30 23:58 UTC
+Branch: codex/kalisto-audit
+Area: Track Gold — rendering performance review
+Goal: Complete the static audit of the March 1999 Kalisto Dreamcast Direct3D recommendations against `src/render`.
+Status: in progress; source inspection only, no rendering behavior changed.
+
 _Last updated: 2026-11-29_
 
 ## Repository
