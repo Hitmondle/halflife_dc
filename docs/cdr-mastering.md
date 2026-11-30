@@ -66,9 +66,24 @@ The runner failure was resolved for this check by using the elevated local execu
 
 ## Next actions
 
-1. Build a Data/Data CDI with a plain ISO (no -C), following the local cdi4dc README; keep all contents and SDK IP.BIN identical and use a fresh output directory.
-2. Cold-boot it in the same isolated Flycast profile and capture t12, t15, and t75. A changed result isolates track/session presentation; a repeated BIOS return leaves launch behavior unresolved.
-3. Inspect the CDI track/session table or use an independent CDI parser to establish the data-track start LBA and compare it with ISO extents.
-4. Identify and reproduce the exact CE image/format/session Hitmondle reports as working.
-5. After the control path is understood, test the Half-Life CD candidate. Do not recompress assets or burn CD-Rs to work around this boot issue.
+1. Completed: build and boot the Data/Data CDI; it also returns to BIOS after the CE-branded IP.BIN display.
+2. Completed at static evidence level: reconstruct CDI track views and verify ISO9660 extents and recovered file hashes. The local parser is diagnostic, not independently validated.
+3. Identify and reproduce the exact CE image/format/session Hitmondle reports as working.
+4. Compare the control CDI with an independently known-good WinCE CDI or retail self-boot image.
+5. Only after the control boot path is understood, test the Half-Life CD candidate. Do not recompress assets or burn CD-Rs to work around this boot issue.
 Co-authored-by: Codex <codex@openai.com>
+
+
+## CDI track reconstruction check - 2026-11-30T21:37:48Z - static
+
+A local diagnostic parser read the CDI v3.5 descriptors and reconstructed 2048-byte sector views for the two control candidates. The parser is an investigation aid, not an independently validated mastering tool. In both reconstructed views, ISO9660 records and all four root file extents are readable; the 0WINCEOS.BIN bytes hash to `9C3883C74D5C674F03E0AAB00AB0E9DCC078A5170FCBA056E124DD2591DD3BB8`, matching the control GDI.
+
+- SDK-IP Audio/Data CDI: data track starts at LBA 11702; PVD at 11718, root at 11721, and 0WINCEOS.BIN at 11729 (2,105,344 bytes). Reconstructed tree includes the expected four files.
+- SDK-IP Data/Data CDI: first data track starts at LBA 0; PVD at 16, root at 19, and 0WINCEOS.BIN at 33 (same size/hash). Its second-session view begins at LBA 15659 and contains another PVD whose directory records point back to the first-session extents.
+- The Data/Data CDI still returns to BIOS after the CE-branded IP.BIN display in the recorded Flycast run.
+
+This confirms internally consistent ISO extents and recovered file bytes in the diagnostic views, but does not establish that Flycast's CDI reader or a physical CD drive presents the intended session to the BIOS. It also does not identify why the WinCE boot file is not launched. No hardware evidence.
+
+## Next investigation
+
+Compare the control project's official CDI recipe and the generated CDI session/track geometry against an independently known-good WinCE CDI or a bootable retail self-boot image. Reproduce the exact CE image and format Hitmondle observed working. Keep the Half-Life content unchanged until this control-path discrepancy is understood.

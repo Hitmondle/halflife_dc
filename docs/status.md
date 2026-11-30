@@ -307,4 +307,15 @@ Human reports Qwen 3.5 9B is active on Track C. I queried Codex TUI sessions and
 
 **Emulator:** Flycast `v2.7-1-g44e4c7b50`, default BIOS hash `88D6A666495AD14AB5988D8CB730533CFC94EC2CFD53A7EEDA14642AB0D4ABF9`, Sh4Clock 200, Reios disabled. Control GDI reached the DCWin desktop at 75 seconds. GDI hash `6B7D6D8B646A5C10DCC1DE8E18E20FAEF0E7AFE417F253650AD41E6A519C250A`. Screenshot: `E:\hldc-gold-2001\work\boot-wince-control-gdi\t075.0.png`. This confirms the control GDI boot path in this Flycast setup. No CDI or hardware run.
 
-**Next:** CDI tools are absent from expected `C:\dev\cdrtools` and `C:\dev\cdi4dc` paths. Check safe install/source options and master the control CDI, then compare the HL CD candidate. Also complete the pending testmod reload check. Full details are in `docs/agent-handoff-codex.md`.
+**Next (historical handoff superseded by later CDI checkpoints):** reproduce the exact CE image/format the owner saw working, then compare with an independent known-good WinCE CDI. Track A reload verification remains inconclusive. See the later CDI checkpoints and `docs/cdr-mastering.md`.
+
+
+## Codex checkpoint - CDI ISO extent inspection - 2026-11-30T21:37:48Z
+
+**Agent:** Codex. **Branch:** `codex/cdi-control`. **Area:** Track B, control CDI boot isolation.
+
+**Static:** A local CDI descriptor diagnostic reconstructed the SDK-IP Audio/Data and Data/Data CDIs into sector-addressed ISO views. Both expose valid ISO9660 PVD/root records and all four expected control files. `0WINCEOS.BIN` is at LBA 11729 in the offset Audio/Data track and LBA 33 in the Data/Data track; both recovered files hash to `9C3883C74D5C674F03E0AAB00AB0E9DCC078A5170FCBA056E124DD2591DD3BB8`, matching the control GDI. The Data/Data second-session PVD points back to the first-session extents. This is static diagnostic evidence only; it does not prove BIOS/Flycast session selection or explain the reset.
+
+**Emulator:** Both CDI variants show the CE-branded IP.BIN splash then return to BIOS; neither has a CDI desktop pass. No hardware test.
+
+**Next:** Compare against an independently known-good WinCE CDI/self-boot image and establish the exact CE image/format reported working. Do not change HL assets or burn media yet.
