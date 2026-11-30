@@ -47,3 +47,10 @@ Keep evidence explicit: static, compiled, emulator, hardware. No WinCE control b
 **Emulator:** Booted Flycast `v2.7-1-g44e4c7b50`, default BIOS `dc_boot.bin` SHA-256 `88D6A666495AD14AB5988D8CB730533CFC94EC2CFD53A7EEDA14642AB0D4ABF9`, `Sh4Clock=200`, `UseReios=no`. Reached DCWin desktop at 75 seconds. This confirms WinCE control GDI boots in this setup. Screenshot: `E:\hldc-gold-2001\work\boot-wince-control-gdi\t075.0.png`. GDI SHA-256 `6B7D6D8B646A5C10DCC1DE8E18E20FAEF0E7AFE417F253650AD41E6A519C250A`. Four tracks at LBAs 0, 756, 45000 and 544926. No CDI or hardware run yet.
 
 **Next:** use this working GDI control to investigate CDI mastering and compare the HL CD candidate boot layout. Track A reload verification remains pending.
+
+
+## Track A fresh testmod run — 30 November 2026
+
+**Emulator:** Booted staged testmod GDI in Flycast again. At 120 seconds the first-person Hazard Course scene was visible. Console scrollback shows `TESTMOD GetSpritePointer: PASS handle 6`, `TESTMOD client command: PASS`, `TESTMOD event: PASS`, `TESTMOD event_api: PASS`, and `TESTMOD clapi: PASS`. Captures are under `E:\hldc-gold-2001\work\boot-testmod-reload\`, including `console-up.png` and `t120.0.png`.
+
+Reload remains unverified. I tried entering `map t0a0` with Windows AppActivate/SendKeys but the command did not appear in the console, indicating keyboard focus/input was not delivered. The captured scene confirms the game remains running. Do not count this as reload evidence.
