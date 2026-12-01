@@ -15,3 +15,4 @@ int probe_off_freetime = (int)&((edict_t *)0)->freetime;
 int probe_off_private = (int)&((edict_t *)0)->pvPrivateData;
 int probe_off_v = (int)&((edict_t *)0)->v;
 int probe_sizeof_globalvars = sizeof(globalvars_t);
+int probe_sizeof_new_dll_functions = sizeof(NEW_DLL_FUNCTIONS);
