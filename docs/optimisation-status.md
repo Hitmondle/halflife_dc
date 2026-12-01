@@ -26,3 +26,21 @@ Evidence labels: `STATIC`, `HOST`, `COMPILED`, `EMULATOR`, `HARDWARE`.
 2. **Load-time `zlib` inflate hot loop (`src/util/zlib/inffast.c`) & `DC_LoadTexture`:** Wait for `claude/load-zones` `in world/model/ents/snd/zip ms` measurements to confirm remaining non-I/O load time after P4 + P10 + P11.
 3. **SH-4 `XMTRX` / `FTRV` & `MOVCA.L` (`__movca`) in studio skinning / vertex emission:** Profile CPU split after P1–P11 compile and boot on target hardware before introducing cache-line allocation (`__movca`) or custom `XMTRX` paths.
 4. **High-resolution `Sys_FloatTime` via QPC (`sys_dc.c`):** Measure frame pacing jitter on stock Dreamcast hardware before switching from `GetTickCount` (verify QPC wrap/stability across long sessions).
+
+## Review corrections (Claude, 2026-12-01, branch `claude/fix-agperf`)
+
+Evidence for the whole suite before this review: none compiled for the target (all `STATIC`/`HOST`).
+After the fixes: `COMPILED` (WCE300 SHCL, `HLDC_PERF=1` 0 failing steps). Gold (`HLDC_PERF` unset) is object-identical
+to `gold-2001`, except the `__TIME__` strings in host/host_cmd. Both trees were built at the same path, the same `--out`
+name length and the same `TEMP`: SHCL output order depends on all three. Not yet boot-tested or measured.
+
+| Item | Problem found | Fix |
+|---|---|---|
+| Switch | `#define HLDC_PERF 0` in `dreamcast_crt.h` alone reordered vtable COMDATs in 69 Gold objects | Define removed; `#if HLDC_PERF` treats undefined as 0 |
+| P10 | `memcpy` into `DDSCAPS_VIDEOMEMORY` surfaces. coredll `memcpy` may emit byte stores, which PowerVR texture memory does not accept; the sub-rect destination can be 2-byte aligned. Flycast would hide this | Reference 16-bit stores restored (PrepSurface16, PrepSurfacePVR, UpdateTextureSubRect). The 32-bit indexed and twiddle writes are kept: aligned and byte-identical |
+| P2 | `FSCA` (inlined, angle quantised to 1/65536 turn; not "<1e-6") in engine `AngleVectors*`/`AngleMatrix*`, which pmove, pusher physics and `makevectors` (AI/weapons) use | Exact `sin`/`cos`; exact zero-roll shortcut kept. `VectorNormalize` length expression restored |
+| P3 | `FSCA`/`FSRRA`/`FIPR` slerp and studio rotations are shared with `SV_StudioSetupBones` (server hitboxes) | Exact libm; `QuaternionSlerp_Perf` removed. Light-table increment accumulation (not exact) reverted |
+| P2/P8 | `FSCA` in frustum-plane rotation could tilt a plane inward (non-conservative cull) | Exact trig |
+| P5 | Sprite cull also applied to depth-hacked sprites, which use the view-model projection | Cull skipped for depth-hacked sprites |
+| P4/P11 | LT2 interpolation rewritten as `a+(b-a)f` and mode-3 weights pre-multiplied (different rounding). Surface UVs regrouped; integer texel indices derive from them | Reference expressions and operation order restored; exact `(int)` truncation for non-negative `floor`/`ceil` kept |
+| P7 | `DCV_Frustum`/`DCV_Ortho` reciprocals: projection entries differ by ulps (render-only, invisible) | Kept, documented as approximate, not "identical" |

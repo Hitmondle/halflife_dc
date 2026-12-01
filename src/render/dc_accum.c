@@ -301,29 +301,6 @@ void DCV_SetupStudioLighting( const float (*boneMatrices)[4][4], int count )
 		light = &g_lightData[0];
 	}
 
-#if HLDC_PERF
-	{
-		float	scale = 255.0f / 64.0f;
-		float	dr = g_backgroundMaterialData.diffuse.r * light->dcvColor.r * scale;
-		float	dg = g_backgroundMaterialData.diffuse.g * light->dcvColor.g * scale;
-		float	db = g_backgroundMaterialData.diffuse.b * light->dcvColor.b * scale;
-		float	r = g_backgroundMaterialData.emissive.r * 255.0f;
-		float	g = g_backgroundMaterialData.emissive.g * 255.0f;
-		float	b = g_backgroundMaterialData.emissive.b * 255.0f;
-		DWORD	base;
-
-		for (i = 0; i < 64; i++)
-		{
-			g_studioLightTable[i] = ((((int)g | ((int)r << 8)) << 8) | (int)b);
-			r += dr;
-			g += dg;
-			b += db;
-		}
-		base = g_studioLightTable[0];
-		for (i = 64; i < 128; i++)
-			g_studioLightTable[i] = base;
-	}
-#else
 	for (i = 0; i < 64; i++)
 	{
 		float		level = ((float)i * 255.0f) / 64.0f;
@@ -337,7 +314,6 @@ void DCV_SetupStudioLighting( const float (*boneMatrices)[4][4], int count )
 	}
 	for (i = 64; i < 128; i++)
 		g_studioLightTable[i] = g_studioLightTable[0];
-#endif
 }
 
 void DCV_SetColor( int r, int g, int b, int a )
