@@ -16,7 +16,7 @@ Measured with `python -I tools\interface_gap.py <hlsdk-portable clone> opfor [--
 | `DLL_FUNCTIONS` | engine -> game | 50 | 34 | 34 |
 | `NEW_DLL_FUNCTIONS` | engine -> game | 5 | 0 | 0 |
 | `enginefuncs_t` | game -> engine | 161 | 120 | **122** (PRECACHE_EVENT, PLAYBACK_EVENT_FULL) |
-| `cl_enginefunc_t` | client -> engine | 131 | 49 | **87** (GetSpritePointer and PM_TraceLine; see below; inferred from prior 86 count plus PM_TraceLine) |
+| `cl_enginefunc_t` | client -> engine | 131 | 49 | **87** (GetSpritePointer and PM_TraceLine; see below; static source count, checker not rerun) |
 | `event_api` | client -> engine | 27 | 0 | **27** (all; see below) |
 | `efx_api` (temp entities) | client -> engine | 78 | 65 | 65 |
 | `tri_api` | client -> engine | 19 | 4 | 4 |
