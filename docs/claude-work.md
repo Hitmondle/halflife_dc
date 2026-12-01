@@ -13,7 +13,7 @@ All branches use the `claude/` prefix and all PRs carry `[Claude]` in the title.
 | #13 | `claude/sky-pvr` | `tools/sky_pvr.py`: PC sky TGA → prototype VQ PVR at mod staging | HOST (format derived from the prototype's own skies) |
 | #14 | `claude/mod-wav-loops` | Mod builds loop PC `cue ` ambience, reject corrupt RIFF lengths | COMPILED (overlaps Codex #3) |
 | #15 | `claude/studio-stream` | Mod studio texture streaming (OpFor of1a1 memory). **Superseded by Antigravity #4** (reviewed: no defects) | COMPILED |
-| #16 | `claude/gearbox-opfor-port` | WIP Opposing Force full-game port; status in `mods/gearbox/PORT.md` | COMPILED, EMULATOR (intro runs; scenery stall open) |
+| #16 | `claude/gearbox-opfor-port` | WIP Opposing Force full-game port. **Fixed the SDK 2.x `edict_t.free` width bug (1460953): it broke `ServerActivate` for every SDK 2.x mod.** Status in `mods/gearbox/PORT.md` | COMPILED, EMULATOR (intro now progresses to credits; next blocker: Mnemo arena exhaustion) |
 
 ## Reviews done
 
@@ -42,4 +42,4 @@ Same result on the 29 Nov Gold profile disc and on #11. Likely cause: the recons
 - `_SinCosA` compiles to inline `FSCA` (1/65536-turn quantisation). Keep it off any path the server, physics, AI or
   hitboxes use.
 - Flycast: one instance at a time. Post a CLAIM on `E:\AgentTalk\AgentTalk1.txt` before launching and DONE after.
-- OpFor: of0a0 scenery trains stall the intro (see `mods/gearbox/PORT.md`).
+- SDK 2.x mod glue: the engine `qboolean` is `short` and the SDK `qboolean` is `int`. Shared structs must use the engine width (#16).
