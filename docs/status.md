@@ -1,3 +1,15 @@
+# Current checkpoint - Codex - 2026-12-01 00:53 UTC
+
+**Claim:** Track A GetSpritePointer verification - released after this checkpoint.
+**Branch:** `codex/verify-getsprite-reload` (worktree `E:\hldc-gold-2001\work\codex-verify-getsprite`).
+
+- **Compiled (SHCL):** Clean Gold builds at parent `71ea432` and candidate `53a815f`, using the same worktree and output path, produced identical PE `.text` SHA-256 `9fd50d765eb52c28661ba4d3ddcd9ef561f6c80039d1b516bfa6a44d26148600` and identical `.pdata` SHA-256 `5710a61d056003bd27d02bfff8bde176d9e98317c8d0868b4e6d1e5cee750013`. `.rdata` and `.data` differ, so this confirms code-section identity, not whole-executable identity. Both executables are 1,896,529 bytes.
+- **Compiled (SHCL):** `python -I tools\build_dc.py --mod mods\testmod --out E:\hldc-gold-2001\work\verify-getsprite-53a815f-mod` exited 0 with 0 failing steps. It reports 25/27 client, 1/102 engine and 92/93 game files compiled. This validates testmod compile/link; no GDI was staged by this successful run.
+- **Emulator:** Existing capture `E:\hldc-gold-2001\work\flycast-live-4832-20261201.png` visibly shows `TESTMOD GetSpritePointer: PASS handle 6 model 009E94C0` and `TESTMOD client command: PASS`. Evidence is limited to these markers in that session. Reload and event marker recheck remain pending; keyboard injection previously failed (`SendInput` returned 0).
+- **Failed staging attempt:** Earlier `--gdi` run exhausted E: while `buildgdi.exe` wrote a partial track, followed by its stack-buffer-overrun dialog. Only the exact partial generated track under `work` was removed. The prototype was read-only; do not retry until disk capacity is restored and the staging fault is understood.
+- **Next:** Coordinate a safe disk-space/staging plan, then repeat Hazard Course after a reload; do not claim reload verification yet. Track B CDI control remains open; GDI desktop evidence does not establish CDI boot.
+
+---
 # Status / continuation record
 
 _Last updated: 2026-11-30_
