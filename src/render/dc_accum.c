@@ -36,6 +36,19 @@ static D3DCOLOR g_studioLightTable[128];
 
 DWORD		g_dwAccumCurrentDiffuse = COLOR_OPAQUE_WHITE;
 
+#if HLDC_PERF
+DWORD g_dcvRsCache[DCV_RS_CACHE_SIZE];
+byte  g_dcvRsValid[DCV_RS_CACHE_SIZE];
+DWORD g_dcvTssCache[DCV_TSS_STAGES][DCV_TSS_CACHE_SIZE];
+byte  g_dcvTssValid[DCV_TSS_STAGES][DCV_TSS_CACHE_SIZE];
+
+void DCV_InvalidateStateCache( void )
+{
+	memset(g_dcvRsValid, 0, sizeof(g_dcvRsValid));
+	memset(g_dcvTssValid, 0, sizeof(g_dcvTssValid));
+}
+#endif
+
 void DCV_AccumInit( void )
 {
 	int			row;

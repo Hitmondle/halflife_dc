@@ -145,6 +145,9 @@ Out-of-line render-state setter for callers outside the batch core.
 */
 void DCV_FlushApplyRenderState( D3DRENDERSTATETYPE state, DWORD value )
 {
+#if HLDC_PERF
+	DCV_SetRenderState(state, value);
+#else
 	DWORD		current;
 
 	g_pD3DDevice->lpVtbl->GetRenderState(g_pD3DDevice, state, &current);
@@ -154,6 +157,7 @@ void DCV_FlushApplyRenderState( D3DRENDERSTATETYPE state, DWORD value )
 			DCV_FlushInline();
 		g_pD3DDevice->lpVtbl->SetRenderState(g_pD3DDevice, state, value);
 	}
+#endif
 }
 
 /*
@@ -399,6 +403,9 @@ void DCV_Rotate( int state, float angle, float x, float y, float z )
 
 void DCV_FlushApplyTextureStageState( DWORD stage, D3DTEXTURESTAGESTATETYPE state, DWORD value )
 {
+#if HLDC_PERF
+	DCV_SetTextureStageState(stage, state, value);
+#else
 	DWORD		current;
 	g_pD3DDevice->lpVtbl->GetTextureStageState(g_pD3DDevice, stage, state, &current);
 	if (current != value)
@@ -407,6 +414,7 @@ void DCV_FlushApplyTextureStageState( DWORD stage, D3DTEXTURESTAGESTATETYPE stat
 			DCV_FlushInline();
 		g_pD3DDevice->lpVtbl->SetTextureStageState(g_pD3DDevice, stage, state, value);
 	}
+#endif
 }
 
 void DCV_MultiplyTransform( int state, const D3DMATRIX *matrix )

@@ -652,7 +652,7 @@ qboolean DCV_InitDirect3D( void )
 
 	// create the device and read its caps, preferring hardware
 	g_pDD4->lpVtbl->QueryInterface(g_pDD4, &IID_IDirect3D3, (LPVOID*)&g_pD3D);
-	g_pD3D->lpVtbl->CreateDevice(g_pD3D, &IID_IDirect3DHALDevice, g_pddsBack, &g_pD3DDevice, NULL);
+	g_pD3D->lpVtbl->CreateDevice(g_pD3D, &IID_IDirect3DHALDevice, g_pddsBack, &g_pD3DDevice, NULL); DCV_INVALIDATE_STATE_CACHE()
 
 	g_d3dHELDeviceDesc.dwSize = sizeof(D3DDEVICEDESC);
 	g_d3dHWDeviceDesc.dwSize  = sizeof(D3DDEVICEDESC);
