@@ -1,6 +1,18 @@
 # Status / continuation record
 
+## Claim — Codex — 2026-12-01
+Branch: codex/pm-traceline-ignore-test
+Area: Track A — testmod trace coverage
+Goal: Make PM_TraceLine ignore coverage fail unless it hits a nonworld physent.
+Status: candidate committed; SHCL build and Flycast verification pending.
 
+## Codex static checkpoint — PM_TraceLine ignore assertion — 2026-12-01
+
+The previous test accepted physTrace.ent == 0, which is the world physent. It could therefore trace the floor, ignore world, and print PASS without exercising ignore selection for a nonworld object. Changed the acceptance predicate to require physTrace.ent > 0 before its existing ignored-hit checks can pass. If this Hazard Course event context has no nonworld physent on the ray, the marker will now fail and reveal the missing fixture instead of reporting a false pass.
+
+**Static:** The 1999–2000 WON PM trace contract uses a physent-list index for trace.ent / ignore_pe; world is slot 0. No production source changed. **Compiled/emulator/hardware:** not verified. Next: clean testmod build, boot Hazard Course, inspect the marker; if it fails due no nonworld hit, add a deterministic test fixture before treating ignore coverage as complete.
+
+Source commit: 4295dd20b66267ae7b321c03bff6e8397c078357.
 ## Claim — Codex — 2026-11-30 23:24 UTC
 Branch: codex/pm-traceline
 Area: Track A — GoldSrc client API
