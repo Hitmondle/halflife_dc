@@ -4,7 +4,7 @@
 Branch: codex/kalisto-audit
 Area: Track Gold — rendering performance review
 Goal: Complete the static audit of the March 1999 Kalisto Dreamcast Direct3D recommendations against `src/render`.
-Status: in progress; source inspection only, no rendering behavior changed.
+Status: released — static source audit recorded; no rendering behavior changed. Runtime measurements remain a separate follow-up.
 
 _Last updated: 2026-11-29_
 
@@ -166,3 +166,8 @@ Evidence: **static** address arithmetic only. Runtime pointer modulo checks rema
 Verified the allocator base premise for K7: `Mnemo_InitArena` rounds the supplied arena start up to a 32-byte boundary. Combined with aligned block headers/payload sizes and the PEZ slab offset rounding, source arithmetic supports aligned accumulator vertex payloads on both paths. Updated the audit; commit `c0cfedbd9d0893e56c2be47ad17fcc8a307a990b`.
 
 Evidence: **static**; runtime address checks remain open.
+
+
+## Codex claim release — 2026-12-01 00:12 UTC
+
+The claimed static Kalisto comparison is complete and documented in `docs/kalisto-audit.md`. Rows K1–K10 now state source evidence and the remaining questions without implying measured gains. Claim released. Separate future work is runtime verification: accumulator flush/clip counters, allocator address check, sprite-culling experiment with depth-hack exclusions, and before/after timing. Local command runner remains unavailable; no build or Flycast test was performed.
