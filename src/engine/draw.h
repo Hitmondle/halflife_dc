@@ -38,6 +38,10 @@ typedef struct cachewad_s
 	int				cacheExtra;
 	PFNCACHE		pfnCacheBuild;
 
+#if HLDC_MODS
+	int				cacheBuildDataSize;
+#endif
+
 #if defined( GLQUAKE )
 	int				numpaths;
 	char**			basedirs;
