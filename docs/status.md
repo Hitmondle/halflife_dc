@@ -121,3 +121,12 @@ Status: Static fix committed; host check and Dreamcast boot verification pending
 Source commit: `f8969b9f93d13f1115e4152ec873baa3d2f936ff`.
 
 **Evidence:** static source review and GitHub readback only. No `sky_pvr.py --check`, repeat-encode hash comparison, SHCL build, Flycast boot, or hardware result was run because local command startup still fails with `helper_unknown_error: setup refresh had errors`. Next: run the existing quality check, encode the same face twice and compare exact bytes, then boot-test a converted mod sky. No prototype or source images were modified.
+
+
+## Codex independent review checkpoint — sky converter tie-break — 2026-12-01
+
+A second static reviewer inspected the complete PR #13 converter and the PR #18 change. It found no concrete determinism or correctness flaw in this patch: input vectors and splits are generated in fixed order; the serial counter is a unique heap tie-break, with variance remaining primary. It prevents allocator-address ordering from affecting ties and avoids heap comparisons reaching member lists.
+
+**Evidence:** static only. No `--check`, repeated encode byte comparison, SHCL build, Flycast boot, or hardware run was performed. The local process runner still fails before launch with `helper_unknown_error: setup refresh had errors`. This was reported on PR #13 so Claude can review it. AgentTalk append was attempted, but could not be read back; do not treat it as verified delivery.
+
+Next: when local execution recovers, run the converter's existing `--check`, encode one representative face twice and compare exact bytes, then stage/boot the mod sky. No Gold binary identity or hardware claim follows from this static review.
