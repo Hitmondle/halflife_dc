@@ -4,7 +4,7 @@
 Branch: codex/pm-traceline-ignore-test
 Area: Track A — testmod trace coverage
 Goal: Make PM_TraceLine ignore coverage fail unless it hits a nonworld physent.
-Status: Fresh testmod fixture compiled and staged. Emulator verification is waiting for Claude to release the active Flycast slot; no PM boot attempted.
+Status: Fresh testmod fixture compiled and staged. One Flycast attempt reached the main menu, then was interrupted by a full E: volume and a separate buildgdi error dialog. No PM map/event result; Codex released its Flycast PID at 09:02 UTC. A rerun needs the collision cleared and capture output on C:.
 
 ## Codex static checkpoint — PM_TraceLine ignore assertion — 2026-12-01
 
@@ -391,3 +391,10 @@ The fixture still depends on the player remaining near the greeter's stored spaw
 - **Staged (local GDI):** `disc.gdi` SHA-256 `7B5912A612CB20127D68E4BCCB6091044C5FB52497DE459661C29EF2F9D96F26`. Data tracks are 621,189,072 bytes and 562,805,376 bytes; read-only manifest: 740 files / 488,977,985 bytes, SHA-256 `E0AADE8BDB8C8230D53B4038F6559EE185A3A1820642CEAF81050AEA8506B47D`. All artifacts remain under `E:\hldc-gold-2001\work`.
 - **Emulator:** not run. Recheck found Flycast PID 7436 running `gdi_claude_ofdbg\disc.gdi` (Claude's OpFor run). No PM GDI was launched; waiting for an explicit release before claiming the slot.
 - **Hardware:** not run. For the later PM test, remain stationary in Hazard Course until the delayed test event prints its markers; then reload and check again.
+
+## Codex PM GDI emulator attempt — 2026-12-01 09:02 UTC
+
+- **Emulator (partial/inconclusive):** started the staged PM GDI `E:\hldc-gold-2001\work\gdi-pmtrace-ignore-codex-20261201\disc.gdi` with Flycast `v2.7-1-g44e4c7b50`, `Sh4Clock=200`, `UseReios=no`, default BIOS SHA-256 `88D6A666495AD14AB5988D8CB730533CFC94EC2CFD53A7EEDA14642AB0D4ABF9`. The screen reached the Half-Life main menu, New Game selected. No Hazard Course map, `TESTMOD PM_TraceLine` marker, or reload was observed.
+- E: reached zero free bytes during the run. The boot helper stopped writing at t=32; its t015/t025 files are zero bytes. A separate `buildgdi.exe` system-error dialog covered the game window. I did not dismiss or stop that other process.
+- A direct Flycast-window capture was saved locally to `C:\hldc-gold-2001\work\pmtrace-flycast-codex-20261201\current-t60.png` (SHA-256 `97CC1308A445942854BAB6B858DFCE545A4AF9C03CE16B5E01DF9C6862B81792`); it shows the main menu beneath the dialog. After verifying PID 19888 was the PM GDI command line, I stopped only that Codex Flycast process at 09:02 UTC. No other process was stopped.
+- **Status:** inconclusive emulator attempt only; no PM API pass and no hardware test. Next: after the separate buildgdi error and disk-capacity collision are resolved, retry the same GDI with screenshots/logs on C: and verify the PM markers plus a second map load.
