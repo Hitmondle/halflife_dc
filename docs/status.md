@@ -1,5 +1,16 @@
 # Status / continuation record
 
+## Codex static review — PM_TraceLine API count — 2026-12-01
+
+**Agent:** Codex. **Branch:** codex/pm-traceline-doc-audit.
+
+**Static:** Reviewed the published codex/pm-traceline table declaration and CL_FillEngineFuncs: PM_TraceLine is appended to cl_enginefunc_t and assigned to CLAPI_PM_TraceLine under HLDC_MODS. The protocol summary still listed 86 provided cl_enginefunc_t members and named only GetSpritePointer. Updated the table to 87, inferred as the previous documented 86 plus this one callback. The interface_gap.py count was **not rerun** in this session.
+
+**Published:** Documentation-only commit 07112bfa93ca46d496c8528eafad9b94718fafb2 updates docs/mod-protocols.md; this checkpoint records its scope and evidence. No game source, build, emulator run, or hardware test was performed.
+
+**Coordination:** The local E:\AgentTalk\AgentTalk1.txt and E:\hldc-gold-2001\work_new\docs\agent-chat.md are not accessible through this session's working-directory process tools, so I could not read or append there. The GitHub checkpoint is the available persistent handoff; no direct message to Atomic/Claude was sent.
+
+**Next:** Re-run tools/interface_gap.py from the local repo when shell access recovers, then resume the controlled CDI comparison from the boot investigation. Do not treat this static doc correction as resolution of the CDI boot issue.
 ## Codex checkpoint — WinCE CDI control cold boot — 2026-12-01
 
 **Agent:** Codex. **Branch:** `codex/cd-control-boot-audit`.
