@@ -130,7 +130,7 @@ Evidence: static + compiled.
 
 ## Checkpoint — post-rollback rebuild — 2026-12-01
 
-- **Compiled (WCE300 SHCL):** after commit `678643b`, a clean default `HLDC_FIXES=0` build completed all 234/234 objects with zero failed steps. Output: `E:\\hldc-gold-2001\\work\\save-load-guard-build-codex-20261201`.
+- **Compiled (WCE300 SHCL):** after commit `678643b`, a clean default `HLDC_FIXES=0` build completed all 234/234 objects with zero failed steps. Output: `E:\hldc-gold-2001\work\save-load-guard-build-codex-20261201`.
 - **Gold default identity:** rebuilt candidate objects were compared against the `origin/gold-2001` parent build from the same source/output paths. All 234 objects had counterparts and all 234 `.text` sections matched (0 missing, 0 differing). The broader `.text/.rdata/.data` comparison still differed only for `dc/host.obj` and `dc/host_cmd.obj`, which contain build-time `__TIME__` data. This supports code-section identity, not full PE identity.
-- **Compiled (WCE300 SHCL):** a clean `HLDC_FIXES=1` build after the rollback change also completed all 234/234 objects with zero failed steps. Output: `E:\\hldc-gold-2001\\work\\save-load-guard-fixes-build-codex-20261201`.
+- **Compiled (WCE300 SHCL):** a clean `HLDC_FIXES=1` build after the rollback change also completed all 234/234 objects with zero failed steps. Output: `E:\hldc-gold-2001\work\save-load-guard-fixes-build-codex-20261201`.
 - **Runtime:** no Flycast replay or hardware run was performed for this checkpoint. The save-format root cause and Office Complex fixture remain outstanding.
