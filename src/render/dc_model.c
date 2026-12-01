@@ -295,7 +295,7 @@ model_t* Mod_LoadModel( model_t* mod, qboolean crash, qboolean bDefer )
 //
 // load the file
 //
-	buf = (unsigned*)COM_LoadStackFile(mod->name, stackbuf, sizeof(stackbuf));
+	buf = (unsigned*)MOD_LOADFILE(mod->name, stackbuf, sizeof(stackbuf));
 	if (!buf)
 	{
 		if (crash)

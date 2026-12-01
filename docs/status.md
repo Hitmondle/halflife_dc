@@ -321,3 +321,19 @@ Status: clean Gold/testmod builds passed; per-object Gold `.text` matched. Emula
 - **Emulator:** Not run on this branch. Existing `D:\TGPATCH\disc.gdi` predates PM_TraceLine and cannot verify it. No PM-specific GDI was staged. Free space at check: C: 609,443,840 bytes, D: 29,093,888 bytes, E: 82,255,872 bytes; the required output track is larger than each individual available volume. Do not retry staging until capacity is available.
 - **Static review:** Current implementation preserves `pmove.usehull` and tracing globals, validates pointers/flags/hull/list bounds, and includes temporary modeled visible entities. Claude's previous independent review found no defect; its noted limitation remains that studio/bbox visible-entity bounds use model bounds rather than entity-specific bounds.
 - **Next:** Obtain adequate staging space for a PM testmod GDI, boot it in Flycast, check `TESTMOD PM_TraceLine` and reload; physical hardware remains unverified.
+
+## Claim - Codex - 2026-12-01 01:21 UTC
+Branch: `codex/studio-stream-integration`
+Area: Track A - mod memory / studio texture loading
+Goal: Integrate only Claude's streaming source changes onto the current PM_TraceLine branch, clean-build Gold and testmod with SHCL, and compare parent/candidate object `.text` sections.
+Status: in progress; runtime remains pending and GDI output capacity is insufficient.
+## Checkpoint - Codex studio-stream integration - 2026-12-01 01:24 UTC
+
+**Integration branch:** `codex/studio-stream-integration`, based on current `codex/pm-traceline` (`2cfd8a4`). Applied only Claude's source changes from `b47fcf1` in `src/engine/common.h`, `src/engine/l_studio.c`, and `src/render/dc_model.c`; no older docs or testmod files were copied from Claude's branch.
+
+- **Compiled (SHCL):** Clean Gold build exited 0, 234/234 steps. Output/log: `C:\hldc-gold-2001\work\codex-studio-stream-gold`.
+- **Compiled (SHCL):** Clean testmod build exited 0, 0 failing steps. Output/log: `C:\hldc-gold-2001\work\codex-studio-stream-mod`.
+- **Gold code identity:** Compared all 234 candidate objects with parent `71ea432`; no missing objects and zero `.text` object-section differences. `.rdata` differs in 67 objects and `.data` in 32. No whole-executable identity claim.
+- **Static review:** No concrete defect found in the studio head/texture streaming path. Prefix allocation and cached length both end at `texturedataindex`; the PVR size expression matches the existing PVR header; the renderer copies PVR payload during upload before the temporary block is freed. This does not establish model-load runtime correctness.
+- **Emulator:** Not run. Testmod build output was not staged. Existing source volumes have C: 273,461,248 bytes, D: 29,093,888 bytes, E: 82,079,744 bytes free; each is smaller than the existing 621,191,424-byte generated track. Do not retry staging until a volume has enough space.
+- **Next:** Stage and boot when capacity allows. Exercise the OpFor `hgrunt_opfor.mdl` memory case and both PVR and paletted studio textures, then check testmod markers/reload. Hardware is unverified.

@@ -232,6 +232,21 @@ byte* COM_LoadFileLimit( char* path, int pos, int cbmax, int* pcbread, int* phFi
 byte* COM_LoadFileLimitAsync( char* path, int pos, int cbmax, int* pcbread, int* phFile, byte* dest, struct _OVERLAPPED* pov );
 int COM_OpenFileAsync( char* path, int* phFile, struct _OVERLAPPED* pov );
 byte* COM_LoadStackFile( char* path, void* buffer, int bufsize );
+// Studio model loads (dc_model.c, l_studio.c). Wrapped on their existing lines: __LINE__ reaches the code.
+#if HLDC_MODS
+byte* Mod_LoadStudioHead( char* path, void* buffer, int bufsize );
+byte* Mod_StudioTexData( byte* pin, int texofs, int width, int height, const char* name );
+void Mod_StudioTexDone( void );
+#define MOD_LOADFILE( path, buffer, bufsize )			Mod_LoadStudioHead( (path), (buffer), (bufsize) )
+#define STUDIO_TEXDATA( pin, texofs, ptexture )			Mod_StudioTexData( (pin), (texofs), (ptexture)->width, (ptexture)->height, (ptexture)->name )
+#define STUDIO_TEXPAL( pin, texofs, pData, texBytes )	( (pData) + (texBytes) )
+#define STUDIO_TEXDONE()								Mod_StudioTexDone()
+#else
+#define MOD_LOADFILE( path, buffer, bufsize )			COM_LoadStackFile( (path), (buffer), (bufsize) )
+#define STUDIO_TEXDATA( pin, texofs, ptexture )			( (pin) + (texofs) )
+#define STUDIO_TEXPAL( pin, texofs, pData, texBytes )	( (pin) + (texofs) + (texBytes) )
+#define STUDIO_TEXDONE()
+#endif
 byte* COM_LoadTempFile( char* path, int* pLength );
 byte* COM_LoadHunkFile( char* path );
 byte* COM_LoadCacheFile( char* path, struct cache_user_s* cu );
