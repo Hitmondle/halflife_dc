@@ -377,3 +377,10 @@ A separate static review of PR #7 at `98afc83e` found no confirmed defect in the
 The existing `gdi_testmod_ev` image cannot safely accept the new executable in place. Its `HALFLIFE_DC.EXE` occupies LBA 309928, size 1,910,865 bytes (934 sectors); the next file `US_WARN.DA` begins at LBA 310862, leaving no gap. The newly linked EXE is 1,912,898 bytes and requires 935 sectors. The final file ends at LBA 549000; the data track ends at LBA 549149, leaving only 150 sectors. The ISO volume and file extents have no inter-file gaps. I left all images unchanged.
 
 Other existing GDI candidates with larger executable allocation do not carry the `TESTMOD` data tree, so they are not valid fixtures. **Static** feasibility check only. The next emulator attempt needs sufficient staging space or a separately reviewed reversible image relocation/patch method; do not treat the current build as emulator-verified.
+
+
+## Codex review refresh — PM ignore fixture at `efdea8e6` — 2026-12-01
+
+A second static review of the current PR head checked the actual event API implementation and test fixture. `EV_PopPMStates` restores the saved physent count/hull and invalidates the snapshot; the following push captures the baseline before `EV_SetSolidPlayers(GetMaxClients())`, so the active single-player is added once. World is slot 0 and the player follows it, making `ent > 0` and passing the returned physent slot as `ignore_pe` consistent with the engine trace contract. No concrete static correctness defect found.
+
+The fixture still depends on the player remaining near the greeter's stored spawn origin until its delayed event runs. **Evidence: static only; no new compile, emulator run, or hardware test.**
