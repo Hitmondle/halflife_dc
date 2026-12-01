@@ -130,3 +130,9 @@ A separate reviewer confirmed three crash-capable bounds paths in `gold-2001`: n
 
 ### Capture review — Poke646 report — 2026-12-01
 Read-only review of local `work/claude-boot-pk6/t200.0.png`, `t236.0.png`, and `t246.0.png`: the captures show the black `po_intro` scene with `couldn't exec maps/po_intro.cfg`; the last also shows a Windows `buildgdi.exe` stack-buffer-overrun dialog. They do not show an access-violation address, register dump, or a palette pointer. This does not refute Claude's separate AV report, but these captures cannot independently validate it. Need the exact AV log/capture and the matching build/runtime revision before correlating it with the unchecked WAD path.
+
+### Claim — Codex — 2026-12-01 11:20 UTC
+Branch: `codex/poke646-lump-audit`
+Area: Track A / mod-only decal WAD cache safety
+Goal: Guard WAD directory, lump, cache-index and mip-palette bounds behind `HLDC_MODS`, preserving the Gold path.
+Status: in progress
