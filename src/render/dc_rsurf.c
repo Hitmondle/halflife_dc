@@ -521,6 +521,16 @@ static void DC_SumBlockLights( msurface_t* psurf, int smax, int tmax )
 
 				for (s = 0; s < smax; s++, pos += step)
 				{
+#if HLDC_PERF
+					int			fi = (int)pos;
+					int			ci = fi + (pos > (float)fi);
+					float		frac = pos - (float)fi;
+					int			fi3 = fi * 3, ci3 = ci * 3;
+					int			rf = row[fi3 + 0], gf = row[fi3 + 1], bf = row[fi3 + 2];
+					unsigned	r = g_GammaTable256[(int)((float)rf + (float)(row[ci3 + 0] - rf) * frac + 0.5f)];
+					unsigned	g = g_GammaTable256[(int)((float)gf + (float)(row[ci3 + 1] - gf) * frac + 0.5f)];
+					unsigned	b = g_GammaTable256[(int)((float)bf + (float)(row[ci3 + 2] - bf) * frac + 0.5f)];
+#else
 					int			fi = (int)floor(pos);
 					int			ci = (int)ceil(pos);
 					float		frac = pos - (float)fi;
@@ -534,6 +544,7 @@ static void DC_SumBlockLights( msurface_t* psurf, int smax, int tmax )
 					g = g_GammaTable256[(int)((float)gf * (1.0f - frac) + (float)gc * frac + 0.5f)];
 					bf = row[fi3+2]; bc = row[ci3+2];
 					b = g_GammaTable256[(int)((float)bf * (1.0f - frac) + (float)bc * frac + 0.5f)];
+#endif
 
 					blocklights[i].r += r * scale;
 					blocklights[i].g += g * scale;
@@ -575,7 +586,11 @@ static void DC_SumBlockLights( msurface_t* psurf, int smax, int tmax )
 
 			for (s = 0; s < smax; s++)
 			{
+#if HLDC_PERF
+				int			fi = (int)spos;
+#else
 				int			fi = (int)floor(spos);
+#endif
 
 				lm_column[s].index = fi;
 				lm_column[s].w1 = spos - (float)fi;
@@ -587,7 +602,11 @@ static void DC_SumBlockLights( msurface_t* psurf, int smax, int tmax )
 
 			for (t = 0; t < tmax; t++)
 			{
+#if HLDC_PERF
+				int			ti = (int)tpos;
+#else
 				int			ti = (int)floor(tpos);
+#endif
 				float		tw1 = tpos - (float)ti;
 				float		tw0 = 1.0f - tw1;
 				int			row0 = ti * ncols;
@@ -604,12 +623,25 @@ static void DC_SumBlockLights( msurface_t* psurf, int smax, int tmax )
 					int			i11 = (row1 + si + 1) * 3;
 					short		r, g, b;
 
+#if HLDC_PERF
+					{
+						float	w00 = tw0 * w0;
+						float	w10 = tw1 * w0;
+						float	w01 = tw0 * w1;
+						float	w11 = tw1 * w1;
+
+						r = (short)(lt2ptr[i00]     * w00 + lt2ptr[i10]     * w10 + lt2ptr[i01]     * w01 + lt2ptr[i11]     * w11 + 0.5f);
+						g = (short)(lt2ptr[i00 + 1] * w00 + lt2ptr[i10 + 1] * w10 + lt2ptr[i01 + 1] * w01 + lt2ptr[i11 + 1] * w11 + 0.5f);
+						b = (short)(lt2ptr[i00 + 2] * w00 + lt2ptr[i10 + 2] * w10 + lt2ptr[i01 + 2] * w01 + lt2ptr[i11 + 2] * w11 + 0.5f);
+					}
+#else
 					r = lt2ptr[i00] * tw0 * w0 + lt2ptr[i10] * tw1 * w0
 						+ lt2ptr[i01] * tw0 * w1 + lt2ptr[i11] * tw1 * w1 + 0.5f;
 					g = lt2ptr[i00 + 1] * tw0 * w0 + lt2ptr[i10 + 1] * tw1 * w0
 						+ lt2ptr[i01 + 1] * tw0 * w1 + lt2ptr[i11 + 1] * tw1 * w1 + 0.5f;
 					b = lt2ptr[i00 + 2] * tw0 * w0 + lt2ptr[i10 + 2] * tw1 * w0
 						+ lt2ptr[i01 + 2] * tw0 * w1 + lt2ptr[i11 + 2] * tw1 * w1 + 0.5f;
+#endif
 
 					blocklights[i].r += g_GammaTable256[r] * scale;
 					blocklights[i].g += g_GammaTable256[g] * scale;
@@ -661,6 +693,16 @@ static void DC_PackBlockLights( msurface_t* surf )
 
 		for (j = 0; j < smax; j++, bl++)
 		{
+#if HLDC_PERF
+			int cr = bl->r >> 8;
+			int cg = bl->g >> 8;
+			int cb = bl->b >> 8;
+
+			if ((unsigned int)cr > 255u) cr = (cr < 0) ? 0 : 255;
+			if ((unsigned int)cg > 255u) cg = (cg < 0) ? 0 : 255;
+			if ((unsigned int)cb > 255u) cb = (cb < 0) ? 0 : 255;
+			*dest16++ = (unsigned short)(((cr & 0xF8) << 8) | ((cg & 0xFC) << 3) | (cb >> 3));
+#else
 			src = (int*)bl;
 			for (k = 0; k < 3; k++, src++)
 			{
@@ -676,6 +718,7 @@ static void DC_PackBlockLights( msurface_t* surf )
 			c[2] >>= 3;
 
 			*dest16++ = (unsigned short)(c[0] << 11 | c[1] << 5 | c[2]);
+#endif
 		}
 	}
 }
