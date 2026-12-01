@@ -12,6 +12,12 @@ Captures are local at `E:\hldc-gold-2001\work\boot-wince-cdi-codex-20261201\` (`
 
 **Evidence record:** `emulator` for the observed CDI path only; no compile or hardware evidence in this checkpoint.
 
+**Follow-up — alternate control CDI and input correction:** Also cold-launched `cdi-control\wince.cdi` (4,233,909 bytes; SHA-256 `996EEE0E483A4125D15A841C5430BCBC8551F95BD3229F293ACE90EFB36CBDF1`) with the same Flycast/BIOS settings. It was already at the Dreamcast system menu by 75 seconds and remained there at 105 and 125 seconds. Captures: `E:\hldc-gold-2001\work\boot-wince-cdi-small-codex-20261201\`. The X key event in the first run was a Dreamcast-keyboard event (`maple_sdl_keyboard=1`), **not** a controller-A event; it occurred before the menu appeared, so no controller action was tested. Flycast version string embedded in the executable is `v2.7-1-g44e4c7b50`; executable SHA-256 is `F41C1A4243274CAF9A183114BD610407835521A011A48B18326E5E957E6F4E6B`.
+
+**Static:** The generated full CDI ISO System Area exactly matches its staged 32 KiB `IP.BIN`, whose bootfile field is `0WINCEOS.BIN`. The upstream [WinCE disc script](https://github.com/maximqaxd/wince-dc/blob/master/toolchain/make-disc.ps1) describes that CDI route as bootable, but both locally generated CDI variants returned to the BIOS system menu here. The separately tested DCWin GDI desktop remains distinct. Cause is unresolved; this evidence narrows the issue to the CDI boot path or emulator/input presentation, not the WinCE image alone.
+
+**Next:** Inspect/compare CDI session and track layout against a verified working self-boot CDI, and test the BIOS Play action using a real mapped controller if needed. Do not treat the host keyboard X event as a controller test or burn a CD-R based on the GDI result.
+
 
 ## Claim — Codex — 2026-11-30 23:24 UTC
 Branch: codex/pm-traceline
