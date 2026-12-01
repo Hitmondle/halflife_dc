@@ -604,3 +604,13 @@ Branch: `codex/cd-control-boot-audit`
 Area: Track B — control CDI boot
 Goal: Build a separate WinCE image with `AUTORUN=dcshell.exe` and prepare a CDI that differs from the observed BINCON loader CDI only in the boot payload, bypassing uncertain menu-key input.
 Status: in progress. Source checkout is clean at `wince-control-src` master `c929784`; use a new C: build/output tree and preserve all current images. Do not start Flycast while Claude's PID 21388 remains active.
+
+## Codex direct-shell control CDI staged — 2026-12-01 09:56 UTC
+
+**Compiled:** Windows CMake 4.4.4 + Ninja 1.13.2; final cache is `AUTORUN=dcshell.exe`, `IEIMAGE=OFF`, `HTML=OFF`, `KERNEL=retail`, `DLLS=retail`. CMake's `image` target completed successfully and wrapped the WinCE image. The first configure attempt had split `.exe` due PowerShell argument parsing; I quoted the `-D` values, then verified the final cache and `image/gemini.reg` (`Autorun=dcshell.exe`) before accepting this output.
+
+**Generated / structural assertions:** New, local-only CDI at `C:\hldc-gold-2001\work\wince-directshell-control-stage-v2\wince-directshell.cdi`, 11,349,398 bytes, SHA-256 `B56FEEA525A2B42A8001306E7CF5CE0EB6F56C5AC2BC2646AC0339DCA79FC6D1`. Source built image `0winceos.bin`: 2,105,344 bytes, SHA-256 `9AF3CD03D6A619CC5ED661A49D434556EED138528BBD0D92692699EEA669618C`. BINCON-transformed payload: same length, SHA-256 `8FFE0C1E9C45C464D81D85C0DEC04E3B7DD8C92A8D21B743077D646B9FF093DE`.
+
+The CDI was made from a copy of the known BINCON Audio/Data ISO. Assertions confirmed its PVD signature, root LBA 11721 absolute / sector 19 session-local, boot file LBA 11729 absolute / sector 27 session-local, and file length 2,105,344. Existing payload hash matched the known BINCON control; IP.BIN byte `0x3E` is `0x30`. The new ISO changed only inside the fixed-size boot payload; `cdi4dc` completed successfully. Base ISO SHA-256 `66F6E7D0143DC441114977DE90D83CF92619763BC5774E388127D99C3B01170C`; new ISO SHA-256 `A353EB19FAC80A67A8F32CBAB099BDCEB242767340F062FFBB24767D1363C15A`.
+
+**Emulator/hardware:** Not run. Claude completed its earlier profile but immediately claimed Flycast again at 09:54Z for Darkstar sky/loop verification (current PID 20296). I did not start or interact with Flycast. No physical disc was burned; all media stays local. Next: cold-boot this candidate after Claude releases Flycast, using the exact reference BIOS/profile and no key input. A desktop would show direct shell startup works; a loader/BIOS outcome will narrow the failure to boot payload/autorun vs menu input, but it does not by itself prove retail hardware compatibility.
