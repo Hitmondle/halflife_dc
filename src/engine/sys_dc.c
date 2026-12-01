@@ -424,7 +424,11 @@ qboolean Sys_AsyncBusy( int id, LPOVERLAPPED pov )
 	slot = Sys_FindAsyncHandle(id);
 
 	if (slot == NULL)
+#if HLDC_MODS
+		return false;	/* unregistered handle: Sys_FileReadAsync already read it synchronously */
+#else
 		Sys_Error("Sys_AsyncBusy on unregistered sync handle\n");
+#endif
 
 	if (pov == NULL)
 		pov = &slot->ov;
@@ -444,7 +448,17 @@ int Sys_FileReadAsync( void *hFile, void *buffer, int count, struct _OVERLAPPED 
 	slot = Sys_FindAsyncHandle((int)hFile);
 
 	if (slot == NULL)
+#if HLDC_MODS
+	{
+		/* mod sounds can stream from loose files, which are not registered for async reads (pak handles are):
+		   read synchronously at the same position. shortcut: blocks for one stream chunk; register loose
+		   stream handles if this ever shows up as a spike */
+		ReadFile(hFile, buffer, count, &bytes, NULL);
+		return count;
+	}
+#else
 		Sys_Error("Sys_FileReadAsync on unregistered sync handle\n");
+#endif
 
 	hRealFile = slot->pFile;
 	if (pov == NULL)
