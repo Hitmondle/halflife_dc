@@ -263,21 +263,10 @@ void RotatePointAroundAxisByDegrees( vec_t* dst, const vec_t* dir, const vec_t* 
 	memset(zrot, 0, sizeof(zrot));
 	zrot[0][0] = zrot[1][1] = zrot[2][2] = 1.0F;
 
-#if HLDC_PERF
-	{
-		float s, c;
-		_SinCosA(&s, &c, DEG2RAD(degrees));
-		zrot[0][0] = c;
-		zrot[0][1] = s;
-		zrot[1][0] = -s;
-		zrot[1][1] = c;
-	}
-#else
 	zrot[0][0] = cos(DEG2RAD(degrees));
 	zrot[0][1] = sin(DEG2RAD(degrees));
 	zrot[1][0] = -sin(DEG2RAD(degrees));
 	zrot[1][1] = cos(DEG2RAD(degrees));
-#endif
 
 	R_ConcatRotations(m, zrot, tmpmat);
 	R_ConcatRotations(tmpmat, im, rot);
@@ -595,7 +584,23 @@ void R_DrawSpriteModel( cl_entity_t* e )
 	else
 		scale = 1.0f;
 
+
+	if (e->rendermode == kRenderNormal)
+		r_blend = 1.0f;
+
+	if (e->model == cl.model_precache[g_sModelIndexLaserDot])
+		depthHack = TRUE;
+	else if (e->model == cl.model_precache[g_sModelIndexFireball])
+		depthHack = TRUE;
+	else if (e->model == cl.model_precache[g_sModelIndexSmoke])
+		depthHack = TRUE;
+	else if (e->model == cl.model_precache[g_sModelIndexWExplosion])
+		depthHack = TRUE;
+	else if (e->model == cl.model_precache[g_sModelIndexEgonFlare])
+		depthHack = TRUE;
 #if HLDC_PERF
+	/* depth-hacked sprites use the view-model projection, not the world frustum: never cull them */
+	if (!depthHack)
 	{
 		float	al = fabsf(frame->left);
 		float	ar = fabsf(frame->right);
@@ -614,20 +619,6 @@ void R_DrawSpriteModel( cl_entity_t* e )
 			return;
 	}
 #endif
-
-	if (e->rendermode == kRenderNormal)
-		r_blend = 1.0f;
-
-	if (e->model == cl.model_precache[g_sModelIndexLaserDot])
-		depthHack = TRUE;
-	else if (e->model == cl.model_precache[g_sModelIndexFireball])
-		depthHack = TRUE;
-	else if (e->model == cl.model_precache[g_sModelIndexSmoke])
-		depthHack = TRUE;
-	else if (e->model == cl.model_precache[g_sModelIndexWExplosion])
-		depthHack = TRUE;
-	else if (e->model == cl.model_precache[g_sModelIndexEgonFlare])
-		depthHack = TRUE;
 
 	R_SpriteColor(&color, e, (int)(r_blend * 255.0f));
 

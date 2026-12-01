@@ -996,18 +996,6 @@ int DCV_UpdateTextureSubRect( int texnum, int x, int y, int w, int h, const unsi
 
 		if (!DCV_DDError(surf->lpVtbl->Lock(surf, NULL, &ddsd, DDLOCK_WAIT, NULL), TEXT("Lock texture")))
 		{
-#if HLDC_PERF
-			int dst_pitch = ddsd.lPitch >> 1;
-			size_t row_bytes = (size_t)w * sizeof(unsigned short);
-			s = src + (src_pitch * y + x);
-			dst = (unsigned short *)ddsd.lpSurface + (dst_pitch * y + x);
-			for (row = 0; row < h; row++)
-			{
-				memcpy(dst, s, row_bytes);
-				s += src_pitch;
-				dst += dst_pitch;
-			}
-#else
 			for (row = 0; row < h; row++)
 			{
 				s = src + (src_pitch * y + x);
@@ -1016,7 +1004,6 @@ int DCV_UpdateTextureSubRect( int texnum, int x, int y, int w, int h, const unsi
 					*dst++ = *s++;
 				y++;
 			}
-#endif
 			DCV_DDError(surf->lpVtbl->Unlock(surf, NULL), TEXT("Unlock texture"));
 		}
 	}
@@ -1046,10 +1033,6 @@ LPDIRECTDRAWSURFACE4 DCV_PrepSurface16(int w, int h, void *data, DDPIXELFORMAT *
 	dst = (unsigned short *)ddsd.lpSurface;
 	g_nLastUploadBytes = n * 2;
 
-#if HLDC_PERF
-	if (n > 0)
-		memcpy(dst, src, (size_t)n * sizeof(unsigned short));
-#else
 	for (; n != 0; n--)
 	{
 		unsigned short v = *src;
@@ -1057,7 +1040,6 @@ LPDIRECTDRAWSURFACE4 DCV_PrepSurface16(int w, int h, void *data, DDPIXELFORMAT *
 		*dst = v;
 		dst++;
 	}
-#endif
 
 	if (DCV_DDError(pSurf->lpVtbl->Unlock(pSurf, NULL), TEXT("Unlock texture")))
 	{
@@ -1618,13 +1600,8 @@ LPDIRECTDRAWSURFACE4 DCV_PrepSurfacePVR(int w, int h, int src_w, int src_h, void
 
 	dst = (unsigned short *)ddsd.lpSurface;
 	n = payload >> 1;
-#if HLDC_PERF
-	if (n > 0)
-		memcpy(dst, src16, (size_t)n * sizeof(unsigned short));
-#else
 	for (i = 0; i < n; i++)
 		dst[i] = src16[i];
-#endif
 
 	if (DCV_DDError(pSurf->lpVtbl->Unlock(pSurf, NULL), TEXT("Unlock texture")))
 	{

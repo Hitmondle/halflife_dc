@@ -352,9 +352,9 @@ void R_LightSurfPoint( msurface_t* surf, int ds, int dt, colorVec* c )
 					int			ci3 = ci * 3, fi3 = fi * 3;
 					int			rf = lt2ptr[fi3], gf = lt2ptr[fi3 + 1], bf = lt2ptr[fi3 + 2];
 
-					r = g_GammaTable256[(int)((float)rf + (float)(lt2ptr[ci3] - rf) * frac + 0.5f)];
-					g = g_GammaTable256[(int)((float)gf + (float)(lt2ptr[ci3 + 1] - gf) * frac + 0.5f)];
-					b = g_GammaTable256[(int)((float)bf + (float)(lt2ptr[ci3 + 2] - bf) * frac + 0.5f)];
+					r = g_GammaTable256[(int)((float)rf * (1.0f - frac) + (float)lt2ptr[ci3] * frac + 0.5f)];
+					g = g_GammaTable256[(int)((float)gf * (1.0f - frac) + (float)lt2ptr[ci3 + 1] * frac + 0.5f)];
+					b = g_GammaTable256[(int)((float)bf * (1.0f - frac) + (float)lt2ptr[ci3 + 2] * frac + 0.5f)];
 					if (maps + 1 >= MAXLIGHTMAPS || surf->styles[maps + 1] == 255)
 						break;
 #else

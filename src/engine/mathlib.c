@@ -275,9 +275,11 @@ void AngleVectors( const vec_t* angles, vec_t* forward, vec_t* right, vec_t* up 
 
 #if HLDC_PERF
 	angle = angles[YAW] * ((float)M_PI * 2 / 360);
-	_SinCosA(&sy, &cy, angle);
+	sy = sin(angle);
+	cy = cos(angle);
 	angle = angles[PITCH] * ((float)M_PI * 2 / 360);
-	_SinCosA(&sp, &cp, angle);
+	sp = sin(angle);
+	cp = cos(angle);
 	if (angles[ROLL] == 0.0f)
 	{
 		sr = 0.0f;
@@ -286,7 +288,8 @@ void AngleVectors( const vec_t* angles, vec_t* forward, vec_t* right, vec_t* up 
 	else
 	{
 		angle = angles[ROLL] * ((float)M_PI * 2 / 360);
-		_SinCosA(&sr, &cr, angle);
+		sr = sin(angle);
+		cr = cos(angle);
 	}
 #else
 	angle = angles[YAW] * ((float)M_PI * 2 / 360);
@@ -327,9 +330,11 @@ void AngleVectorsTranspose( const vec_t* angles, vec_t* forward, vec_t* right, v
 
 #if HLDC_PERF
 	angle = angles[YAW] * ((float)M_PI * 2 / 360);
-	_SinCosA(&sy, &cy, angle);
+	sy = sin(angle);
+	cy = cos(angle);
 	angle = angles[PITCH] * ((float)M_PI * 2 / 360);
-	_SinCosA(&sp, &cp, angle);
+	sp = sin(angle);
+	cp = cos(angle);
 	if (angles[ROLL] == 0.0f)
 	{
 		sr = 0.0f;
@@ -338,7 +343,8 @@ void AngleVectorsTranspose( const vec_t* angles, vec_t* forward, vec_t* right, v
 	else
 	{
 		angle = angles[ROLL] * ((float)M_PI * 2 / 360);
-		_SinCosA(&sr, &cr, angle);
+		sr = sin(angle);
+		cr = cos(angle);
 	}
 #else
 	angle = angles[YAW] * ((float)M_PI * 2 / 360);
@@ -379,9 +385,11 @@ void AngleMatrix( const vec_t* angles, float(*matrix)[4] )
 
 #if HLDC_PERF
 	angle = angles[YAW] * ((float)M_PI * 2 / 360);
-	_SinCosA(&sy, &cy, angle);
+	sy = sin(angle);
+	cy = cos(angle);
 	angle = angles[PITCH] * ((float)M_PI * 2 / 360);
-	_SinCosA(&sp, &cp, angle);
+	sp = sin(angle);
+	cp = cos(angle);
 	if (angles[ROLL] == 0.0f)
 	{
 		sr = 0.0f;
@@ -390,7 +398,8 @@ void AngleMatrix( const vec_t* angles, float(*matrix)[4] )
 	else
 	{
 		angle = angles[ROLL] * ((float)M_PI * 2 / 360);
-		_SinCosA(&sr, &cr, angle);
+		sr = sin(angle);
+		cr = cos(angle);
 	}
 #else
 	angle = angles[YAW] * ((float)M_PI * 2 / 360);
@@ -426,9 +435,11 @@ void AngleIMatrix( const vec_t* angles, float(*matrix)[4] )
 
 #if HLDC_PERF
 	angle = angles[YAW] * ((float)M_PI * 2 / 360);
-	_SinCosA(&sy, &cy, angle);
+	sy = sin(angle);
+	cy = cos(angle);
 	angle = angles[PITCH] * ((float)M_PI * 2 / 360);
-	_SinCosA(&sp, &cp, angle);
+	sp = sin(angle);
+	cp = cos(angle);
 	if (angles[ROLL] == 0.0f)
 	{
 		sr = 0.0f;
@@ -437,7 +448,8 @@ void AngleIMatrix( const vec_t* angles, float(*matrix)[4] )
 	else
 	{
 		angle = angles[ROLL] * ((float)M_PI * 2 / 360);
-		_SinCosA(&sr, &cr, angle);
+		sr = sin(angle);
+		cr = cos(angle);
 	}
 #else
 	angle = angles[YAW] * ((float)M_PI * 2 / 360);
@@ -562,11 +574,7 @@ float VectorNormalize( vec_t* v )
 		return 0.0f;
 
 	ilength = _InvSqrtA(length);
-#if HLDC_PERF
-	length = length * ilength;
-#else
 	length = 1.0f / ilength;
-#endif
 	v[0] *= ilength;
 	v[1] *= ilength;
 	v[2] *= ilength;

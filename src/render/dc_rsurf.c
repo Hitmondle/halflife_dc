@@ -600,9 +600,9 @@ static void DC_SumBlockLights( msurface_t* psurf, int smax, int tmax )
 					float		frac = pos - (float)fi;
 					int			fi3 = fi * 3, ci3 = ci * 3;
 					int			rf = row[fi3 + 0], gf = row[fi3 + 1], bf = row[fi3 + 2];
-					unsigned	r = g_GammaTable256[(int)((float)rf + (float)(row[ci3 + 0] - rf) * frac + 0.5f)];
-					unsigned	g = g_GammaTable256[(int)((float)gf + (float)(row[ci3 + 1] - gf) * frac + 0.5f)];
-					unsigned	b = g_GammaTable256[(int)((float)bf + (float)(row[ci3 + 2] - bf) * frac + 0.5f)];
+					unsigned	r = g_GammaTable256[(int)((float)rf * (1.0f - frac) + (float)row[ci3 + 0] * frac + 0.5f)];
+					unsigned	g = g_GammaTable256[(int)((float)gf * (1.0f - frac) + (float)row[ci3 + 1] * frac + 0.5f)];
+					unsigned	b = g_GammaTable256[(int)((float)bf * (1.0f - frac) + (float)row[ci3 + 2] * frac + 0.5f)];
 #else
 					int			fi = (int)floor(pos);
 					int			ci = (int)ceil(pos);
@@ -696,25 +696,12 @@ static void DC_SumBlockLights( msurface_t* psurf, int smax, int tmax )
 					int			i11 = (row1 + si + 1) * 3;
 					short		r, g, b;
 
-#if HLDC_PERF
-					{
-						float	w00 = tw0 * w0;
-						float	w10 = tw1 * w0;
-						float	w01 = tw0 * w1;
-						float	w11 = tw1 * w1;
-
-						r = (short)(lt2ptr[i00]     * w00 + lt2ptr[i10]     * w10 + lt2ptr[i01]     * w01 + lt2ptr[i11]     * w11 + 0.5f);
-						g = (short)(lt2ptr[i00 + 1] * w00 + lt2ptr[i10 + 1] * w10 + lt2ptr[i01 + 1] * w01 + lt2ptr[i11 + 1] * w11 + 0.5f);
-						b = (short)(lt2ptr[i00 + 2] * w00 + lt2ptr[i10 + 2] * w10 + lt2ptr[i01 + 2] * w01 + lt2ptr[i11 + 2] * w11 + 0.5f);
-					}
-#else
 					r = lt2ptr[i00] * tw0 * w0 + lt2ptr[i10] * tw1 * w0
 						+ lt2ptr[i01] * tw0 * w1 + lt2ptr[i11] * tw1 * w1 + 0.5f;
 					g = lt2ptr[i00 + 1] * tw0 * w0 + lt2ptr[i10 + 1] * tw1 * w0
 						+ lt2ptr[i01 + 1] * tw0 * w1 + lt2ptr[i11 + 1] * tw1 * w1 + 0.5f;
 					b = lt2ptr[i00 + 2] * tw0 * w0 + lt2ptr[i10 + 2] * tw1 * w0
 						+ lt2ptr[i01 + 2] * tw0 * w1 + lt2ptr[i11 + 2] * tw1 * w1 + 0.5f;
-#endif
 
 					blocklights[i].r += g_GammaTable256[r] * scale;
 					blocklights[i].g += g_GammaTable256[g] * scale;
@@ -2066,10 +2053,7 @@ static void DC_BuildSurfaceDisplayList( msurface_t* fa )
 #if HLDC_PERF
 	{
 		mtexinfo_t*	ti = fa->texinfo;
-		float		invW = 1.0f / (float)ti->texture->width;
-		float		invH = 1.0f / (float)ti->texture->height;
-		float		lmSOff = (float)(fa->light_s * 16 + 8 - fa->texturemins[0]);
-		float		lmTOff = (float)(fa->light_t * 16 + 8 - fa->texturemins[1]);
+		/* same operation order as the reference build; only the power-of-two lightmap divide becomes a multiply */
 		const float	invLM_W = 1.0f / (float)(BLOCK_WIDTH * 16);
 		const float	invLM_H = 1.0f / (float)(BLOCK_HEIGHT * 16);
 		int*		surfedges = currentmodel->surfedges + fa->firstedge;
@@ -2094,10 +2078,10 @@ static void DC_BuildSurfaceDisplayList( msurface_t* fa )
 
 			VectorCopy(vec, poly->verts[i]);
 			*(DWORD*)&poly->verts[i][3] = 0xFFFFFFFFu;
-			poly->verts[i][4] = rawS * invW;
-			poly->verts[i][5] = rawT * invH;
-			poly->verts[i][6] = (rawS + lmSOff) * invLM_W;
-			poly->verts[i][7] = (rawT + lmTOff) * invLM_H;
+			poly->verts[i][4] = rawS / ti->texture->width;
+			poly->verts[i][5] = rawT / ti->texture->height;
+			poly->verts[i][6] = (rawS - fa->texturemins[0] + fa->light_s * 16 + 8) * invLM_W;
+			poly->verts[i][7] = (rawT - fa->texturemins[1] + fa->light_t * 16 + 8) * invLM_H;
 		}
 	}
 #else

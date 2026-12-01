@@ -104,14 +104,9 @@ int SignbitsForPlane( mplane_t* plane );
 
 void R_StudioRenderModel( void );
 
-#if HLDC_PERF
-#include <shsgintr.h>
-void QuaternionSlerp_Perf( vec_t* p, vec_t* q, float t, vec_t* qt );
-#define STUDIO_SINCOS( s, c, a )         _SinCosA(&(s), &(c), (a))
-#define STUDIO_SLERP_FAST( p, q, t, qt ) { QuaternionSlerp_Perf((p), (q), (t), (qt)); return; }
-#else
+// Exact libm trig on purpose: SV_StudioSetupBones shares these paths, so FSCA/FSRRA approximations
+// would move server hitboxes (hit detection), not just rendered poses.
 #define STUDIO_SINCOS( s, c, a )         (s) = sin(a); (c) = cos(a)
 #define STUDIO_SLERP_FAST( p, q, t, qt )
-#endif
 
 #endif // R_STUDIO_H
