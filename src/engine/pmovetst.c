@@ -5,6 +5,12 @@
 pmtrace_t g_Trace;
 int PM_global_testContents;
 
+#if HLDC_MODS
+static physent_t *pmove_trace_ents;
+static int pmove_trace_numents;
+static int pmove_trace_ignore;
+#endif
+
 static	hull_t		box_hull;
 static	dclipnode_t	box_clipnodes[6];
 static	mplane_t	box_planes[6];
@@ -828,9 +834,21 @@ pmtrace_t PM_PlayerMove( vec_t* start, vec_t* end, int traceFlags )
 	total.ent = -1;
 	VectorCopy(end, total.endpos);
 
-	for (i = 0; i < pmove.numphysent; i++)
+	for (i = 0;
+#if HLDC_MODS
+		i < (pmove_trace_ents ? pmove_trace_numents : pmove.numphysent);
+#else
+		i < pmove.numphysent;
+#endif
+		i++)
 	{
+#if HLDC_MODS
+		if (pmove_trace_ents && i == pmove_trace_ignore)
+			continue;
+		pe = pmove_trace_ents ? &pmove_trace_ents[i] : &pmove.physents[i];
+#else
 		pe = &pmove.physents[i];
+#endif
 
 		if (pe->model && pe->solid == SOLID_NOT && pe->skin != 0)
 			continue;
@@ -980,6 +998,33 @@ pmtrace_t PM_PlayerMove( vec_t* start, vec_t* end, int traceFlags )
 
 	return total;
 }
+
+#if HLDC_MODS
+pmtrace_t PM_PlayerMoveMod( vec_t* start, vec_t* end, physent_t* ents, int count, int ignoreEnt )
+{
+	physent_t *oldEnts = pmove_trace_ents;
+	int oldCount = pmove_trace_numents;
+	int oldIgnore = pmove_trace_ignore;
+	pmtrace_t trace;
+
+	memset(&trace, 0, sizeof(trace));
+	trace.fraction = 1.0f;
+	trace.ent = -1;
+	if (end)
+		VectorCopy(end, trace.endpos);
+	if (!start || !end || !ents || count < 1 || count > MAX_PHYSENTS)
+		return trace;
+
+	pmove_trace_ents = ents;
+	pmove_trace_numents = count;
+	pmove_trace_ignore = ignoreEnt;
+	trace = PM_PlayerMove(start, end, PM_NORMAL);
+	pmove_trace_ents = oldEnts;
+	pmove_trace_numents = oldCount;
+	pmove_trace_ignore = oldIgnore;
+	return trace;
+}
+#endif
 
 /*
 =================

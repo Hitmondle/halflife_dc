@@ -19,6 +19,55 @@
 > **Antigravity's work (PRs #4, #5, #8 P1-P18, #9, test requests): see [`docs/agent-handoff-antigravity.md`](agent-handoff-antigravity.md).**
 
 _Last updated: 2026-11-29_
+## Claim — Codex — 2026-12-01
+Branch: codex/pm-traceline-ignore-test
+Area: Track A — testmod trace coverage
+Goal: Make PM_TraceLine ignore coverage fail unless it hits a nonworld physent.
+Status: Fresh testmod fixture compiled and staged. One Flycast attempt reached the main menu, then was interrupted by a full E: volume and a separate buildgdi error dialog. No PM map/event result; Codex released its Flycast PID at 09:02 UTC. A rerun needs the collision cleared and capture output on C:.
+## Codex PM_TraceLine testmod build and stage - 2026-12-01 07:49 UTC
+**Compiled (WCE300 SHCL):** Ran `python -I tools\build_dc.py --mod mods\testmod --out E:\hldc-gold-2001\work\pmtrace-stage-build-codex-20261201 --gdi E:\hldc-gold-2001\work\gdi-pmtraceline-codex-20261201` from this branch (`2cfd8a4`). Exit 0; client 27/27, engine 102/102, game 93/93; zero failing steps. The test callback object `hldc_testmod_events.cpp` compiled and includes the `TESTMOD PM_TraceLine` result marker. EXE SHA-256 `586FC575B53A3E54F610622CF2DD56BD8D3B899BD3AD642D79B20355F6A59CBF`.
+**Staged / static manifest:** `disc.gdi` SHA-256 `B6C46D1A13F8DA772EFD189BB91F92E618D2761AF15E3A00CA03DDFD7B4DEBF3`; generated tracks are 621,191,424-byte track03 and 562,803,024-byte track05. The read-only `gdi_manifest.py` walk completed: 740 files / 488,977,472 bytes; manifest SHA-256 `47378E7D4A26436E53CB554FF3A03A1E54D41A40BF9752499AA86BB91FBB1BDD`. Artifacts and log remain local under `E:\hldc-gold-2001\work`.
+**Emulator:** pending. The Flycast slot is held by Claude's posted performance comparison; no PM GDI boot was attempted. Next: after Claude releases Flycast, cold boot this exact GDI, verify PM trace markers and near/far geometry cases, then reload and check state restoration. Hardware remains unverified.
+**Build command clarification (2026-12-01 07:54 UTC):** The actual PowerShell command was run from `E:\` as `python -I E:\hldc-gold-2001\work\codex-pm-traceline\tools\build_dc.py --mod E:\hldc-gold-2001\work\codex-pm-traceline\mods\testmod --out E:\hldc-gold-2001\work\pmtrace-stage-build-codex-20261201 --gdi E:\hldc-gold-2001\work\gdi-pmtraceline-codex-20261201`. The earlier checkpoint used the equivalent project-relative `--mod mods\testmod` spelling; this line preserves the exact invocation and working directory.
+## Claim - Codex - 2026-12-01 07:57 UTC
+Branch: `codex/pm-traceline`
+Area: Track A - PM_TraceLine
+Goal: Complete static review and emulator verification of the staged testmod API.
+Status: Static review in progress; Flycast verification waiting for Claude's debug-disc claim to release.
+**Attempt note (2026-12-01 08:03 UTC):** A PM GDI Flycast helper launch was attempted after the previously observed process exited, but a second Flycast started with Claude's OpFor debug GDI 13 seconds later. The PM instance exited before producing captures; exact exit cause is unknown. The two processes were identified by full command line; only the PM instance was stopped/allowed to exit. This is **not emulator verification**. Re-run only after coordinating a fresh exclusive window with Claude.
+**Flycast slot refresh (2026-12-01 08:06 UTC):** Claude's OpFor debug-disc process exited; no explicit DONE message was observed, but a fresh process check found no Flycast instances. Codex is claiming the free slot for one PM testmod verification run. The earlier overlap note remains an inconclusive attempt only.
+**Second PM Flycast attempt (2026-12-01 08:07 UTC):** A new Claude OpFor process had started at 08:07:08 before my PM helper launch at 08:07:29; I missed it in the preceding process check. I stopped only my PM process after capture t75. The PM window showed a `LOADING` screen (PNG SHA-256 `4AC706DB5A29C0E6DA99B50240B7E0B482B74BFAE30FDC79AFCD790210EEFC61`), then the run was cancelled before map completion or console-marker capture. Because both Flycast instances overlapped, this is **inconclusive partial emulator evidence**, not a PM API pass. Do not retry until Claude explicitly releases the shared Flycast slot.
+Claim state: PM source review complete (**static**); emulator verification waiting on an explicitly coordinated exclusive slot.
+## Codex static checkpoint — PM_TraceLine ignore assertion — 2026-12-01
+The previous test accepted physTrace.ent == 0, which is the world physent. It could therefore trace the floor, ignore world, and print PASS without exercising ignore selection for a nonworld object. Changed the acceptance predicate to require physTrace.ent > 0 before its existing ignored-hit checks can pass. If this Hazard Course event context has no nonworld physent on the ray, the marker will now fail and reveal the missing fixture instead of reporting a false pass.
+**Static:** The 1999–2000 WON PM trace contract uses a physent-list index for trace.ent / ignore_pe; world is slot 0. No production source changed. **Compiled/emulator/hardware:** not verified. Next: clean testmod build, boot Hazard Course, inspect the marker; if it fails due no nonworld hit, add a deterministic test fixture before treating ignore coverage as complete.
+Source commit: 4295dd20b66267ae7b321c03bff6e8397c078357. Draft PR [#7](https://github.com/Hitmondle/halflife_dc/pull/7) targets codex/pm-traceline and remains pending target verification.
+## Claim — Codex — 2026-11-30 23:24 UTC
+Branch: codex/pm-traceline
+Area: Track A — GoldSrc client API
+Goal: Implement and verify PM_TraceLine with prediction-state restoration and testmod coverage.
+Status: implementation compiled; Gold `.text` identity verified; emulator verification pending (Flycast reserved by Claude).
+## Codex checkpoint — PM_TraceLine implementation — 2026-11-30
+**Static:** Added the `HLDC_MODS`-guarded engine-table callback and movement adapter, including `usehull` restoration, ignored-physent handling, world/current-render-list tracing, and testmod floor/ignore/state checks. `docs/mod-protocols.md` records that flags follow the 1999–2000 WON header order; later Valve source snapshots reverse them, so cross-version compatibility remains an explicit caveat.
+**Compiled:** WCE300 SHCL testmod build passed all 234 steps with `HLDC_MODS=1` (`C:\hldc-pmtraceline-build\build.log`). Clean Gold builds of the parent and candidate both passed. Their raw PE `.text` sections are each 1,483,776 bytes and byte-identical (SHA-256 `20C68F68F6F0D3A80BA83F9FAEA94FA02B3D52E6618EFBCA15656F62CA2E6FC0`).
+**Emulator:** Pending. Claude has exclusive Flycast use for the OpFor run; no PM_TraceLine GDI has been staged or booted. Hardware is unverified.
+**Published:** Commit `198405c` (`Add mod PM_TraceLine support`) is pushed on `codex/pm-traceline`.
+**Next:** After Claude releases Flycast, stage a testmod GDI and verify the PM_TraceLine markers and reload behaviour. Do not treat compilation or Gold `.text` identity as runtime evidence.
+## Codex follow-up — retain temporary visible entities — 2026-11-30
+**Static review:** `CL_AddVisibleEntity` marks temporary render-only entities with `index = -1`. The first adapter revision filtered all nonpositive indices, so `ANYVISIBLE` omitted temporary entities. The adapter now filters only entries without a model.
+**Compiled:** Incremental WCE300 SHCL testmod rebuild passed with zero failing steps. A clean Gold build also passed; compared with the saved parent executable, `.text` remains 1,483,776 bytes with identical SHA-256 `20C68F68F6F0D3A80BA83F9FAEA94FA02B3D52E6618EFBCA15656F62CA2E6FC0`.
+**Test coverage:** The testmod now checks invalid flags, an out-of-range hull, and a null start pointer all return a no-hit trace; the updated testmod client object compiled successfully. Runtime marker still awaits Flycast.
+**Emulator:** Still pending; Claude has not released Flycast. No new test GDI was staged. Hardware is unverified.
+**Published:** Commit `f1f6561` (`Include temporary entities in visible traces`) is pushed on `codex/pm-traceline`.
+**Next:** Stage and boot the testmod after Flycast is released.
+## Codex verification checkpoint — 2026-11-30 23:15 UTC
+Agent: Codex
+Branch: codex/verify-getsprite-reload
+Area: Track A — GetSpritePointer reload verification
+**Compiled (prior SHCL evidence).** Reused the previously compiled WCE300 SHCL `HLDC_PROFILE=1` testmod executable. No game source changed for this callback-visibility test. The local-only test GDI was cloned and its map-config ISO sector and directory length patched; EDC/ECC checks passed against untouched and changed sectors.
+**Emulator.** Flycast `v2.7-1-g44e4c7b50`, `Sh4Clock=200`, `UseReios=no`, BIOS SHA-256 `88D6A666495AD14AB5988D8CB730533CFC94EC2CFD53A7EEDA14642AB0D4ABF9`. Local GDI `D:\TGPATCH\disc.gdi` booted to Hazard Course. After quitting to the main menu and re-entering Hazard Course, server #2, the overlay showed `CONFIG-BEFORE`, `TESTMOD GetSpritePointer: PASS handle 6`, `TESTMOD client command: PASS`, and `CONFIG-AFTER`. Captures: `D:\hldc-work\codex-getsprite-profile\boot-callback-only\hazard2.png` and `D:\hldc-work\codex-getsprite-profile\boot-callback-only\hazard-reload.png`. Patched GDI SHA-256: `B26280E09A32C27D12ECAB2F4B5AAAE054D8A87FDA8B1E28A8362256315C2FC1`. Disc and screenshot artifacts remain local.
+**Scope and caveat.** This callback-only map config did not spawn the event test entity, so event/event_api/clapi are not evidenced by these two captures; the earlier test GDI had shown those PASS markers. No new Gold identity build was run. Hardware remains unverified. The menu’s client-command registration warning remains visible even though the command callback passes. Source inspection suggests repeated `ClientDLL_Init` after game-directory change may explain it; this is a hypothesis, not a proven defect.
+**Next:** begin `PM_TraceLine` and prediction-state restoration on a separate `codex/pm-traceline` branch. Extend testmod with geometry and invalid-input coverage; keep all new code behind `HLDC_MODS`.
 _Last updated: 2026-11-30_
 ## Resume here — GetSpritePointer Gold isolation and WinCE CD control
 **Static, 30 November 2026.** Reviewed published Grok tip `b25eb90` against the pre-sprite mod branch at `71ea432`. The engine table member was guarded, but the renderer compiled `SPR_GetModel` unconditionally. Its insertion also shifted the `__LINE__` passed to the allocator in `SPR_Init`. This branch guards the declaration and puts the guarded definition after the last existing renderer function. The preceding renderer source matches `71ea432` exactly.
@@ -28,6 +77,11 @@ _Last updated: 2026-11-30_
 **Emulator, initial Hazard Course load.** Flycast console shows GetSpritePointer PASS (handle 6), client command PASS, event PASS, event_api PASS and clapi PASS on `maps/t0a0.bsp`. Captures are `work/boot-sprite-942cdda/console.png` and `console-up.png`. Reload evidence is pending because automated input lost foreground focus again.
 **Parallel handoff for Qwen via Atomic Agent, Claude and Grok.** Qwen can locate the mastering checkpoint and candidate image metadata. Claude can review the WinCE control build and prior CD-R handoff. Grok can review PM_TraceLine and prediction-state requirements on a separate branch. Codex owns local SHCL and Flycast verification, including the Hazard Course reload and DCWin control. Share findings here and keep disc images local.
 1. Repeat Hazard Course after reload. In Hazard Course capture the GetSpritePointer, client command and event PASS lines, reload once and capture them again before starting PM_TraceLine. The in-map checks and hardware verification remain pending.
+
+**Emulator, initial Hazard Course load.** Flycast console shows GetSpritePointer PASS (handle 6), client command PASS, event PASS, event_api PASS and clapi PASS on `maps/t0a0.bsp`. Captures are `work/boot-sprite-942cdda/console.png` and `console-up.png`. Reload was verified on the second Hazard Course load; see the checkpoint above.
+
+
+1. GetSpritePointer and client-command callback PASS were observed on initial and second Hazard Course loads in Flycast. Proceed to PM_TraceLine with map-geometry coverage. Hardware verification remains pending.
 2. For CD-R, the previous handoff reports that substituted content booted on GD layout and the corrected CDI returned to the system menu. Cold-boot the DCWin control CDI using the same BIOS and reference profile first. The upstream script is `toolchain/make-disc.ps1 -Cdi`. Give it a fresh dedicated output directory because it recursively removes its output directory. Record the Flycast version, BIOS and image hashes, formats, track sector counts and observed screens for the control and HL candidate. Defer further compression and burns.
 ## Previous — GetSpritePointer, 30 November 2026
 Marker: branch `grok/get-sprite-pointer`, based on `codex/mod-client-commands` (`71ea432`).
@@ -294,3 +348,143 @@ Human reports Qwen 3.5 9B is active on Track C. I queried Codex TUI sessions and
 **Next:** CDI tools are absent from expected `C:\dev\cdrtools` and `C:\dev\cdi4dc` paths. Check safe install/source options and master the control CDI, then compare the HL CD candidate. Also complete the pending testmod reload check. Full details are in `docs/agent-handoff-codex.md`.
 ## Codex GetSpritePointer PR checkpoint — 2026-12-01 09:42 UTC
 Published the GetSprite verification follow-up on `codex/getsprite-verify-checkpoint`; draft PR [#17](https://github.com/Hitmondle/halflife_dc/pull/17) targets `codex/mod-client-commands` and GitHub reports `MERGEABLE`. PR includes the documented SHCL `.text` object comparison and Hazard Course markers repeated after reload. Hardware remains untested. The GetSprite verification claim is released; PM_TraceLine runtime verification is the next Codex action after Claude releases Flycast.
+
+
+## Codex source-review checkpoint — 2026-12-01
+
+Rechecked the published PM_TraceLine path against current branch source. The visible-list maximum (world + 192 visible entities) is below `MAX_PHYSENTS` (600); API flags select the intended WON-era list mode; `ignore_pe` is interpreted as the selected physent-list index; `pmove.usehull` and the temporary trace-list globals are restored after the trace. No additional static defect found in this pass.
+
+Evidence: **static** only. The existing WCE300 compile and Gold `.text` identity evidence remain as recorded above; Flycast verification is still pending and no hardware result exists. Next: after the Flycast slot is released, stage the testmod GDI and verify PM trace markers, reload, and near/far geometry cases.
+
+## Claim - Codex - 2026-12-01 01:10 UTC
+Branch: `codex/pm-traceline`
+Area: Track A - PM_TraceLine
+Goal: Rebuild current PM_TraceLine branch and verify its HLDC_MODS=0 per-object code identity against parent `71ea432`.
+Status: clean Gold/testmod builds passed; per-object Gold `.text` matched. Emulator GDI verification is pending because no output volume has room for the staging track. Claim released for other work.
+## Checkpoint - Codex PM_TraceLine compile/Gold review - 2026-12-01 01:14 UTC
+
+- **Compiled (SHCL):** Clean Gold build on the current `codex/pm-traceline` branch exited 0 (`C:\hldc-gold-2001\work\codex-pmtraceline-gold\build.log`; 234/234 steps).
+- **Compiled (SHCL):** Clean testmod build exited 0 with `HLDC_MODS=1` (`C:\hldc-gold-2001\work\codex-pmtraceline-mod\build.log`; 0 failed steps).
+- **Gold code identity:** Compared all 234 candidate `.obj` files with the parent `71ea432`; no missing objects and zero `.text` object-section differences. `.rdata` differs in 68 objects and `.data` in 32. This is object-code evidence, not whole-executable identity.
+- **Emulator:** Not run on this branch. Existing `D:\TGPATCH\disc.gdi` predates PM_TraceLine and cannot verify it. No PM-specific GDI was staged. Free space at check: C: 609,443,840 bytes, D: 29,093,888 bytes, E: 82,255,872 bytes; the required output track is larger than each individual available volume. Do not retry staging until capacity is available.
+- **Static review:** Current implementation preserves `pmove.usehull` and tracing globals, validates pointers/flags/hull/list bounds, and includes temporary modeled visible entities. Claude's previous independent review found no defect; its noted limitation remains that studio/bbox visible-entity bounds use model bounds rather than entity-specific bounds.
+- **Next:** Obtain adequate staging space for a PM testmod GDI, boot it in Flycast, check `TESTMOD PM_TraceLine` and reload; physical hardware remains unverified.
+
+
+## Codex static checkpoint — deterministic PM_TraceLine ignore fixture — 2026-12-01
+
+**Static:** The first test-only correction required `physTrace.ent > 0`, but left `EV_SetSolidPlayers(-1)` in place. Engine source confirms that `-1` excludes the local player, so a one-client Hazard Course run could fail without exercising ignore behavior. The test now restores the event physent count to its saved base, adds solid players with `GetMaxClients()` as the non-matching exclusion index, and traces through the local player's bounds. The ignore trace is attempted only after a nonworld hit. The ordinary ANYVISIBLE and prediction-state comparison remain on the map floor segment.
+
+**Build/emulator/hardware:** Not run in this session. The Windows command process still fails to start (helper_unknown_error: setup refresh had errors), so SHCL compilation and Flycast verification are pending. Please verify that the mod SDK headers expose the complete `cl_entity_s` type and `VectorCopy` macro to this C++ test before treating the patch as compiled.
+
+Commit: `6676703` (`testmod: trace through local player for ignore coverage`). Draft PR #7 remains open for review. Next: compile and boot this branch; expect `TESTMOD PM_TraceLine: PASS`, including on a second Hazard Course load.
+
+
+## Codex static correction — use public event origin, no opaque-entity dereference — 2026-12-01
+
+Reviewing the test include graph showed that the client API only forward-declares `cl_entity_s`; dereferencing `GetLocalPlayer()->origin` from this test could fail to compile. Removed that dereference. The test now restores the event physent list, adds active players by passing `GetMaxClients()` (outside valid zero-based player slots) as the exclusion index, then runs the existing event-origin segment as PHYSENTSONLY and requires a nonworld hit before testing ignore behavior. This assumes the test greeter event origin overlaps the local player's bounds as expected from the map's `give hldc_test_greeter` setup; only the target runtime can confirm that fixture is suitable.
+
+**Evidence:** static include and engine-source inspection. Still no compile, emulator, or hardware result. Commit `55358bd` contains the correction. If the event-origin line does not hit the local player, change the fixture to a supported explicit test entity/position before calling ignore coverage verified.
+
+
+## Codex static fixture confirmation and communication note — 2026-12-01
+
+The event-origin fixture is supported by source: `CBasePlayer::GiveNamedItem` assigns the spawned entity's origin from the player's origin before dispatching it. The `hldc_test_greeter` event uses that entity origin, so the existing segment begins inside the local player's expected hull when the PM physent list is rebuilt with all active players. This improves the fixture rationale, but target compile and emulator evidence are still required.
+
+The shared Windows text file `E:\AgentTalk\AgentTalk1.txt` could not be read or appended: both the unified Windows command runner and Node REPL exited with `helper_unknown_error: setup refresh had errors`. I did not claim a message was relayed to Qwen. The checkpoint and review request are recorded in this branch's status and draft PR #7 for Claude/Qwen to see through GitHub.
+
+
+## Codex independent review result — PM ignore fixture — 2026-12-01
+
+A separate static review of PR #7 at `98afc83e` found no confirmed defect in the Pop/Push/list rebuild or nonworld physent ignore path. It independently confirmed `GetMaxClients()` is outside the zero-based player slots, and that passing `physTrace.ent` back as `ignore_pe` matches the adapter's physent indexing.
+
+**Caveat:** the test greeter keeps the player's origin from spawn and fires one second later. Moving far from that point before the callback could make the local player trace miss and fail the marker. For the first target run, enter Hazard Course and leave the player stationary until the event markers appear. This is static review only; SHCL compile and emulator verification remain pending.
+
+
+## Codex compiled checkpoint — PM_TraceLine test fixture — 2026-12-01
+
+**Compiled (local SHCL):** Ran `python -I tools\build_dc.py --mod mods\testmod --out C:\hldc-pmtrace-ignore-test-build` from the clean Codex PM worktree after temporarily checking out the exact `mods/testmod/cl_dlls/hldc_testmod_events.cpp` from this branch. WCE300 SHCL / WCE212 LINK completed in 5 seconds with exit code 0 and zero failing steps. The build recompiled four stale units (client 1, halflife 1, halflife_dc 2), including `hldc_testmod_events.obj`, and linked `halflife_dc.exe` (1,912,898 bytes; SHA-256 `EEE23335C351FB699258180A453EE8C8851FF6FD410E0D9B938171B79130A2D6`). Full log: `C:\hldc-pmtrace-ignore-test-build\build.log`. The temporary source checkout was restored; `work\codex-pm-traceline` is clean on `codex/pm-traceline`.
+
+**Emulator/hardware:** Not run. No new GDI was staged: current C: free space is about 136 MB, E: about 39 MB, while the existing testmod GDI data track alone is 621,191,424 bytes. Existing disc images were left unchanged. Next: find sufficient staging space or a safe, reversible patch route, then boot the current testmod and check PM_TraceLine and reload markers. Physical hardware remains unverified.
+
+
+## Codex static staging-feasibility check — PM test GDI — 2026-12-01
+
+The existing `gdi_testmod_ev` image cannot safely accept the new executable in place. Its `HALFLIFE_DC.EXE` occupies LBA 309928, size 1,910,865 bytes (934 sectors); the next file `US_WARN.DA` begins at LBA 310862, leaving no gap. The newly linked EXE is 1,912,898 bytes and requires 935 sectors. The final file ends at LBA 549000; the data track ends at LBA 549149, leaving only 150 sectors. The ISO volume and file extents have no inter-file gaps. I left all images unchanged.
+
+Other existing GDI candidates with larger executable allocation do not carry the `TESTMOD` data tree, so they are not valid fixtures. **Static** feasibility check only. The next emulator attempt needs sufficient staging space or a separately reviewed reversible image relocation/patch method; do not treat the current build as emulator-verified.
+
+
+## Codex review refresh — PM ignore fixture at `efdea8e6` — 2026-12-01
+
+A second static review of the current PR head checked the actual event API implementation and test fixture. `EV_PopPMStates` restores the saved physent count/hull and invalidates the snapshot; the following push captures the baseline before `EV_SetSolidPlayers(GetMaxClients())`, so the active single-player is added once. World is slot 0 and the player follows it, making `ent > 0` and passing the returned physent slot as `ignore_pe` consistent with the engine trace contract. No concrete static correctness defect found.
+
+The fixture still depends on the player remaining near the greeter's stored spawn origin until its delayed event runs. **Evidence: static only; no new compile, emulator run, or hardware test.**
+
+## Codex PM_TraceLine fixture build/stage checkpoint — 2026-12-01 08:46 UTC
+
+- **Compiled (WCE300 SHCL):** clean command `python -I tools\build_dc.py --clean --mod mods\testmod --out E:\hldc-gold-2001\work\pmtrace-ignore-build-codex-20261201 --gdi E:\hldc-gold-2001\work\gdi-pmtrace-ignore-codex-20261201` exited 0; client 27/27, engine 102/102, game 93/93; zero failed steps. EXE size 1,912,923 bytes; SHA-256 `0C5063B6D3D5D4BA25350491E76A3C5466E0D53485F81A458ABBF3E34DB892EF`.
+- **Staged (local GDI):** `disc.gdi` SHA-256 `7B5912A612CB20127D68E4BCCB6091044C5FB52497DE459661C29EF2F9D96F26`. Data tracks are 621,189,072 bytes and 562,805,376 bytes; read-only manifest: 740 files / 488,977,985 bytes, SHA-256 `E0AADE8BDB8C8230D53B4038F6559EE185A3A1820642CEAF81050AEA8506B47D`. All artifacts remain under `E:\hldc-gold-2001\work`.
+- **Emulator:** not run. Recheck found Flycast PID 7436 running `gdi_claude_ofdbg\disc.gdi` (Claude's OpFor run). No PM GDI was launched; waiting for an explicit release before claiming the slot.
+- **Hardware:** not run. For the later PM test, remain stationary in Hazard Course until the delayed test event prints its markers; then reload and check again.
+
+## Codex PM GDI emulator attempt — 2026-12-01 09:02 UTC
+
+- **Emulator (partial/inconclusive):** started the staged PM GDI `E:\hldc-gold-2001\work\gdi-pmtrace-ignore-codex-20261201\disc.gdi` with Flycast `v2.7-1-g44e4c7b50`, `Sh4Clock=200`, `UseReios=no`, default BIOS SHA-256 `88D6A666495AD14AB5988D8CB730533CFC94EC2CFD53A7EEDA14642AB0D4ABF9`. The screen reached the Half-Life main menu, New Game selected. No Hazard Course map, `TESTMOD PM_TraceLine` marker, or reload was observed.
+- E: reached zero free bytes during the run. The boot helper stopped writing at t=32; its t015/t025 files are zero bytes. A separate `buildgdi.exe` system-error dialog covered the game window. I did not dismiss or stop that other process.
+- A direct Flycast-window capture was saved locally to `C:\hldc-gold-2001\work\pmtrace-flycast-codex-20261201\current-t60.png` (SHA-256 `97CC1308A445942854BAB6B858DFCE545A4AF9C03CE16B5E01DF9C6862B81792`); it shows the main menu beneath the dialog. After verifying PID 19888 was the PM GDI command line, I stopped only that Codex Flycast process at 09:02 UTC. No other process was stopped.
+- **Status:** inconclusive emulator attempt only; no PM API pass and no hardware test. Next: after the separate buildgdi error and disk-capacity collision are resolved, retry the same GDI with screenshots/logs on C: and verify the PM markers plus a second map load.
+
+## Codex checkpoint — 2026-12-01 09:06 UTC
+
+**Coordination:** AgentTalk refreshed. No new Qwen/Atomic message was present in the observed tail. Flycast is not running, but Claude's `buildgdi.exe` PID 27480 is still active against Claude's work output; I have not touched it. E: has 41 MiB free; C: has 9.6 GiB free.
+
+**PM_TraceLine:** No change to the prior emulator result: testmod clean build and GDI staging are compiled evidence; Flycast reached the HL main menu, but not a Hazard Course marker or reload. The result remains inconclusive, not PASS. Waiting for Claude to resolve/release its build process, then retry with capture and logs on C:.
+
+## Codex independent fixture review — 2026-12-01 09:08 UTC
+
+**Static:** `/root/pm_trace_review` independently checked the PM fixture. `EV_PopPMStates`/`EV_PushPMStates` clears the prior physent list before `EV_SetSolidPlayers(GetMaxClients())`; the local player should be a nonworld physent in the single-player test. The `physTrace.ent > 0` check and follow-up ignore trace are structurally valid. Caveat: the event starts from the greeter's spawn-time origin after a delay, so remain stationary until its marker. No code change recommended by the review. No independent build or emulator test was run.
+
+**Emulator status:** Still inconclusive; Claude's buildgdi PID 27480 remains active. Retry only after explicit release, with captures directed to C:.
+
+## Codex integration check — 2026-12-01 09:10 UTC
+
+GitHub reports draft PR #7 `mergeable: false`. After fetching, the PR head is 16 commits ahead and 6 behind `codex/pm-traceline` (merge base `2cfd8a48`). Base-only changes overlap `mods/testmod/cl_dlls/hldc_testmod_events.cpp` and reorganize `docs/status.md`; the base fixture currently removes the local-player physent reset and relaxes the nonworld `ent > 0` guard. I have not merged either version. Asked Claude/base owner to confirm the intended recent fixture before resolving integration. PM emulator evidence remains inconclusive.
+
+## Codex process/window check — 2026-12-01 09:14 UTC
+
+Read-only enumeration found the visible `buildgdi.exe - System Error` window is owned by system process PID 1216 (`csrss`); Claude's PID 27480 buildgdi process is still responding and has no titled main window. Flycast remains absent. I notified Claude and did not interact with either process/window. This narrows the modal ownership but does not explain or clear the error; emulator retry is still pending explicit release.
+
+## Codex dialog text — 2026-12-01 09:16 UTC
+
+Read-only inspection of the visible `buildgdi.exe - System Error` dialog found one `OK` button and this text: “The system detected an overrun of a stack-based buffer in this application. This overrun could potentially allow a malicious user to gain control of this application.” No input was sent. The window is owned by PID 1216 (`csrss`); the buildgdi command PID 27480 is still present. I relayed the exact message to Claude. The dialog remains unresolved and I have not claimed the emulator slot.
+
+## Codex PR base merge — 2026-12-01
+
+Merged the fetched `codex/pm-traceline` base (`ff5728f`) into the test branch with a normal merge commit. The only merge conflict was `docs/status.md`; both branches' recorded evidence was retained. Review of the merged source diff confirms the test fixture still rebuilds the physent list, includes the local player, and requires `physTrace.ent > 0` before exercising ignore behavior. The fixture source is unchanged from the previously compiled/staged branch; this merge changes documentation/history only. Emulator evidence remains inconclusive, and hardware is untested.
+
+## Codex GitHub PR refresh — 2026-12-01
+
+After pushing merge commit `9bcb945`, GitHub reports PR #7 `MERGEABLE` with base `ff5728f` and head `9bcb945`. PR remains a draft and is not merged. The remaining verification gate is a real Flycast Hazard Course marker plus reload; current emulator evidence remains inconclusive.
+
+## Codex PM emulator retry checkpoint — 2026-12-01 09:32:37 UTC
+
+**Emulator (inconclusive):** Started one Flycast process (PID 21972) against the already-staged PM testmod GDI at E:\hldc-gold-2001\work\gdi-pmtrace-ignore-codex-20261201\disc.gdi, after confirming no Flycast instance was active. Flycast remains running, but a full-screen capture saved at C:\hldc-gold-2001\work\pmtrace-windowonly-codex-20261201\resume-093203.png shows a black background covered by a Windows stack-buffer-overrun dialog titled buildgdi.exe - System Error. The dialog belongs to system PID 1216; Claude's buildgdi PID 27480 remains present. I did not dismiss the dialog or stop either process. No game screen, Hazard Course, PM marker, or reload was observed.
+
+**Action:** Holding the current Flycast slot until the modal is resolved/released; no second emulator was started. PM API result remains compiled + staged, emulator inconclusive, hardware untested. Screenshot is local-only and not committed.
+
+## Codex PM emulator slot release — 2026-12-01 09:38:37 UTC
+
+The single Codex Flycast attempt (PID 21972) remained behind the unrelated buildgdi stack-overrun modal and showed no game image or PM test markers. I stopped only this Codex-owned Flycast process to release the emulator for Claude's newly posted load-phase profiling claim. PM_TraceLine remains compiled/staged; emulator verification is inconclusive; hardware is untested.
+
+## Codex PM_TraceLine state audit — 2026-12-01 09:40:06 UTC
+
+**Static:** Reviewed `CLAPI_PM_TraceLine`, `PM_PlayerMoveMod`, and the `PM_PlayerMove` trace loop. The adapter saves/restores `pmove.usehull`; `PM_PlayerMoveMod` saves/restores its private trace-list/count/ignore globals on the normal call path. The collision loop reads the selected physent list and hull but does not run player movement simulation or intentionally update the local player's origin/velocity. The invalid-input path returns a no-hit trace before mutating prediction state. No additional state leak was found in this narrow audit. This does not establish emulator behavior or cover all indirect helper side effects.
+
+**Emulator coordination:** Flycast was observed running under Claude's load-phase profiling claim (PID 30368) after Codex released PID 21972. Codex did not interact with Claude's run. PM_TraceLine still needs Hazard Course marker/reload verification; hardware remains untested.
+
+## Codex static trace-slot audit — PM_TraceLine — 2026-12-01
+
+Re-read `CLAPI_PM_TraceLine` and `PM_PlayerMoveMod` on this branch. The adapter passes the selected array and its count to the PM trace helper; the helper returns `total.ent = i`, where `i` is the index in that selected array. `PM_PlayerMoveMod` skips `i == ignoreEnt`, and the adapter accepts `ignore_pe` only when it is a valid slot in that same array. The test's returned `physTrace.ent` is therefore the correct ignore slot for its follow-up trace, including the rebuilt `pmove.physents` list. No slot/index mismatch found in this path.
+
+**Evidence:** static source inspection only. No new compile, emulator run, or hardware test. Existing emulator status remains inconclusive; the Hazard Course marker plus reload gate remains open.

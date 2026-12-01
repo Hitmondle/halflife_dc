@@ -9,6 +9,12 @@
 #define PM_STUDIO_BOX		0x00000002		// Use boxes for non-complex studio models (even in traceline)
 #define PM_GLASS_IGNORE		0x00000004		// Ignore entities with non-normal rendermode
 
+#if HLDC_MODS
+// HL 1999-2000 SDK flags for PM_TraceLine (not PM_PlayerMove trace flags).
+#define PM_TRACELINE_ANYVISIBLE		0
+#define PM_TRACELINE_PHYSENTSONLY	1
+#endif
+
 typedef struct
 {
 	vec3_t	normal;
@@ -164,6 +170,9 @@ int PM_WaterEntity( vec_t* p );
 int PM_TruePointContents( vec_t* p );
 int PM_TestPlayerPosition( float* pos );
 pmtrace_t PM_PlayerMove( vec_t* start, vec_t* end, int traceFlags );
+#if HLDC_MODS
+pmtrace_t PM_PlayerMoveMod( vec_t* start, vec_t* end, physent_t* ents, int count, int ignoreEnt );
+#endif
 pmtrace_t PM_PlayerMove2( vec_t* start, vec_t* end );
 
 hull_t* PM_HullOffsetForBsp( physent_t* pe, vec_t* offset );

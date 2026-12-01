@@ -182,6 +182,7 @@ typedef struct cl_enginefuncs_s
 	void (*Cvar_SetValue)( char *name, float value );
 	struct cvar_s *(*GetFirstCvarPtr)( void );
 	struct model_s *(*GetSpritePointer)( HSPRITE_t hSprite );
+	struct pmtrace_s *(*PM_TraceLine)( float *start, float *end, int flags, int usehull, int ignore_pe );
 #endif
 } cl_enginefunc_t;
 
