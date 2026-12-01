@@ -4,6 +4,9 @@
 #include "pmove.h"
 #include "sv_proto.h"
 #include "pr_cmds.h"
+#if HLDC_MODS
+#include "hldc_svapi.h"
+#endif
 
 /*
 
@@ -551,6 +554,10 @@ void SV_PushMove( edict_t* pusher, float movetime )
 		|| check->v.movetype == MOVETYPE_FOLLOW
 		|| check->v.movetype == MOVETYPE_NOCLIP)
 			continue;
+#if HLDC_MODS
+		if (!HLDC_ShouldCollide(pusher, check))
+			continue;
+#endif
 
 		// if the entity is standing on the pusher, it will definately be moved
 		if (!(check->v.flags & FL_ONGROUND) || check->v.groundentity != pusher)
@@ -682,6 +689,10 @@ int SV_PushRotate( edict_t* pusher, float movetime )
 		|| check->v.movetype == MOVETYPE_FOLLOW
 		|| check->v.movetype == MOVETYPE_NOCLIP)
 			continue;
+#if HLDC_MODS
+		if (!HLDC_ShouldCollide(pusher, check))
+			continue;
+#endif
 
 		// if the entity is standing on the pusher, it will definately be moved
 		if (!(check->v.flags & FL_ONGROUND) || check->v.groundentity != pusher)

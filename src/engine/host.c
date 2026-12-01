@@ -1949,6 +1949,10 @@ void Host_Shutdown( void )
 	}
 	isdown = TRUE;
 
+#if HLDC_MODS
+	HLDC_GameShutdown();
+#endif
+
 	Master_Shutdown(TRUE);
 
 // keep Con_Printf from trying to update the screen

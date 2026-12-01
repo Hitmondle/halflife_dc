@@ -122,8 +122,9 @@ inline void *GET_PRIVATE( edict_t *pent )
 #define IS_DEDICATED_SERVER		PF_IsDedicatedServer
 
 #if HLDC_MODS
-// GoldSrc client events (src/engine/hldc_events.c), mod builds only.
+// GoldSrc client events (src/engine/hldc_events.c) and SDK 2.x server APIs (src/engine/hldc_svapi.c), mod builds only.
 #include "hldc_events.h"
+#include "hldc_svapi.h"
 #include "event_flags.h"
 #define PRECACHE_EVENT			PF_precache_event_I
 #define PLAYBACK_EVENT_FULL		PF_playback_event_I
@@ -131,6 +132,15 @@ inline void *GET_PRIVATE( edict_t *pent )
 	PLAYBACK_EVENT_FULL( flags, who, index, 0, (float *)&g_vecZero, (float *)&g_vecZero, 0.0, 0.0, 0, 0, 0, 0 );
 #define PLAYBACK_EVENT_DELAY( flags, who, index, delay ) \
 	PLAYBACK_EVENT_FULL( flags, who, index, delay, (float *)&g_vecZero, (float *)&g_vecZero, 0.0, 0.0, 0, 0, 0, 0 );
+#define ADD_SERVER_COMMAND		PF_AddServerCommand
+#define CHECK_PARM				PF_CheckParm
+#define GET_FILE_SIZE			PF_GetFileSize
+#define CVAR_DIRECT_SET			PF_Cvar_DirectSet
+#define GETPLAYERAUTHID			PF_GetPlayerAuthId
+#define SET_GROUP_MASK			PF_SetGroupMask
+#define SET_PVS					PF_SetFatPVS
+#define SET_PAS					PF_SetFatPAS
+#define CHECK_VISIBILITY		PF_CheckVisibility
 #endif
 
 #endif		//ENGINECALLBACK_H
