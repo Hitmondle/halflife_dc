@@ -131,3 +131,10 @@ _Last updated: 2026-11-29_
 2. Add lightweight frame / load timing instrumentation behind a profile define.
 3. Kalisto 1999 D3D audit against `src/render` (no build needed — can start now).
 4. Loading-path trace (file opens, read sizes, LBA order) from the GDI manifest plus instrumented build.
+
+
+## Codex static follow-up — loop-size headroom
+
+The candidate branch sets `MAX_SOUNDFILE` and `HLDC_MAX_LOOPDATA` to the same 131072-byte limit. Because the file limit includes RIFF headers and cue/format chunks, an audio data chunk at the full 131072-byte limit cannot pass the file-size guard. The documented/current ~110 KB ambience loops still fit, but the stated 128 KB payload ceiling is not actually reachable. Review the intended ceiling and available temporary RAM before adjusting it; no change made in this checkpoint.
+
+Evidence: **static arithmetic**. No target build, memory measurement, or asset corpus test.
