@@ -159,3 +159,10 @@ Evidence: **static**. This does not replace near-plane emulator tests; no compil
 Audited both Mnemo allocation paths for K7. On the 32-bit SH layout, the block header and PEZ pool structure are each 32 bytes; MnemoAlloc rounds payload size, and the PEZ slab offset is also rounded to 32. The accumulator vertex buffer uses this allocator. Updated the static conclusion in `docs/kalisto-audit.md`; commit `d8e76554c09ed57f39fc37e2b86694b8670269bf`.
 
 Evidence: **static** address arithmetic only. Runtime pointer modulo checks remain pending.
+
+
+## Codex static follow-up — 2026-12-01 00:09 UTC
+
+Verified the allocator base premise for K7: `Mnemo_InitArena` rounds the supplied arena start up to a 32-byte boundary. Combined with aligned block headers/payload sizes and the PEZ slab offset rounding, source arithmetic supports aligned accumulator vertex payloads on both paths. Updated the audit; commit `c0cfedbd9d0893e56c2be47ad17fcc8a307a990b`.
+
+Evidence: **static**; runtime address checks remain open.
