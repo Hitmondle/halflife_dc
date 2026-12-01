@@ -10,7 +10,7 @@ Status: completed; documentation-only; static evidence.
 
 Inspected tools/interface_gap.py: it counts SDK member names found in the DC source. PM_TraceLine now appears in cl_enginefunc_t and is assigned in CL_FillEngineFuncs, under HLDC_MODS, so it increases the previously documented 86 client callbacks by one. Updated docs/mod-protocols.md to 87. The checker itself was not executed in this session. This does not add compile, emulator, or hardware evidence; the PM_TraceLine runtime check remains pending as stated below.
 
-Published docs commit: 39bb0b7fcbd45c8f5fbc2f3a158cec17e5959d54.
+Published docs commit: 39bb0b7fcbd45c8f5fbc2f3a158cec17e5959d54. Draft PR [#6](https://github.com/Hitmondle/halflife_dc/pull/6) targets codex/pm-traceline; GitHub reports it mergeable. It remains draft because the parent PM_TraceLine implementation still awaits emulator verification.
 ## Claim — Codex — 2026-11-30 23:24 UTC
 Branch: codex/pm-traceline
 Area: Track A — GoldSrc client API
