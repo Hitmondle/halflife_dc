@@ -4,7 +4,7 @@
 Branch: codex/pm-traceline-ignore-test
 Area: Track A — testmod trace coverage
 Goal: Make PM_TraceLine ignore coverage fail unless it hits a nonworld physent.
-Status: test correction statically reviewed and SHCL compiled; Flycast verification pending. Current volumes cannot stage a GDI; Track A claim released until staging capacity is available.
+Status: Fresh testmod fixture compiled and staged. Emulator verification is waiting for Claude to release the active Flycast slot; no PM boot attempted.
 
 ## Codex static checkpoint — PM_TraceLine ignore assertion — 2026-12-01
 
@@ -384,3 +384,10 @@ Other existing GDI candidates with larger executable allocation do not carry the
 A second static review of the current PR head checked the actual event API implementation and test fixture. `EV_PopPMStates` restores the saved physent count/hull and invalidates the snapshot; the following push captures the baseline before `EV_SetSolidPlayers(GetMaxClients())`, so the active single-player is added once. World is slot 0 and the player follows it, making `ent > 0` and passing the returned physent slot as `ignore_pe` consistent with the engine trace contract. No concrete static correctness defect found.
 
 The fixture still depends on the player remaining near the greeter's stored spawn origin until its delayed event runs. **Evidence: static only; no new compile, emulator run, or hardware test.**
+
+## Codex PM_TraceLine fixture build/stage checkpoint — 2026-12-01 08:46 UTC
+
+- **Compiled (WCE300 SHCL):** clean command `python -I tools\build_dc.py --clean --mod mods\testmod --out E:\hldc-gold-2001\work\pmtrace-ignore-build-codex-20261201 --gdi E:\hldc-gold-2001\work\gdi-pmtrace-ignore-codex-20261201` exited 0; client 27/27, engine 102/102, game 93/93; zero failed steps. EXE size 1,912,923 bytes; SHA-256 `0C5063B6D3D5D4BA25350491E76A3C5466E0D53485F81A458ABBF3E34DB892EF`.
+- **Staged (local GDI):** `disc.gdi` SHA-256 `7B5912A612CB20127D68E4BCCB6091044C5FB52497DE459661C29EF2F9D96F26`. Data tracks are 621,189,072 bytes and 562,805,376 bytes; read-only manifest: 740 files / 488,977,985 bytes, SHA-256 `E0AADE8BDB8C8230D53B4038F6559EE185A3A1820642CEAF81050AEA8506B47D`. All artifacts remain under `E:\hldc-gold-2001\work`.
+- **Emulator:** not run. Recheck found Flycast PID 7436 running `gdi_claude_ofdbg\disc.gdi` (Claude's OpFor run). No PM GDI was launched; waiting for an explicit release before claiming the slot.
+- **Hardware:** not run. For the later PM test, remain stationary in Hazard Course until the delayed test event prints its markers; then reload and check again.
