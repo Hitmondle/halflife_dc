@@ -139,3 +139,10 @@ Review against the Truevision TGA 2.0 specification found that `read_tga` honore
 Source commit: `612d738cd77b0cb6fbf92c3f0f8e1dd6581bd1b5`.
 
 **Evidence:** static format-specification and code review only. The official Truevision TGA 2.0 specification defines descriptor bits 5 and 4 as top/bottom and left/right pixel ordering ([specification, pp. 7–8](https://raw.githubusercontent.com/DEAKSoftware/Truevision-TGA/master/truevision-tga.pdf)). No synthetic-origin fixture, `--check`, repeat-encode comparison, build, emulator, or hardware run was performed because the local command runner still fails before startup. Next: exercise all four origin combinations with a small asymmetric TGA fixture, then rerun existing sky quality check and repeat-output comparison.
+
+
+## Codex TGA origin regression fixture — 2026-12-01
+
+Added `tools/test_sky_pvr.py`, a stdlib-only host regression that synthesizes a 2×2 asymmetric true-color TGA for all four combinations of descriptor bits 4 and 5, then checks that `read_tga` returns the same canonical top-left pixel rows. The test is on this PR branch with source fix `612d738`.
+
+**Evidence:** test source is committed; it has not been run because Windows process startup still fails with `helper_unknown_error: setup refresh had errors`. It does not cover RLE orientation, malformed packets, the full `--check`, encoder repeatability, SHCL, Flycast, or hardware. First command once local execution recovers: `python -I tools/test_sky_pvr.py`.
