@@ -75,7 +75,7 @@ void Mod_LoadStudioModel( model_t* mod, void* buffer )
 		Sys_Error("Model %s has misaligned textures - run it through a newer studiomdl.exe!", mod->name);
 
 			texofs = ptexture->index;
-			pData = pin + texofs;
+			pData = STUDIO_TEXDATA(pin, texofs, ptexture);
 			if (*(int*)pData == 0x58494247) /* "GBIX" - PVR textures */
 			{
 				// PVR textures carry their own dimensions in the texture data
@@ -86,7 +86,7 @@ void Mod_LoadStudioModel( model_t* mod, void* buffer )
 			{
 				texBytes = ptexture->width * ptexture->height;
 
-				pPal = pin + texofs + texBytes;
+				pPal = STUDIO_TEXPAL(pin, texofs, pData, texBytes);
 				ptexture->index = GL_LoadTexture(name, GLT_STUDIO, ptexture->width, ptexture->height,
 					pData, FALSE, TEX_TYPE_NONE, pPal);
 			}
@@ -95,7 +95,7 @@ void Mod_LoadStudioModel( model_t* mod, void* buffer )
 		}
 	}
 
-	memcpy(mod->cache.data, pin, total);
+	STUDIO_TEXDONE(); memcpy(mod->cache.data, pin, total);
 }
 
 int Mod_IsStudioNeoModel( const studiohdr_t* phdr )
@@ -209,7 +209,7 @@ void Mod_LoadStudioNeoModel( model_t* mod, void* buffer )
 		Sys_Error("Model %s has misaligned textures - run it through a newer studiomdl.exe!", mod->name);
 
 			texofs = ptexture->index;
-			pData = pin + texofs;
+			pData = STUDIO_TEXDATA(pin, texofs, ptexture);
 			if (*(int*)pData == 0x58494247)
 			{
 				ptexture->index = GL_LoadTexture(name, GLT_STUDIO, *(short*)(pData + 0x1C), *(short*)(pData + 0x1E),
@@ -218,7 +218,7 @@ void Mod_LoadStudioNeoModel( model_t* mod, void* buffer )
 			else
 			{
 				texBytes = ptexture->width * ptexture->height;
-				pPal = pin + texofs + texBytes;
+				pPal = STUDIO_TEXPAL(pin, texofs, pData, texBytes);
 				ptexture->index = GL_LoadTexture(name, GLT_STUDIO, ptexture->width, ptexture->height,
 					pData, FALSE, TEX_TYPE_NONE, pPal);
 			}
@@ -227,7 +227,7 @@ void Mod_LoadStudioNeoModel( model_t* mod, void* buffer )
 		}
 	}
 
-	memcpy(mod->cache.data, pin, total);
+	STUDIO_TEXDONE(); memcpy(mod->cache.data, pin, total);
 }
 
 /*
@@ -251,3 +251,71 @@ void Mod_TouchStudioNeoTextures( void* buffer )
 		}
 	}
 }
+
+#if HLDC_MODS
+/*
+ * Mod builds stream studio-model textures. PC models carry up to ~400 KB of texture data, which the
+ * whole-file load needed in one contiguous temp block together with the rest of the file (OpFor of1a1:
+ * "not enough space for models/hgrunt_opfor.mdl"). Only the part before texturedataindex is loaded
+ * (it is all the cache keeps); each texture is read on its own into a short-lived block and uploaded.
+ */
+static int		s_streamTex;
+static char		s_streamName[MAX_QPATH];
+static byte*	s_texTemp;
+
+byte* Mod_LoadStudioHead( char* path, void* buffer, int bufsize )
+{
+	studiohdr_t	hdr;
+	byte*		buf;
+
+	s_streamTex = 0;
+	memset(&hdr, 0, sizeof(hdr));
+	if (strstr(path, ".mdl") && strlen(path) < sizeof(s_streamName))
+		COM_LoadFileChunk(path, (byte*)&hdr, 0, sizeof(hdr));	/* short or missing file: stays zero */
+
+	if (hdr.id != IDSTUDIOHEADER || hdr.version != STUDIO_VERSION || hdr.numtextures <= 0 || !hdr.textureindex ||
+		hdr.texturedataindex <= hdr.textureindex || hdr.texturedataindex >= hdr.length)
+		return COM_LoadStackFile(path, buffer, bufsize);
+
+	buf = (byte*)Hunk_TempAlloc(hdr.texturedataindex + 1);
+	if (!buf)
+		return COM_LoadStackFile(path, buffer, bufsize);
+	COM_LoadFileChunk(path, buf, 0, hdr.texturedataindex);
+	buf[hdr.texturedataindex] = 0;
+	strcpy(s_streamName, path);
+	s_streamTex = 1;
+	return buf;
+}
+
+byte* Mod_StudioTexData( byte* pin, int texofs, int width, int height, const char* name )
+{
+	byte	head[0x18];
+	int		size;
+
+	if (!s_streamTex)
+		return pin + texofs;
+
+	Mod_StudioTexDone();
+	s_streamTex = 1;
+	memset(head, 0, sizeof(head));
+	COM_LoadFileChunk(s_streamName, head, texofs, sizeof(head));
+	if (*(int*)head == 0x58494247)	/* "GBIX": 16-byte GBIX chunk, then PVRT tag + data length */
+		size = 0x18 + *(int*)(head + 0x14);
+	else
+		size = width * height + 256 * 3;	/* 8-bit indices + palette */
+
+	s_texTemp = (byte*)MnemoAlloc(size, MNEMO_FLAG_MALLOC, 0, "studio texture");
+	if (!s_texTemp)
+		Sys_Error("Mod_StudioTexData: no room for %s in %s", name, s_streamName);
+	COM_LoadFileChunk(s_streamName, s_texTemp, texofs, size);
+	return s_texTemp;
+}
+
+void Mod_StudioTexDone( void )
+{
+	if (s_texTemp)
+		MnemoFree(s_texTemp);
+	s_texTemp = NULL;
+	s_streamTex = 0;
+}
+#endif
