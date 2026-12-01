@@ -342,3 +342,10 @@ Status: clean Gold/testmod builds passed; per-object Gold `.text` matched. Emula
 **Build/emulator/hardware:** Not run in this session. The Windows command process still fails to start (helper_unknown_error: setup refresh had errors), so SHCL compilation and Flycast verification are pending. Please verify that the mod SDK headers expose the complete `cl_entity_s` type and `VectorCopy` macro to this C++ test before treating the patch as compiled.
 
 Commit: `6676703` (`testmod: trace through local player for ignore coverage`). Draft PR #7 remains open for review. Next: compile and boot this branch; expect `TESTMOD PM_TraceLine: PASS`, including on a second Hazard Course load.
+
+
+## Codex static correction — use public event origin, no opaque-entity dereference — 2026-12-01
+
+Reviewing the test include graph showed that the client API only forward-declares `cl_entity_s`; dereferencing `GetLocalPlayer()->origin` from this test could fail to compile. Removed that dereference. The test now restores the event physent list, adds active players by passing `GetMaxClients()` (outside valid zero-based player slots) as the exclusion index, then runs the existing event-origin segment as PHYSENTSONLY and requires a nonworld hit before testing ignore behavior. This assumes the test greeter event origin overlaps the local player's bounds as expected from the map's `give hldc_test_greeter` setup; only the target runtime can confirm that fixture is suitable.
+
+**Evidence:** static include and engine-source inspection. Still no compile, emulator, or hardware result. Commit `55358bd` contains the correction. If the event-origin line does not hit the local player, change the fixture to a supported explicit test entity/position before calling ignore coverage verified.
