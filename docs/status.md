@@ -146,3 +146,10 @@ Source commit: `612d738cd77b0cb6fbf92c3f0f8e1dd6581bd1b5`.
 Added `tools/test_sky_pvr.py`, a stdlib-only host regression that synthesizes a 2×2 asymmetric true-color TGA for all four combinations of descriptor bits 4 and 5, then checks that `read_tga` returns the same canonical top-left pixel rows. The test is on this PR branch with source fix `612d738`.
 
 **Evidence:** test source is committed; it has not been run because Windows process startup still fails with `helper_unknown_error: setup refresh had errors`. It does not cover RLE orientation, malformed packets, the full `--check`, encoder repeatability, SHCL, Flycast, or hardware. First command once local execution recovers: `python -I tools/test_sky_pvr.py`.
+
+
+## Independent static review — TGA origin fixture — 2026-12-01
+
+A second reviewer inspected `tools/test_sky_pvr.py` and the corresponding `read_tga` code. It confirmed the 18-byte header fields, 24-bit BGR ordering, and all four descriptor combinations are constructed consistently; the asymmetric corners detect either axis flip. It also checked that the explicit tools-directory insertion should permit the sibling `sky_pvr` import under `python -I`.
+
+**Evidence:** independent static reasoning only; the test was not executed. This does not replace running the fixture, converter `--check`, repeat-output comparison, SHCL build, Flycast boot, or hardware test.
