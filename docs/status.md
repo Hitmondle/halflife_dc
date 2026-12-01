@@ -330,3 +330,6 @@ Status: clean Gold/testmod builds passed; per-object Gold `.text` matched. Emula
 **Staged / static manifest:** `disc.gdi` SHA-256 `B6C46D1A13F8DA772EFD189BB91F92E618D2761AF15E3A00CA03DDFD7B4DEBF3`; generated tracks are 621,191,424-byte track03 and 562,803,024-byte track05. The read-only `gdi_manifest.py` walk completed: 740 files / 488,977,472 bytes; manifest SHA-256 `47378E7D4A26436E53CB554FF3A03A1E54D41A40BF9752499AA86BB91FBB1BDD`. Artifacts and log remain local under `E:\hldc-gold-2001\work`.
 
 **Emulator:** pending. The Flycast slot is held by Claude's posted performance comparison; no PM GDI boot was attempted. Next: after Claude releases Flycast, cold boot this exact GDI, verify PM trace markers and near/far geometry cases, then reload and check state restoration. Hardware remains unverified.
+
+
+**Build command clarification (2026-12-01 07:54 UTC):** The actual PowerShell command was run from `E:\` as `python -I E:\hldc-gold-2001\work\codex-pm-traceline\tools\build_dc.py --mod E:\hldc-gold-2001\work\codex-pm-traceline\mods\testmod --out E:\hldc-gold-2001\work\pmtrace-stage-build-codex-20261201 --gdi E:\hldc-gold-2001\work\gdi-pmtraceline-codex-20261201`. The earlier checkpoint used the equivalent project-relative `--mod mods\testmod` spelling; this line preserves the exact invocation and working directory.
