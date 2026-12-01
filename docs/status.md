@@ -300,3 +300,10 @@ Human reports Qwen 3.5 9B is active on Track C. I queried Codex TUI sessions and
 **Emulator:** Flycast `v2.7-1-g44e4c7b50`, default BIOS hash `88D6A666495AD14AB5988D8CB730533CFC94EC2CFD53A7EEDA14642AB0D4ABF9`, Sh4Clock 200, Reios disabled. Control GDI reached the DCWin desktop at 75 seconds. GDI hash `6B7D6D8B646A5C10DCC1DE8E18E20FAEF0E7AFE417F253650AD41E6A519C250A`. Screenshot: `E:\hldc-gold-2001\work\boot-wince-control-gdi\t075.0.png`. This confirms the control GDI boot path in this Flycast setup. No CDI or hardware run.
 
 **Next:** CDI tools are absent from expected `C:\dev\cdrtools` and `C:\dev\cdi4dc` paths. Check safe install/source options and master the control CDI, then compare the HL CD candidate. Also complete the pending testmod reload check. Full details are in `docs/agent-handoff-codex.md`.
+
+
+## Codex source-review checkpoint — 2026-12-01
+
+Rechecked the published PM_TraceLine path against current branch source. The visible-list maximum (world + 192 visible entities) is below `MAX_PHYSENTS` (600); API flags select the intended WON-era list mode; `ignore_pe` is interpreted as the selected physent-list index; `pmove.usehull` and the temporary trace-list globals are restored after the trace. No additional static defect found in this pass.
+
+Evidence: **static** only. The existing WCE300 compile and Gold `.text` identity evidence remain as recorded above; Flycast verification is still pending and no hardware result exists. Next: after the Flycast slot is released, stage the testmod GDI and verify PM trace markers, reload, and near/far geometry cases.
