@@ -405,6 +405,55 @@ qboolean PM_RecursiveHullCheck( hull_t* hull, int num, float p1f, float p2f, vec
 	int			side;
 	float		midf;
 
+#if HLDC_PERF
+	while (1)
+	{
+		if (num < 0)
+		{
+			if (num != CONTENTS_SOLID)
+			{
+				trace->allsolid = FALSE;
+				if (num == CONTENTS_EMPTY)
+					trace->inopen = TRUE;
+				else if (num != CONTENTS_TRANSLUCENT)
+					trace->inwater = TRUE;
+			}
+			else
+				trace->startsolid = TRUE;
+
+			return TRUE;		// empty
+		}
+
+		if (num < hull->firstclipnode || num > hull->lastclipnode || (!hull->boxplanes && !hull->planes))
+			Sys_Error("PM_RecursiveHullCheck: bad node number");
+
+		node = hull->clipnodes + num;
+		plane = hull->planes + node->planenum;
+
+		if (plane->type < 3)
+		{
+			t1 = p1[plane->type] - plane->dist;
+			t2 = p2[plane->type] - plane->dist;
+		}
+		else
+		{
+			t1 = DotProduct(plane->normal, p1) - plane->dist;
+			t2 = DotProduct(plane->normal, p2) - plane->dist;
+		}
+
+		if (t1 >= 0 && t2 >= 0)
+		{
+			num = node->children[0];
+			continue;
+		}
+		if (t1 < 0 && t2 < 0)
+		{
+			num = node->children[1];
+			continue;
+		}
+		break;
+	}
+#else
 // check for empty
 	if (num < 0)
 	{
@@ -452,6 +501,7 @@ qboolean PM_RecursiveHullCheck( hull_t* hull, int num, float p1f, float p2f, vec
 		return PM_RecursiveHullCheck(hull, node->children[0], p1f, p2f, p1, p2, trace);
 	if ((t1 <= -DIST_EPSILON && t2 <= -DIST_EPSILON) || (t2 < t1 && t1 <= 0))
 		return PM_RecursiveHullCheck(hull, node->children[1], p1f, p2f, p1, p2, trace);
+#endif
 #endif
 
 // put the crosspoint DIST_EPSILON pixels on the near side
@@ -549,6 +599,57 @@ qboolean PM_BoxPlaneHullCheck( hull_t* hull, int num, float p1f, float p2f, vec_
 	int side;
 	float midf;
 
+#if HLDC_PERF
+	while (1)
+	{
+		if (num < 0)
+		{
+			if (num != CONTENTS_SOLID)
+			{
+				trace->allsolid = FALSE;
+				if (num == CONTENTS_EMPTY)
+					trace->inopen = TRUE;
+				else if (num != CONTENTS_TRANSLUCENT)
+					trace->inwater = TRUE;
+			}
+			else
+			{
+				trace->startsolid = TRUE;
+			}
+
+			return TRUE;
+		}
+
+		if (num < hull->firstclipnode || num > hull->lastclipnode || !hull->boxplanes)
+			Sys_Error("PM_RecursiveHullCheck: bad node number");
+
+		node = hull->clipnodes + num;
+		plane = hull->boxplanes + node->planenum;
+
+		if (plane->type < 3)
+		{
+			t1 = p1[plane->type] - plane->dist;
+			t2 = p2[plane->type] - plane->dist;
+		}
+		else
+		{
+			t1 = DotProduct(g_planeNormalTable[plane->normalindex].normal, p1) - plane->dist;
+			t2 = DotProduct(g_planeNormalTable[plane->normalindex].normal, p2) - plane->dist;
+		}
+
+		if (t1 >= 0.0f && t2 >= 0.0f)
+		{
+			num = node->children[0];
+			continue;
+		}
+		if (t1 < 0.0f && t2 < 0.0f)
+		{
+			num = node->children[1];
+			continue;
+		}
+		break;
+	}
+#else
 	if (num < 0)
 	{
 		if (num != CONTENTS_SOLID)
@@ -588,6 +689,7 @@ qboolean PM_BoxPlaneHullCheck( hull_t* hull, int num, float p1f, float p2f, vec_
 		return PM_BoxPlaneHullCheck(hull, node->children[0], p1f, p2f, p1, p2, trace);
 	if (t1 < 0.0f && t2 < 0.0f)
 		return PM_BoxPlaneHullCheck(hull, node->children[1], p1f, p2f, p1, p2, trace);
+#endif
 
 	if (t1 < 0.0f)
 		frac = (t1 + DIST_EPSILON) / (t1 - t2);

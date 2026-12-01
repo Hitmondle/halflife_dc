@@ -156,7 +156,14 @@ mleaf_t* Mod_PointInLeaf( vec_t* p, model_t* model )
 		if (node->contents < 0)
 			return (mleaf_t*)node;
 		plane = node->plane;
+#if HLDC_PERF
+		if (plane->type < 3)
+			d = p[plane->type] - plane->dist;
+		else
+			d = DotProduct(p, g_planeNormalTable[plane->normalindex].normal) - plane->dist;
+#else
 		d = DotProduct(p, g_planeNormalTable[plane->normalindex].normal) - plane->dist;
+#endif
 		if (d > 0)
 			node = node->children[0];
 		else

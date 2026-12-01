@@ -1726,6 +1726,99 @@ void R_RecursiveWorldNode( mnode_t* node )
 	mleaf_t*	pleaf;
 	float		dot;
 
+#if HLDC_PERF
+	while (1)
+	{
+		if (node->contents == CONTENTS_SOLID)
+			return;		// solid
+
+		if (node->visframe != r_visframecount)
+			return;
+
+		if (R_TestPackedBoundsAgainstFrustum(node->minmaxs, node->minmaxs + 3))
+			return;
+
+		// if a leaf node, draw stuff
+		if (node->contents < 0)
+		{
+			pleaf = (mleaf_t*)node;
+
+			mark = pleaf->firstmarksurface;
+			c = pleaf->nummarksurfaces;
+
+			if (c)
+			{
+				do
+				{
+					*(volatile byte *)&((*mark)->visframe) = (byte)r_framecount;
+					mark++;
+				} while (--c);
+			}
+
+			// deal with model fragments in this leaf
+			if (pleaf->efrags)
+				R_StoreEfrags(&pleaf->efrags);
+
+			return;
+		}
+
+		plane = node->plane;
+
+		switch (plane->type)
+		{
+		case PLANE_X:
+			dot = modelorg[0] - plane->dist;
+			break;
+		case PLANE_Y:
+			dot = modelorg[1] - plane->dist;
+			break;
+		case PLANE_Z:
+			dot = modelorg[2] - plane->dist;
+			break;
+		default:
+			dot = DotProduct(modelorg, g_planeNormalTable[plane->normalindex].normal) - plane->dist;
+			break;
+		}
+
+		if (dot >= 0)
+			side = 0;
+		else
+			side = 1;
+
+		// recurse down the children, front side first
+		R_RecursiveWorldNode(node->children[side]);
+
+		// draw stuff
+		c = node->numsurfaces;
+
+		if (c)
+		{
+			surf = cl.worldmodel->surfaces + node->firstsurface;
+
+			if (dot < 0 - BACKFACE_EPSILON)
+				side = SURF_PLANEBACK;
+			else if (dot > BACKFACE_EPSILON)
+				side = 0;
+			for (; c; c--, surf++)
+			{
+				if (surf->visframe == (byte)r_framecount
+					&& ((surf->flags & SURF_DRAWBACKGROUND)
+						|| ((dot < 0) == !!(surf->flags & SURF_PLANEBACK))))
+				{
+					if (!mirror
+						|| surf->texinfo->texture != cl.worldmodel->textures[mirrortexturenum])
+					{
+						surf->texturechain = surf->texinfo->texture->texturechain;
+						surf->texinfo->texture->texturechain = surf;
+					}
+				}
+			}
+		}
+
+		// iterate down the back side (tail call)
+		node = node->children[!side];
+	}
+#else
 	if (node->contents == CONTENTS_SOLID)
 		return;		// solid
 
@@ -1819,6 +1912,7 @@ void R_RecursiveWorldNode( mnode_t* node )
 
 // recurse down the back side
 	R_RecursiveWorldNode(node->children[!side]);
+#endif
 }
 
 

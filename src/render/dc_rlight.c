@@ -436,6 +436,33 @@ colorVec RecursiveLightPoint( mnode_t* node, vec_t* start, vec_t* end )
 	c.b = 0;
 	c.a = 0;
 
+#if HLDC_PERF
+	while (1)
+	{
+		if (node->contents < 0)		// didn't hit anything
+			return c;
+
+		plane = node->plane;
+		if (plane->type < 3)
+		{
+			front = start[plane->type] - plane->dist;
+			back = end[plane->type] - plane->dist;
+		}
+		else
+		{
+			front = DotProduct(start, g_planeNormalTable[plane->normalindex].normal) - plane->dist;
+			back = DotProduct(end, g_planeNormalTable[plane->normalindex].normal) - plane->dist;
+		}
+		side = front < 0;
+
+		if ((back < 0) == side)
+		{
+			node = node->children[side];
+			continue;
+		}
+		break;
+	}
+#else
 	if (node->contents < 0)		// didn't hit anything
 		return c;
 
@@ -449,6 +476,7 @@ colorVec RecursiveLightPoint( mnode_t* node, vec_t* start, vec_t* end )
 
 	if ((back < 0) == side)
 		return RecursiveLightPoint(node->children[side], start, end);
+#endif
 
 	frac = front / (front - back);
 	mid[0] = start[0] + (end[0] - start[0]) * frac;
@@ -460,8 +488,10 @@ colorVec RecursiveLightPoint( mnode_t* node, vec_t* start, vec_t* end )
 	if (c.r != 0 || c.g != 0 || c.b != 0)
 		return c;		// hit something
 
+#if !HLDC_PERF
 	if ((back < 0) == side)		// didn't hit anuthing
 		return c;
+#endif
 
 // check for impact on this node
 	VectorCopy(mid, lightspot);
