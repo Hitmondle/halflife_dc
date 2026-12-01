@@ -1,5 +1,11 @@
 # Status / continuation record
 
+## Owner report — DCWin loader — 2026-12-01
+
+Hitmondle reports: “dcwin loader boots.” This is an owner-reported observation; the message did not specify GDI/CDI, exact image, Flycast settings, or reached screen. Keep it alongside the earlier Codex run record: DCWin GDI desktop boot was previously reported, while the two CDI controls in the 1 December Codex checkpoint returned to the BIOS menu. The observations may concern different presentations; the newer statement does not identify which CDI result, if any, changed.
+
+**Next:** If the control is now reaching the loader from CDI, record the exact image hash, Flycast/BIOS/profile, and screen reached, then rerun the HL CDI candidate with that same setup. Do not equate the Windows CE splash with the loader desktop.
+
 ## Codex static review — PM_TraceLine API count — 2026-12-01
 
 **Agent:** Codex. **Branch:** codex/pm-traceline-doc-audit.
