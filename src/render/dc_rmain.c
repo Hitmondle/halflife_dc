@@ -297,6 +297,25 @@ Returns true if the box is completely outside the frustom
 */
 qboolean R_CullBox( vec_t* mins, vec_t* maxs )
 {
+#if HLDC_PERF
+	int			i;
+	float		minx = mins[0], miny = mins[1], minz = mins[2];
+	float		maxx = maxs[0], maxy = maxs[1], maxz = maxs[2];
+	const mplane_t*	p = frustum;
+
+	for (i = 0; i < 4; i++, p++)
+	{
+		int			sb = p->signbits;
+		float		px = (sb & 1) ? minx : maxx;
+		float		py = (sb & 2) ? miny : maxy;
+		float		pz = (sb & 4) ? minz : maxz;
+
+		if (p->normal[0] * px + p->normal[1] * py + p->normal[2] * pz < p->dist)
+			return TRUE;
+	}
+
+	return FALSE;
+#else
 	int			i;
 
 	for (i = 0; i < 4; i++)
@@ -304,6 +323,7 @@ qboolean R_CullBox( vec_t* mins, vec_t* maxs )
 			return TRUE;
 
 	return FALSE;
+#endif
 }
 
 
@@ -311,6 +331,25 @@ qboolean R_CullBox( vec_t* mins, vec_t* maxs )
 // bounding box (mnode_t.minmaxs) instead of paying for a float conversion first.
 qboolean R_TestPackedBoundsAgainstFrustum( short* mins, short* maxs )
 {
+#if HLDC_PERF
+	int			i;
+	float		minx = (float)mins[0], miny = (float)mins[1], minz = (float)mins[2];
+	float		maxx = (float)maxs[0], maxy = (float)maxs[1], maxz = (float)maxs[2];
+	const mplane_t*	p = frustum;
+
+	for (i = 0; i < 4; i++, p++)
+	{
+		int			sb = p->signbits;
+		float		px = (sb & 1) ? minx : maxx;
+		float		py = (sb & 2) ? miny : maxy;
+		float		pz = (sb & 4) ? minz : maxz;
+
+		if (p->normal[0] * px + p->normal[1] * py + p->normal[2] * pz < p->dist)
+			return TRUE;
+	}
+
+	return FALSE;
+#else
 	int			i;
 
 	for (i = 0; i < 4; i++)
@@ -318,6 +357,7 @@ qboolean R_TestPackedBoundsAgainstFrustum( short* mins, short* maxs )
 			return TRUE;
 
 	return FALSE;
+#endif
 }
 
 
