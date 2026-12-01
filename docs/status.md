@@ -462,8 +462,30 @@ Parsed the public `binhack.hpp` initializer and counted 11,500 byte literals (bl
 
 The prior handoff described the IP.BIN patch as if it were parameterized by session LBA. The inspected BINHACK32 source takes an msinfo/LBA value only for Katana binaries. If its WinCE signature check succeeds, it skips the boot-file LBA hack and writes the self-boot bootstrap into IP.HAK; it leaves the WinCE boot executable unchanged. The `11702` value belongs to the separate multi-session ISO construction (`mkisofs -C 0,11702)), whose ISO extents must match that second-session layout. This correction supersedes the earlier wording. Test the two changes separately: IP.HAK generation, then ISO construction with the existing 11702 recipe.
 
-## Codex claim — BINHACK32 WinCE IP.HAK experiment — 2026-12-01
+## Codex claim ï¿½ BINHACK32 WinCE IP.HAK experiment ï¿½ 2026-12-01
 
-The earlier no-Joliet/Rock-Ridge CDI experiment claim is superseded by the current branch's more specific BINHACK32 lead. No ISO-extension variant was built. **Claim — Codex — Track B:** On an isolated copy of the exact Audio/Data WinCE control inputs, build/use BINHACK32 to create IP.HAK from the SDK IP.BIN and unchanged 0WINCEOS.BIN; validate exact file diffs/hashes; then rebuild the same `-C 0,11702` CDI and cold-boot it in the reference Flycast profile. Outputs remain under `E:\hldc-gold-2001\work`; no prototype, Half-Life assets, original inputs, or Atomic checkout changes.
+The earlier no-Joliet/Rock-Ridge CDI experiment claim is superseded by the current branch's more specific BINHACK32 lead. No ISO-extension variant was built. **Claim ï¿½ Codex ï¿½ Track B:** On an isolated copy of the exact Audio/Data WinCE control inputs, build/use BINHACK32 to create IP.HAK from the SDK IP.BIN and unchanged 0WINCEOS.BIN; validate exact file diffs/hashes; then rebuild the same `-C 0,11702` CDI and cold-boot it in the reference Flycast profile. Outputs remain under `E:\hldc-gold-2001\work`; no prototype, Half-Life assets, original inputs, or Atomic checkout changes.
 
-Status: in progress. This experiment isolates the self-boot bootstrap patch hypothesis from boot-image conversion and session geometry. If the public utility or reliable build toolchain is unavailable, report static findings only and do not synthesize an unverified patch.
+Status: released after local image generation and byte-level checks; emulator screen validation is inconclusive because the capture helper returned identical black frames for the candidate and two known-positive controls. Details and the next capture-diagnostics claim follow.
+
+## Codex result — BINHACK32 WinCE IP.HAK CDI experiment — 2026-12-01
+
+**Image generation (local, outside Git):** WSL Debian external binaries still fail to start with `Input/output error`, and Visual Studio Build Tools has no discoverable C++ compiler. To avoid a new toolchain install, used the public BINHACK32 1.0.0.5 Windows build from SourceForge, SHA-256 `71793567F95350B8C8FD34B2AA0744E48490061E44EEE0A581EE725E5C656989` (matches its SourceForge listing). The source mirror checked out at `Nold360/mksdiso` commit `090c017b61cd0824091f28526e52945f0f6e6bea` documents this as its GPLv3 BINHACK32 clone.
+
+Ran it in `E:\hldc-gold-2001\work\binhack32-experiment\run_audio_data` on copies of the original control IP.BIN and exact `0WINCEOS.BIN`. It reported `Found Windows CE` and `File IP.HAK successfully created.` IP.HAK is 32,768 bytes, SHA-256 `2C165BB8C3F8A566C26C1BEE52019D9012AA7F89C539F6BED136A47230DF2338`. The boot filename remains `0WINCEOS.BIN`; offset `0x639C` contains `00 20 20 00` (= 2,105,344 bytes); the copied boot file remained byte-identical (SHA-256 `9C3883C74D5C674F03E0AAB00AB0E9DCC078A5170FCBA056E124DD2591DD3BB8`).
+
+Created a new copy of the exact Audio/Data ISO, replacing only bytes 0–32767 with IP.HAK. Original ISO SHA-256 `2ACE8DD8F409326EE591731A8D067658CEFE385AFB740786A3C736C655B7BA57`; patched ISO SHA-256 `849733755CD106A2EB5A8A8480245E9968E3B8B1F23F418A97634C5DEFB4A80A`. Byte comparison confirmed every byte after the 32 KiB System Area is identical. IMG4DC `cdi4dc` (SHA-256 `D8FBC76D7B9765B709AB262F6654F9488F2C3A956D0A5FC953A30FAB70CBF41F`) generated an 11,349,380-byte CDI, SHA-256 `9CD444753CA9CFA6B05C7B5E41BAF09B1CE3D982BE609B342905F78CF711C964`. Existing CDI parser reports the same two sessions, Audio/Data track shape, and data session at LBA 11702 (4253 sectors). Reconstructed views confirm all data-track bytes after the 32 KiB system area are identical. These are local image-generation/static byte-check results; no repo image or boot source was changed.
+
+**Flycast attempt (inconclusive):** Candidate launched in both the copied reference profile (keyboard disabled) and `D:\Flycast` (BIOS hash `88D6A666495AD14AB5988D8CB730533CFC94EC2CFD53A7EEDA14642AB0D4ABF9`, `Sh4Clock=200`, `UseReios=no`; current D profile has `maple_sdl_keyboard=1`). All captures were uniform black. Crucially, a previously positive Frog Feast CDI and the known DCWin GDI also produced the same 2,175-byte black capture SHA-256 `E0B3B7C1D686D2222957DD5E9F7F5EF1F4D1B74057E6EBDD3AD1C02836E44D0D` in the same D profile. Flycast window was visible, not minimized, and 640x480. Thus these captures cannot distinguish candidate boot behavior; do **not** call this a CDI failure or pass. No physical hardware test.
+
+**Claim released. Next claim — Codex — Track B capture reliability:** Determine why the helper captures a black Flycast window even for known-positive controls; compare the exact no-enhancement/keyboard-disabled config, inspect supported Flycast internal screenshots/logging or renderer path, and re-establish readable screenshots from the DCWin GDI/Frog Feast before retrying this CDI. Do not edit images or burn a disc during that diagnosis.
+
+Artifacts/logs remain under `E:\hldc-gold-2001\work\binhack32-experiment\`, `E:\hldc-gold-2001\work\boot-wince-cdi-binhack32-*`, `E:\hldc-gold-2001\work\boot-frog-feast-reference-check-20261201\`, and `E:\hldc-gold-2001\work\boot-wince-gdi-reference-check-20261201\`; comparison copies under `C:\hldc-gold-2001\work\binhack32-cdi-compare\`. No proprietary images or SDK files were committed.
+
+
+## Claim — Codex — Track B Flycast capture reliability — 2026-12-01 03:44 UTC
+
+Branch: `codex/cd-control-boot-audit`
+Area: Track B — emulator evidence
+Goal: Restore a readable screenshot/control path for Flycast so CD boot tests can be classified from actual video rather than black frames.
+Status: in progress. Inputs are unchanged; no disc mastering or source image modification during this diagnosis.
