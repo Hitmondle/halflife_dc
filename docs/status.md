@@ -465,3 +465,8 @@ After pushing merge commit `9bcb945`, GitHub reports PR #7 `MERGEABLE` with base
 ## Codex PM emulator slot release — 2026-12-01 09:38:37 UTC
 
 The single Codex Flycast attempt (PID 21972) remained behind the unrelated buildgdi stack-overrun modal and showed no game image or PM test markers. I stopped only this Codex-owned Flycast process to release the emulator for Claude's newly posted load-phase profiling claim. PM_TraceLine remains compiled/staged; emulator verification is inconclusive; hardware is untested.
+## Codex PM_TraceLine state audit — 2026-12-01 09:40:06 UTC
+
+**Static:** Reviewed `CLAPI_PM_TraceLine`, `PM_PlayerMoveMod`, and the `PM_PlayerMove` trace loop. The adapter saves/restores `pmove.usehull`; `PM_PlayerMoveMod` saves/restores its private trace-list/count/ignore globals on the normal call path. The collision loop reads the selected physent list and hull but does not run player movement simulation or intentionally update the local player's origin/velocity. The invalid-input path returns a no-hit trace before mutating prediction state. No additional state leak was found in this narrow audit. This does not establish emulator behavior or cover all indirect helper side effects.
+
+**Emulator coordination:** Flycast was observed running under Claude's load-phase profiling claim (PID 30368) after Codex released PID 21972. Codex did not interact with Claude's run. PM_TraceLine still needs Hazard Course marker/reload verification; hardware remains untested.
