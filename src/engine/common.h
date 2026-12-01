@@ -70,6 +70,12 @@ extern	int		(*BigLong) (int l);
 extern	int		(*LittleLong) (int l);
 extern	float	(*BigFloat) (float l);
 extern	float	(*LittleFloat) (float l);
+#if HLDC_PERF
+/* SH-4 Dreamcast is little-endian; function-like macros bypass indirect calls while preserving pointer definitions. */
+#define LittleShort(l)	((short)(l))
+#define LittleLong(l)	((int)(l))
+#define LittleFloat(l)	((float)(l))
+#endif
 
 //============================================================================
 

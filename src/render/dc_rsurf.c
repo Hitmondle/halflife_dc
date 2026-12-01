@@ -1969,6 +1969,109 @@ R_MarkLeaves
 */
 void R_MarkLeaves( void )
 {
+#if HLDC_PERF
+	extern byte	mod_novis[];
+	const byte*	vis;
+	mnode_t*	node;
+	mleaf_t*	leafs;
+	int			numleafs;
+	int			i;
+	signed char	visfc;
+
+	if (r_oldviewleaf == r_viewleaf && !r_novis.value)
+		return;
+
+	if (mirror)
+		return;
+
+	r_visframecount++;
+	r_oldviewleaf = r_viewleaf;
+	visfc = r_visframecount;
+
+	if (r_novis.value)
+		vis = mod_novis;
+	else
+		vis = Mod_LeafPVS(r_viewleaf, cl.worldmodel);
+
+	numleafs = cl.worldmodel->numleafs;
+	leafs = cl.worldmodel->leafs;
+
+	if ((((unsigned int)vis) & 3u) == 0u)
+	{
+		const unsigned int* vis32 = (const unsigned int*)vis;
+		int			numwords = numleafs >> 5;
+		int			wi;
+
+		for (wi = 0; wi < numwords; wi++)
+		{
+			unsigned int w = vis32[wi];
+			int			base;
+
+			if (!w)
+				continue;
+
+			base = wi << 5;
+			do
+			{
+				unsigned int b = w & 0xFFu;
+				if (b)
+				{
+					int		idx = base;
+					do
+					{
+						if (b & 1u)
+						{
+							node = (mnode_t*)&leafs[idx + 1];
+							do
+							{
+								if (node->visframe == visfc)
+									break;
+								*(volatile byte *)&node->visframe = (byte)visfc;
+								node = node->parent;
+							} while (node);
+						}
+						b >>= 1;
+						idx++;
+					} while (b);
+				}
+				w >>= 8;
+				base += 8;
+			} while (w);
+		}
+
+		for (i = numwords << 5; i < numleafs; i++)
+		{
+			if (vis[i >> 3] & (1 << (i & 7)))
+			{
+				node = (mnode_t*)&leafs[i + 1];
+				do
+				{
+					if (node->visframe == visfc)
+						break;
+					*(volatile byte *)&node->visframe = (byte)visfc;
+					node = node->parent;
+				} while (node);
+			}
+		}
+	}
+	else
+	{
+		for (i = 0; i < numleafs; i++)
+		{
+			if (vis[i >> 3] & (1 << (i & 7)))
+			{
+				node = (mnode_t*)&leafs[i + 1];
+				do
+				{
+					if (node->visframe == visfc)
+						break;
+					*(volatile byte *)&node->visframe = (byte)visfc;
+					node = node->parent;
+				} while (node);
+			}
+		}
+	}
+#else
 	byte*		vis;
 	mnode_t*	node;
 	int			i;
@@ -2006,6 +2109,7 @@ void R_MarkLeaves( void )
 			} while (node);
 		}
 	}
+#endif
 }
 
 /*

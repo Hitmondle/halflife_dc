@@ -2107,6 +2107,73 @@ crosses a waterline.
 
 int		fatbytes;
 byte	fatpvs[MAX_MAP_LEAFS / 8];
+#if HLDC_PERF
+static int s_fatpvs_first;
+void SV_AddToFatPVS( vec_t* org, mnode_t* node )
+{
+	int		i;
+	byte* pvs;
+	mclipplane_t* plane;
+	float	d;
+
+	while (1)
+	{
+		if (node->contents < 0)
+		{
+			if (node->contents != CONTENTS_SOLID)
+			{
+				pvs = Mod_LeafPVS((mleaf_t*)node, sv.worldmodel);
+				if (s_fatpvs_first)
+				{
+					memcpy(fatpvs, pvs, fatbytes);
+					s_fatpvs_first = 0;
+				}
+				else if ((((unsigned int)fatpvs | (unsigned int)pvs) & 3u) == 0u)
+				{
+					unsigned int* dst32 = (unsigned int*)fatpvs;
+					const unsigned int* src32 = (const unsigned int*)pvs;
+					int words = fatbytes >> 2;
+					for (i = 0; i < words; i++)
+						dst32[i] |= src32[i];
+					for (i = words << 2; i < fatbytes; i++)
+						fatpvs[i] |= pvs[i];
+				}
+				else
+				{
+					for (i = 0; i < fatbytes; i++)
+						fatpvs[i] |= pvs[i];
+				}
+			}
+			return;
+		}
+
+		plane = node->plane;
+		if (plane->type < 3)
+			d = org[plane->type] - plane->dist;
+		else
+			d = DotProduct(org, g_planeNormalTable[plane->normalindex].normal) - plane->dist;
+		if (d > 8)
+			node = node->children[0];
+		else if (d < -8)
+			node = node->children[1];
+		else
+		{
+			SV_AddToFatPVS(org, node->children[0]);
+			node = node->children[1];
+		}
+	}
+}
+
+byte* SV_FatPVS( float* org )
+{
+	fatbytes = (sv.worldmodel->numleafs + 31) >> 3;
+	s_fatpvs_first = 1;
+	SV_AddToFatPVS(org, sv.worldmodel->nodes);
+	if (s_fatpvs_first)
+		Q_memset(fatpvs, 0, fatbytes);
+	return fatpvs;
+}
+#else
 void SV_AddToFatPVS( vec_t* org, mnode_t* node )
 {
 	int		i;
@@ -2157,6 +2224,10 @@ byte* SV_FatPVS( float* org )
 	SV_AddToFatPVS(org, sv.worldmodel->nodes);
 	return fatpvs;
 }
+#endif
+#if !HLDC_PERF
+#line 2159
+#endif
 
 //=============================================================================
 

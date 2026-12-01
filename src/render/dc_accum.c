@@ -42,12 +42,14 @@ byte  g_dcvRsValid[DCV_RS_CACHE_SIZE];
 DWORD g_dcvTssCache[DCV_TSS_STAGES][DCV_TSS_CACHE_SIZE];
 byte  g_dcvTssValid[DCV_TSS_STAGES][DCV_TSS_CACHE_SIZE];
 static int s_studioTransformValid;
+static int s_lightTableValid;
 
 void DCV_InvalidateStateCache( void )
 {
 	memset(g_dcvRsValid, 0, sizeof(g_dcvRsValid));
 	memset(g_dcvTssValid, 0, sizeof(g_dcvTssValid));
 	s_studioTransformValid = 0;
+	s_lightTableValid = 0;
 	DCV_InvalidateMathCache();
 }
 #endif
@@ -301,6 +303,49 @@ void DCV_SetupStudioLighting( const float (*boneMatrices)[4][4], int count )
 		light = &g_lightData[0];
 	}
 
+#if HLDC_PERF
+	{
+		static float s_ltLr, s_ltLg, s_ltLb;
+		static float s_ltDr, s_ltDg, s_ltDb;
+		static float s_ltEr, s_ltEg, s_ltEb;
+		float lr = light->dcvColor.r;
+		float lg = light->dcvColor.g;
+		float lb = light->dcvColor.b;
+		float dr = g_backgroundMaterialData.diffuse.r;
+		float dg = g_backgroundMaterialData.diffuse.g;
+		float db = g_backgroundMaterialData.diffuse.b;
+		float er = g_backgroundMaterialData.emissive.r;
+		float eg = g_backgroundMaterialData.emissive.g;
+		float eb = g_backgroundMaterialData.emissive.b;
+
+		if (!s_lightTableValid ||
+			lr != s_ltLr || lg != s_ltLg || lb != s_ltLb ||
+			dr != s_ltDr || dg != s_ltDg || db != s_ltDb ||
+			er != s_ltEr || eg != s_ltEg || eb != s_ltEb)
+		{
+			float emr = er * 255.0f;
+			float emg = eg * 255.0f;
+			float emb = eb * 255.0f;
+			DWORD t0;
+			/* 255.0f / 64.0f is IEEE-754 exact (power-of-2 divisor); preserves exact operation order. */
+			for (i = 0; i < 64; i++)
+			{
+				float level = (float)i * (255.0f / 64.0f);
+				g_studioLightTable[i] =
+					(((int)(dg * level * lg + emg) |
+					((int)(dr * level * lr + emr) << 8)) << 8) |
+					(int)(db * level * lb + emb);
+			}
+			t0 = g_studioLightTable[0];
+			for (i = 64; i < 128; i++)
+				g_studioLightTable[i] = t0;
+			s_ltLr = lr; s_ltLg = lg; s_ltLb = lb;
+			s_ltDr = dr; s_ltDg = dg; s_ltDb = db;
+			s_ltEr = er; s_ltEg = eg; s_ltEb = eb;
+			s_lightTableValid = 1;
+		}
+	}
+#else
 	for (i = 0; i < 64; i++)
 	{
 		float		level = ((float)i * 255.0f) / 64.0f;
@@ -314,6 +359,7 @@ void DCV_SetupStudioLighting( const float (*boneMatrices)[4][4], int count )
 	}
 	for (i = 64; i < 128; i++)
 		g_studioLightTable[i] = g_studioLightTable[0];
+#endif
 }
 
 void DCV_SetColor( int r, int g, int b, int a )
@@ -842,6 +888,35 @@ void DCV_AddStudioMesh( int count, const short *pCmds, const byte *pVertices, co
 
 	g_nAccumVertCount += count;
 
+#if HLDC_PERF
+	{
+		float scaleS = g_flStudioTexScaleS;
+		float scaleT = g_flStudioTexScaleT;
+		int aligned32 = ((((unsigned int)pOut) & 31u) == 0u);
+
+		while (count--)
+		{
+			const float *pV = (const float *)(pVertices + pCmds[0] * 12);
+			const float *pN = (const float *)(pNormals + pCmds[1] * 12);
+
+			if (count)
+				__prefetch((unsigned long *)(pCmds + 4));
+			if (aligned32)
+				__movca(*(const unsigned long *)&pV[0], (unsigned long *)&pOut[0]);
+			else
+				pOut[0] = pV[0];
+			pOut[1] = pV[1];
+			pOut[2] = pV[2];
+			pOut[3] = pN[0];
+			pOut[4] = pN[1];
+			pOut[5] = pN[2];
+			pOut[6] = (float)pCmds[2] * scaleS;
+			pOut[7] = (float)pCmds[3] * scaleT;
+			pCmds += 4;
+			pOut += 8;
+		}
+	}
+#else
 	while (count--)
 	{
 		const float *pV = (const float *)(pVertices + pCmds[0] * 12);
@@ -862,6 +937,7 @@ void DCV_AddStudioMesh( int count, const short *pCmds, const byte *pVertices, co
 		pCmds += 4;
 		pOut += 8;
 	}
+#endif
 }
 
 /* Chrome (environment-mapped) variant: the texture coordinate comes from a
@@ -872,6 +948,36 @@ void DCV_AddStudioMeshChrome( int count, const short *pCmds, const byte *pVertic
 
 	g_nAccumVertCount += count;
 
+#if HLDC_PERF
+	{
+		float scaleS = g_flStudioTexScaleS;
+		float scaleT = g_flStudioTexScaleT;
+		int aligned32 = ((((unsigned int)pOut) & 31u) == 0u);
+
+		while (count--)
+		{
+			int ni = pCmds[1];
+			const float *pV = (const float *)(pVertices + pCmds[0] * 12);
+			const float *pN = (const float *)(pNormals + ni * 12);
+
+			if (count)
+				__prefetch((unsigned long *)(pCmds + 4));
+			if (aligned32)
+				__movca(*(const unsigned long *)&pV[0], (unsigned long *)&pOut[0]);
+			else
+				pOut[0] = pV[0];
+			pOut[1] = pV[1];
+			pOut[2] = pV[2];
+			pOut[3] = pN[0];
+			pOut[4] = pN[1];
+			pOut[5] = pN[2];
+			pOut[6] = chrome[ni][0] * scaleS;
+			pOut[7] = chrome[ni][1] * scaleT;
+			pCmds += 4;
+			pOut += 8;
+		}
+	}
+#else
 	while (count--)
 	{
 		const float *pV = (const float *)(pVertices + pCmds[0] * 12);
@@ -888,6 +994,7 @@ void DCV_AddStudioMeshChrome( int count, const short *pCmds, const byte *pVertic
 		pCmds += 4;
 		pOut += 8;
 	}
+#endif
 }
 
 /* Same as DCV_AddStudioMesh, plus a per-vertex byte (indexed by vertex, not
@@ -898,6 +1005,37 @@ void DCV_AddStudioMeshTagged( int count, const short *pCmds, const byte *pVertic
 
 	g_nAccumVertCount += count;
 
+#if HLDC_PERF
+	{
+		float scaleS = g_flStudioTexScaleS;
+		float scaleT = g_flStudioTexScaleT;
+		int aligned32 = ((((unsigned int)pOut) & 31u) == 0u);
+
+		while (count--)
+		{
+			int vi = pCmds[0];
+			const float *pV = (const float *)(pVertices + vi * 12);
+			const float *pN = (const float *)(pNormals + pCmds[1] * 12);
+
+			if (count)
+				__prefetch((unsigned long *)(pCmds + 4));
+			if (aligned32)
+				__movca(*(const unsigned long *)&pV[0], (unsigned long *)&pOut[0]);
+			else
+				pOut[0] = pV[0];
+			pOut[1] = pV[1];
+			pOut[2] = pV[2];
+			pOut[3] = pN[0];
+			pOut[4] = pN[1];
+			pOut[5] = pN[2];
+			pOut[6] = (float)pCmds[2] * scaleS;
+			pOut[7] = (float)pCmds[3] * scaleT;
+			*(byte *)&pOut[3] = pVertTag[vi];
+			pCmds += 4;
+			pOut += 8;
+		}
+	}
+#else
 	while (count--)
 	{
 		const float *pV = (const float *)(pVertices + pCmds[0] * 12);
@@ -919,6 +1057,7 @@ void DCV_AddStudioMeshTagged( int count, const short *pCmds, const byte *pVertic
 		pCmds += 4;
 		pOut += 8;
 	}
+#endif
 }
 
 /* Chrome + tagged: chrome UV table lookup, plus the per-vertex tag byte. */
@@ -928,6 +1067,38 @@ void DCV_AddStudioMeshChromeTagged( int count, const short *pCmds, const byte *p
 
 	g_nAccumVertCount += count;
 
+#if HLDC_PERF
+	{
+		float scaleS = g_flStudioTexScaleS;
+		float scaleT = g_flStudioTexScaleT;
+		int aligned32 = ((((unsigned int)pOut) & 31u) == 0u);
+
+		while (count--)
+		{
+			int vi = pCmds[0];
+			int ni = pCmds[1];
+			const float *pV = (const float *)(pVertices + vi * 12);
+			const float *pN = (const float *)(pNormals + ni * 12);
+
+			if (count)
+				__prefetch((unsigned long *)(pCmds + 4));
+			if (aligned32)
+				__movca(*(const unsigned long *)&pV[0], (unsigned long *)&pOut[0]);
+			else
+				pOut[0] = pV[0];
+			pOut[1] = pV[1];
+			pOut[2] = pV[2];
+			pOut[3] = pN[0];
+			pOut[4] = pN[1];
+			pOut[5] = pN[2];
+			pOut[6] = chrome[ni][0] * scaleS;
+			pOut[7] = chrome[ni][1] * scaleT;
+			*(byte *)&pOut[3] = pVertTag[vi];
+			pCmds += 4;
+			pOut += 8;
+		}
+	}
+#else
 	while (count--)
 	{
 		const float *pV = (const float *)(pVertices + pCmds[0] * 12);
@@ -945,6 +1116,7 @@ void DCV_AddStudioMeshChromeTagged( int count, const short *pCmds, const byte *p
 		pCmds += 4;
 		pOut += 8;
 	}
+#endif
 }
 
 void DCV_AddPolyIndices( int base, int numverts )
