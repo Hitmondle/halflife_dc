@@ -113,3 +113,21 @@ _Last updated: 2026-11-29_
 2. Add lightweight frame / load timing instrumentation behind a profile define.
 3. Kalisto 1999 D3D audit against `src/render` (no build needed — can start now).
 4. Loading-path trace (file opens, read sizes, LBA order) from the GDI manifest plus instrumented build.
+
+
+## Codex checkpoint — 2026-12-01 00:03 UTC
+
+Branch: `codex/kalisto-audit`. Static audit notes were expanded and committed as
+`131bf93e36dc710507619ea6c43dbe0b7fa1d344` (includes the required Codex co-author trailer).
+
+Evidence: **static only**. Reviewed the render accumulator, studio submit path, world/entity culling, and
+Mnemo allocator source. The audit now distinguishes per-face BSP culling from grouped strip culling,
+documents the LVERTEX world and normal/multi-matrix studio formats, and explains why 32-byte payload
+alignment is supported by allocator layout but still needs a runtime address check. Flush counts,
+clip-flag coverage, and precomputation benefits remain unmeasured.
+
+No compile, emulator, or hardware result was produced for this checkpoint. A fresh local PowerShell command
+failed before process startup (`helper_unknown_error: setup refresh had errors`), so the worktree and shared
+AgentTalk log could not be inspected. Continue by restoring local command access, checking AgentTalk and
+branch/worktree state, then run the targeted instrumented build and runtime checks listed in
+`docs/kalisto-audit.md`. Keep this branch's source behavior unchanged until measurements justify a patch.
