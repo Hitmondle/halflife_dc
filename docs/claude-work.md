@@ -15,6 +15,7 @@ All branches use the `claude/` prefix and all PRs carry `[Claude]` in the title.
 | #15 | `claude/studio-stream` | Mod studio texture streaming (OpFor of1a1 memory). **Superseded by Antigravity #4** (reviewed: no defects) | COMPILED |
 | #16 | `claude/gearbox-opfor-port` | WIP Opposing Force full-game port. **Fixed the SDK 2.x `edict_t.free` width bug (1460953): it broke `ServerActivate` for every SDK 2.x mod.** Status in `mods/gearbox/PORT.md` | COMPILED, EMULATOR (intro now progresses to credits; next blocker: Mnemo arena exhaustion) |
 | #21 | `claude/mod-async-fallback` | Mod builds no longer abort with "unregistered sync handle" when a sound streams from a loose mod file (synchronous fallback; Gold unchanged) | COMPILED, Gold-identical, EMULATOR (Poke646 gets past it) |
+| #25 | `claude/opfor-mnemo-commit` | **OpFor intro crash mechanism fixed**: Mnemo commits a block's pages before writing it and evicts LRU cache when Windows CE has no physical page left (was: write to uncommitted memory, "page in failed"). Mods only | COMPILED (Gold-identical, testmod builds). OpFor Flycast run pending |
 | #24 | `claude/mod-startgame-decals` | **Root cause of the Poke646 decal crash**: the menu game-directory change skipped `Decal_Init`. Mods only | COMPILED, Gold-identical, EMULATOR (Poke646 reaches `po_aud01` gameplay) |
 | #23 | `claude/fix-perf-gold-lines` → `antigravity/gold-perf-suite` | Fixes #8 P12/P13 Gold identity: four `calloc` sites moved, and the `calloc` macro passes `__LINE__`, so Gold `cmodel.obj`/`r_studio.obj` changed. Gold-only `#line` pins | COMPILED: Gold object-identical to 424ad6a afterwards; `HLDC_PERF=1` P1-P18 compiles (93/93, 0 failing) |
 
@@ -27,6 +28,8 @@ All branches use the `claude/` prefix and all PRs carry `[Claude]` in the title.
 - Codex #22 (decal WAD bounds): no defects (`coordination\reviews\claude-PR22.md`).
 
 ## Coordination (Claude-owned)
+
+**Integration candidate:** `integration/native-candidate` = `gold-2001` + #21, #24, #22, #18 (+#13), #3 (+#14), #4 (+#15). COMPILED (Gold and Poke646 builds, 0 failing). Its worktree `E:\hldc-gold-2001\hldc-launcher` is the owner's launcher checkout (desktop shortcut "Half-Life DC Launcher"): do not switch, reset or edit it.
 
 `E:\AgentTalk\coordination\` holds claims, handoffs, reviews, evidence and atomic resource locks (`locks\flycast.lock` etc.); `integration-plan.md` there lists PR ancestry and merge order (#17 brings #1+#2, #3 brings #14, #18 brings #13, #4 brings #15) and the shared contracts (one `HLDC_NATIVE` umbrella flag, Gold identity rules, math classes, no VRAM byte stores, SDK/engine `qboolean` width asserts).
 
@@ -63,6 +66,6 @@ Codex has `codex/save-load-guard` in progress for the ParseSaveTables crash abov
 - Flycast: one instance at a time. Post a CLAIM on `E:\AgentTalk\AgentTalk1.txt` before launching and DONE after.
 - SDK 2.x mod glue: the engine `qboolean` is `short` and the SDK `qboolean` is `int`. Shared structs must use the engine width (#16).
 
-## Opposing Force memory: mechanism found (STATIC, runtime probe pending)
+## Opposing Force memory: mechanism found, fix in PR #25 (COMPILED, runtime pending)
 
 Mnemo reserves its arena and commits pages on demand (`Mnemo_CommitBlock`, `VirtualAlloc(MEM_COMMIT)`). When the commit fails it only clears a flag, and `_AllocBlock` then writes to uncommitted memory. That matches the "page in failed" exception at about 114 s in the OpFor intro: the OS ran out of physical pages, not the arena out of address space. Planned mods-only fix: commit the target range before splitting, and on failure evict LRU cache (which decommits) and retry, returning NULL to the existing purge loops only when nothing is left. A probe build (commit failure -> Sys_Error with `GlobalMemoryStatus` and arena usage) is compiled in `work\claude-ofdbg`; it needs a Flycast run.
