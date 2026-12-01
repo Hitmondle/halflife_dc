@@ -5,6 +5,7 @@
 > `git remote set-url origin https://github.com/pauljof/halflife_dc.git`, `git config user.name pauljof`, `git config user.email pauljof@users.noreply.github.com`, verify `gh auth status` shows `pauljof`, and use `--repo pauljof/halflife_dc` with `gh`.
 
 > **Claude's work (PRs #11-#16, reviews, open save-crash bug): see [`docs/claude-work.md`](claude-work.md).**
+> **Antigravity's work (PRs #4, #5, #8 P1-P18, #9, test requests): see [`docs/agent-handoff-antigravity.md`](agent-handoff-antigravity.md).**
 
 _Last updated: 2026-11-29_
 
