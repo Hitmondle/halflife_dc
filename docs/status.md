@@ -648,3 +648,9 @@ The direct-shell candidate build and first emulator run are complete; the initia
 An independent visual review and a second side-by-side inspection correct the preceding capture mapping: `t030.png` and `t180.png` show DCWin desktop icons; `t060.png` and `t120.png` show a plain teal client area with the taskbar and advancing clock still visible. Thus desktop content disappears in the two middle captures and is visible again at 180 seconds. This is evidence of an intermittent displayed-content/redraw state, not evidence of process exit, crash, reboot, OS failure, emulator stall, or a root cause. Capture timing, redraw, or shell visibility remain plausible alternatives. The reviewer did not repeat the emulator run; this is review of the same capture artifacts.
 
 The previous correction incorrectly said t060 showed the desktop and t180 was blank; use this sequence instead. **Evidence:** emulator captures; no independent repeat or hardware test. Next: check the capture script's file-to-time mapping, then repeat with explicit timestamps, Flycast logs, and live process checks before diagnosing stability.
+
+## Control-project README cross-check — 2026-12-01
+
+The upstream [`maximqaxd/wince-dc` README](https://github.com/maximqaxd/wince-dc) documents `dcshell.exe` as the default `AUTORUN` target and says the default image boots directly to the desktop. The direct-shell candidate's `AUTORUN=dcshell.exe` therefore matches the control project's documented default configuration. Our captures show that this build reaches the desktop, then has two intermediate teal-content captures before the desktop appears again at t180. This remains a local emulator observation; the upstream README is not evidence that this specific CDI is stable or that retail hardware behaves the same.
+
+Next: repeat the default configuration with live process/log capture to tell whether the intermittent frames come from the shell, emulator capture path, or another display transition.
