@@ -106,6 +106,10 @@ void SENTENCEG_Init (void)
 
 	Q_memset (rgpszrawsentence, 0, sizeof(rgpszrawsentence));
 
+#if HLDC_FULLGAME
+	// SDK 2.x game code numbers sentences from sentences.txt; the engine must index the same list
+	strcpy (sentence_path, "sound/sentences.txt");
+#else
 	// a map pack can drop in its own list
 	if (COM_FOpenFile ("sound/new_sentences.txt", &file) == -1)
 		strcpy (sentence_path, "sound/sentences.txt");
@@ -114,6 +118,7 @@ void SENTENCEG_Init (void)
 		Sys_CloseHandle (file);
 		strcpy (sentence_path, "sound/new_sentences.txt");
 	}
+#endif
 
 	p = (char *)COM_LoadFile (sentence_path, 5, &size);
 	sentence_data = p;

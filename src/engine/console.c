@@ -8,6 +8,7 @@
 #include <fcntl.h>
 #endif
 #include "quakedef.h"
+#include "hldc_prof.h"
 #include "ui.h"
 #include "winquake.h"
 
@@ -499,6 +500,10 @@ void Con_Printf( char* fmt, ... )
 	va_start(argptr, fmt);
 	vsprintf(msg, fmt, argptr);
 	va_end(argptr);
+
+#if HLDC_PROFILE
+	Prof_ConsoleText(msg);
+#endif
 
 	// Add to redirected message
 	if (sv_redirected != RD_NONE)

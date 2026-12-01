@@ -79,6 +79,12 @@ public:
 	int			m_dspan;
 
 	char			m_name[MAX_AUDIO_NAME];
+#if HLDC_PERF
+	LPDIRECTSOUNDBUFFER	m_cachedBuf;
+	int			m_cachedDsVol;
+	int			m_cachedDsPan;
+	DWORD			m_cachedDsFreq;
+#endif
 };
 
 // The audio manager. One instance, created by S_Init.

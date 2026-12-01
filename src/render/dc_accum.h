@@ -115,19 +115,67 @@ static __inline void DCV_FlushInline( void )
 			g_pAccumVerts, g_nAccumVertCount,
 			g_pAccumIndex, g_nAccumIndexCount,
 			g_dwAccumFlushFlags | D3DDP_DONOTLIGHT);
-		g_nAccumVertCount = 0;
+		PROF_DIP(-1, g_nAccumVertCount, g_nAccumIndexCount, g_dwAccumFlushFlags | D3DDP_DONOTLIGHT) g_nAccumVertCount = 0;
 		g_nAccumIndexCount = 0;
 	}
 }
 
+#if HLDC_PERF
+#define DCV_RS_CACHE_SIZE  148
+#define DCV_TSS_STAGES     2
+#define DCV_TSS_CACHE_SIZE 24
+extern DWORD g_dcvRsCache[DCV_RS_CACHE_SIZE];
+extern byte  g_dcvRsValid[DCV_RS_CACHE_SIZE];
+extern DWORD g_dcvTssCache[DCV_TSS_STAGES][DCV_TSS_CACHE_SIZE];
+extern byte  g_dcvTssValid[DCV_TSS_STAGES][DCV_TSS_CACHE_SIZE];
+void         DCV_InvalidateStateCache( void );
+void         DCV_InvalidateMathCache( void );
+void         DCV_SyncTransformShadow( int state, const D3DMATRIX *matrix );
+#define DCV_INVALIDATE_STATE_CACHE() DCV_InvalidateStateCache();
+#else
+#define DCV_INVALIDATE_STATE_CACHE()
+#endif
+
 static __inline void DCV_SetRenderState( D3DRENDERSTATETYPE state, DWORD value )
 {
 	DWORD current;
+#if HLDC_PERF
+	if ((unsigned int)state < DCV_RS_CACHE_SIZE)
+	{
+		if (g_dcvRsValid[state])
+		{
+			if (g_dcvRsCache[state] == value)
+				return;
+		}
+		else
+		{
+			g_pD3DDevice->lpVtbl->GetRenderState(g_pD3DDevice, state, &current);
+			g_dcvRsCache[state] = current;
+			g_dcvRsValid[state] = 1;
+			if (current == value)
+				return;
+		}
+		if (g_nAccumVertCount)
+			DCV_FlushInline();
+		g_pD3DDevice->lpVtbl->SetRenderState(g_pD3DDevice, state, value);
+		g_dcvRsCache[state] = value;
+		if (state == D3DRENDERSTATE_CULLMODE)
+		{
+			g_dcvRsValid[D3DRENDERSTATE_SWCULLMODE] = 0;
+			g_dcvRsValid[D3DRENDERSTATE_HWCULLMODE] = 0;
+		}
+		else if (state == D3DRENDERSTATE_SWCULLMODE || state == D3DRENDERSTATE_HWCULLMODE)
+		{
+			g_dcvRsValid[D3DRENDERSTATE_CULLMODE] = 0;
+		}
+		return;
+	}
+#endif
 	g_pD3DDevice->lpVtbl->GetRenderState(g_pD3DDevice, state, &current);
 	if (current != value)
 	{
 		if (g_nAccumVertCount)
-			DCV_FlushInline();
+			PROF_FLUSH_CALL(PRF_STATE, DCV_FlushInline());
 		g_pD3DDevice->lpVtbl->SetRenderState(g_pD3DDevice, state, value);
 	}
 }
@@ -135,11 +183,43 @@ static __inline void DCV_SetRenderState( D3DRENDERSTATETYPE state, DWORD value )
 static __inline void DCV_SetTextureStageState( DWORD stage, D3DTEXTURESTAGESTATETYPE type, DWORD value )
 {
 	DWORD current;
+#if HLDC_PERF
+	if (stage < DCV_TSS_STAGES && (unsigned int)type < DCV_TSS_CACHE_SIZE)
+	{
+		if (g_dcvTssValid[stage][type])
+		{
+			if (g_dcvTssCache[stage][type] == value)
+				return;
+		}
+		else
+		{
+			g_pD3DDevice->lpVtbl->GetTextureStageState(g_pD3DDevice, stage, type, &current);
+			g_dcvTssCache[stage][type] = current;
+			g_dcvTssValid[stage][type] = 1;
+			if (current == value)
+				return;
+		}
+		if (g_nAccumVertCount)
+			DCV_FlushInline();
+		g_pD3DDevice->lpVtbl->SetTextureStageState(g_pD3DDevice, stage, type, value);
+		g_dcvTssCache[stage][type] = value;
+		if (type == D3DTSS_ADDRESS)
+		{
+			g_dcvTssValid[stage][D3DTSS_ADDRESSU] = 0;
+			g_dcvTssValid[stage][D3DTSS_ADDRESSV] = 0;
+		}
+		else if (type == D3DTSS_ADDRESSU || type == D3DTSS_ADDRESSV)
+		{
+			g_dcvTssValid[stage][D3DTSS_ADDRESS] = 0;
+		}
+		return;
+	}
+#endif
 	g_pD3DDevice->lpVtbl->GetTextureStageState(g_pD3DDevice, stage, type, &current);
 	if (current != value)
 	{
 		if (g_nAccumVertCount)
-			DCV_FlushInline();
+			PROF_FLUSH_CALL(PRF_STATE, DCV_FlushInline());
 		g_pD3DDevice->lpVtbl->SetTextureStageState(g_pD3DDevice, stage, type, value);
 	}
 }

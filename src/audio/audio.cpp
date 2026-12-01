@@ -40,6 +40,13 @@ CAudio::CAudio ()
 
 	m_name[0] = 0;
 
+#if HLDC_PERF
+	m_cachedBuf = NULL;
+	m_cachedDsVol = 0x7FFFFFFF;
+	m_cachedDsPan = 0x7FFFFFFF;
+	m_cachedDsFreq = 0;
+#endif
+
 	g_pAudioMgr->Add (this);
 }
 
@@ -57,6 +64,9 @@ CAudio::~CAudio ()
 		m_pBuffer->Release ();
 		m_pBuffer = NULL;
 	}
+#if HLDC_PERF
+	m_cachedBuf = NULL;
+#endif
 }
 
 /*
@@ -142,7 +152,16 @@ void CAudio::UpdateVolume (void)
 
 	if (!m_spatial)
 	{
+#if HLDC_PERF
+		if (volume.value <= 0.0f)
+			m_dsvolume = DSBVOLUME_MIN;
+		else if (volume.value >= 1.0f)
+			m_dsvolume = DSBVOLUME_MAX;
+		else
+			m_dsvolume = (int)(log(volume.value) * 10.0f * 100.0f);
+#else
 		m_dsvolume = (int)(log(volume.value) * 10.0f * 100.0f);
+#endif
 	}
 	else if (m_entnum == cl.viewentity)
 	{
@@ -150,7 +169,19 @@ void CAudio::UpdateVolume (void)
 		if (m_volume <= 0)
 			m_dsvolume = DSBVOLUME_MIN;
 		else
+#if HLDC_PERF
+		{
+			float v = m_volume * volume.value;
+			if (v <= 0.0f)
+				m_dsvolume = DSBVOLUME_MIN;
+			else if (v >= 1.0f)
+				m_dsvolume = DSBVOLUME_MAX;
+			else
+				m_dsvolume = (int)(log(v) * 10.0f * 100.0f);
+		}
+#else
 			m_dsvolume = (int)(log(m_volume * volume.value) * 10.0f * 100.0f);
+#endif
 	}
 	else
 	{
@@ -175,6 +206,34 @@ void CAudio::UpdateVolume (void)
 
 		VectorSubtract (m_origin, listener_origin, dir);
 
+#if HLDC_PERF
+		{
+			float d2 = DotProduct(dir, dir);
+			float dist;
+			if (d2 > 0.0f)
+			{
+				float invDist = _InvSqrtA(d2);
+				dist = d2 * invDist;
+				dot = DotProduct(listener_right, dir) * invDist;
+			}
+			else
+			{
+				dist = 0.0f;
+				dot = listener_right[2];
+			}
+
+			gain = volume.value * ((1.0f - m_attenuation * dist) * m_volume);
+			if (m_speech)
+				gain *= 1.1f;
+
+			if (gain <= 0.0f)
+				m_dsvolume = DSBVOLUME_MIN;
+			else if (gain >= 1.0f)
+				m_dsvolume = DSBVOLUME_MAX;
+			else
+				m_dsvolume = (int)(log(gain) * 10.0f * 100.0f);
+		}
+#else
 		dot = DotProduct (listener_right, dir.Normalize());
 
 		gain = volume.value * ((1.0f - m_attenuation * (float)sqrt(DotProduct(dir, dir))) * m_volume);
@@ -185,6 +244,7 @@ void CAudio::UpdateVolume (void)
 			m_dsvolume = DSBVOLUME_MIN;
 		else
 			m_dsvolume = (int)(log(gain) * 10.0f * 100.0f);
+#endif
 
 		// the pan scale only changes when the cvar does
 		static float	last_sep = 0;
@@ -212,6 +272,43 @@ void CAudio::UpdateVolume (void)
 	if (!m_pBuffer)
 		return;
 
+#if HLDC_PERF
+	if (m_cachedBuf != m_pBuffer)
+	{
+		current = m_dsvolume;
+		hr = m_pBuffer->GetVolume ((LPLONG)&current);
+		if (hr != DS_OK)
+			S_DSoundError (hr);
+		m_cachedDsVol = current;
+
+		current = m_dspan;
+		hr = m_pBuffer->GetPan ((LPLONG)&current);
+		if (hr != DS_OK)
+			S_DSoundError (hr);
+		m_cachedDsPan = current;
+
+		m_cachedDsFreq = 0;
+		m_cachedBuf = m_pBuffer;
+	}
+
+	if (m_cachedDsVol != m_dsvolume)
+	{
+		hr = m_pBuffer->SetVolume (m_dsvolume);
+		if (hr != DS_OK)
+			S_DSoundError (hr);
+		else
+			m_cachedDsVol = m_dsvolume;
+	}
+
+	if (m_cachedDsPan != m_dspan)
+	{
+		hr = m_pBuffer->SetPan (m_dspan);
+		if (hr != DS_OK)
+			S_DSoundError (hr);
+		else
+			m_cachedDsPan = m_dspan;
+	}
+#else
 	current = m_dsvolume;
 	hr = m_pBuffer->GetVolume ((LPLONG)&current);
 	if (hr != DS_OK)
@@ -235,6 +332,7 @@ void CAudio::UpdateVolume (void)
 		if (hr != DS_OK)
 			S_DSoundError (hr);
 	}
+#endif
 }
 
 /*
@@ -256,6 +354,28 @@ void CAudio::SetPitch (int pitch)
 
 	freq = (DWORD)(((float)m_pitch / 100.0f) * (float)m_rate);
 
+#if HLDC_PERF
+	if (m_cachedBuf == m_pBuffer && m_cachedDsFreq != 0 && m_cachedDsFreq == freq)
+		return;
+
+	current = freq;
+	hr = m_pBuffer->GetFrequency (&current);
+	if (hr != DS_OK)
+		S_DSoundError (hr);
+
+	if (current != freq)
+	{
+		hr = m_pBuffer->SetFrequency (freq);
+		if (hr != DS_OK)
+			S_DSoundError (hr);
+		else if (m_cachedBuf == m_pBuffer)
+			m_cachedDsFreq = freq;
+	}
+	else if (m_cachedBuf == m_pBuffer)
+	{
+		m_cachedDsFreq = freq;
+	}
+#else
 	current = freq;
 	hr = m_pBuffer->GetFrequency (&current);
 	if (hr != DS_OK)
@@ -267,6 +387,7 @@ void CAudio::SetPitch (int pitch)
 		if (hr != DS_OK)
 			S_DSoundError (hr);
 	}
+#endif
 }
 
 /*

@@ -17,7 +17,11 @@ cvar_t* Cvar_FindVar( char* var_name )
 	cvar_t* var;
 
 	for (var = cvar_vars; var; var = var->next)
+#if HLDC_MODS
+		if (!Q_strcasecmp(var_name, var->name))
+#else
 		if (!Q_strcmp(var_name, var->name))
+#endif
 			return var;
 
 	return NULL;
@@ -127,6 +131,10 @@ void Cvar_Set( char* var_name, char* value )
 
 		while (*pszValue)
 		{
+#if HLDC_MODS
+			if (pszDest == szNew + sizeof(szNew) - 1)
+				break;
+#endif
 			if (*pszValue >= 32 && *pszValue <= 127)
 				*pszDest++ = *pszValue;
 			pszValue++;
@@ -166,10 +174,20 @@ void Cvar_Set( char* var_name, char* value )
 		SV_BroadcastPrintf("\"%s\" changed to \"%s\"\n", var_name, value);
 	}
 
+#if HLDC_MODS
+	/* The SDK caller may pass var->string or a substring of it. */
+	{
+		char *copy = Z_Malloc(Q_strlen(value) + 1);
+		Q_strcpy(copy, value);
+		Z_Free(var->string);
+		var->string = copy;
+	}
+#else
 	Z_Free(var->string);	// free the old value string
 
 	var->string = Z_Malloc(Q_strlen(value) + 1);
 	Q_strcpy(var->string, value);
+#endif
 	var->value = Q_atof(var->string);
 }
 
@@ -180,7 +198,11 @@ Cvar_SetValue
 */
 void Cvar_SetValue( char* var_name, float value )
 {
+#if HLDC_MODS
+	char val[64]; /* %f of any finite 32-bit float fits. */
+#else
 	char	val[32];
+#endif
 
 	sprintf(val, "%f", value);
 	Cvar_Set(var_name, val);

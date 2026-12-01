@@ -878,6 +878,11 @@ Switch to the named campaign and set up the map it starts on
 void Cmd_startgame_f( void )
 {
 	COM_ChangeGameDir(Cmd_Argv(1));
+#if HLDC_MODS
+	Decal_Init();	/* a mod may ship its own decals.wad; rebuild the merged list as CL_ParseChangeGame does */
+#else
+#line 880
+#endif
 	Cache_FreeAllLRU();
 	CL_Disconnect_f();
 	GL_UnloadTextures();
@@ -1731,7 +1736,7 @@ BOOL SaveGameSlot( const char* pSaveName, const char* pSaveComment, int fake )
 	pFile = Bopen(name, "rb");
 	Bclose(pFile);
 
-	if (!Zip_CompressFile(name, 9))
+	if (!PROF_ZONEV(PZ_ZIP, Zip_CompressFile(name, 9)))
 	{
 		// Out of room - send the player back to the memory card screen
 		VMU_SetSaveResult(VMU_SAVE_QUIET);
@@ -2086,7 +2091,7 @@ int Host_Load( const char* pName )
 	if (!FileExists(name))
 		Bfetch_disc(name);
 
-	if (Zip_DecompressFile(name, UNZIP_TEMP_FILE) != 1)
+	if (PROF_ZONEV(PZ_ZIP, Zip_DecompressFile(name, UNZIP_TEMP_FILE)) != 1)
 		return FALSE;
 
 	pFile = Sys_OpenHandle(UNZIP_TEMP_FILE, "rb");
@@ -2287,7 +2292,7 @@ SAVERESTOREDATA* SaveGamestate( void )
 	Bclose(pFile);
 
 	ZipSaveGame(Host_SaveGameDirectory(), sv.name);
-	Zip_CompressFile(name, 5);
+	PROF_ZONEV(PZ_ZIP, Zip_CompressFile(name, 5));
 
 	EntityPatchWrite(pSaveData, sv.name);
 
@@ -2389,7 +2394,7 @@ SAVERESTOREDATA* LoadSaveData( const char* level )
 	}
 	Sys_CloseHandle(pFile);
 
-	if (Zip_DecompressFile(name, UNZIP_TEMP_FILE) != 1)
+	if (PROF_ZONEV(PZ_ZIP, Zip_DecompressFile(name, UNZIP_TEMP_FILE)) != 1)
 	{
 		Con_Printf("ERROR: couldn't open %s.\n", name);
 		return NULL;

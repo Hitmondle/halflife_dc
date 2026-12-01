@@ -345,6 +345,19 @@ void R_LightSurfPoint( msurface_t* surf, int ds, int dt, colorVec* c )
 				if (t == dt)
 				{
 					float		pos = (float)(n - 1) * ds * recip;
+#if HLDC_PERF
+					int			fi = (int)pos;
+					int			ci = fi + (pos > (float)fi);
+					float		frac = pos - (float)fi;
+					int			ci3 = ci * 3, fi3 = fi * 3;
+					int			rf = lt2ptr[fi3], gf = lt2ptr[fi3 + 1], bf = lt2ptr[fi3 + 2];
+
+					r = g_GammaTable256[(int)((float)rf * (1.0f - frac) + (float)lt2ptr[ci3] * frac + 0.5f)];
+					g = g_GammaTable256[(int)((float)gf * (1.0f - frac) + (float)lt2ptr[ci3 + 1] * frac + 0.5f)];
+					b = g_GammaTable256[(int)((float)bf * (1.0f - frac) + (float)lt2ptr[ci3 + 2] * frac + 0.5f)];
+					if (maps + 1 >= MAXLIGHTMAPS || surf->styles[maps + 1] == 255)
+						break;
+#else
 					int			fi = (int)floor(pos);
 					int			ci = (int)ceil(pos);
 					float		frac = pos - (float)fi;
@@ -358,6 +371,7 @@ void R_LightSurfPoint( msurface_t* surf, int ds, int dt, colorVec* c )
 					g = g_GammaTable256[(int)((float)gf * inv + (float)gc * frac + 0.5f)];
 					bc = lt2ptr[ci3 + 2]; bf = lt2ptr[fi3 + 2];
 					b = g_GammaTable256[(int)((float)bf * inv + (float)bc * frac + 0.5f)];
+#endif
 				}
 
 				lt2ptr += n * 3;
@@ -422,6 +436,33 @@ colorVec RecursiveLightPoint( mnode_t* node, vec_t* start, vec_t* end )
 	c.b = 0;
 	c.a = 0;
 
+#if HLDC_PERF
+	while (1)
+	{
+		if (node->contents < 0)		// didn't hit anything
+			return c;
+
+		plane = node->plane;
+		if (plane->type < 3)
+		{
+			front = start[plane->type] - plane->dist;
+			back = end[plane->type] - plane->dist;
+		}
+		else
+		{
+			front = DotProduct(start, g_planeNormalTable[plane->normalindex].normal) - plane->dist;
+			back = DotProduct(end, g_planeNormalTable[plane->normalindex].normal) - plane->dist;
+		}
+		side = front < 0;
+
+		if ((back < 0) == side)
+		{
+			node = node->children[side];
+			continue;
+		}
+		break;
+	}
+#else
 	if (node->contents < 0)		// didn't hit anything
 		return c;
 
@@ -435,6 +476,7 @@ colorVec RecursiveLightPoint( mnode_t* node, vec_t* start, vec_t* end )
 
 	if ((back < 0) == side)
 		return RecursiveLightPoint(node->children[side], start, end);
+#endif
 
 	frac = front / (front - back);
 	mid[0] = start[0] + (end[0] - start[0]) * frac;
@@ -446,8 +488,10 @@ colorVec RecursiveLightPoint( mnode_t* node, vec_t* start, vec_t* end )
 	if (c.r != 0 || c.g != 0 || c.b != 0)
 		return c;		// hit something
 
+#if !HLDC_PERF
 	if ((back < 0) == side)		// didn't hit anuthing
 		return c;
+#endif
 
 // check for impact on this node
 	VectorCopy(mid, lightspot);

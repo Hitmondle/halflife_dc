@@ -14,6 +14,12 @@
 #include <platutil.h>
 #include <dbt.h>
 #include "vmu.h"
+#include "hldc_prof.h"
+#if HLDC_PROFILE
+// Compiled into this unit so release builds carry no trace of it (even an empty
+// translation unit adds 128 bytes of .rdata with this compiler).
+#include "../engine/hldc_prof.c"
+#endif
 
 #pragma intrinsic(fabsf)
 
@@ -204,6 +210,46 @@ so faded polygons dim with the screen.
 */
 void DCV_SetWorldLight( float *dir, float *color, float *ambient )
 {
+#if HLDC_PERF
+	float alpha = (float)(g_dwAccumCurrentDiffuse >> 24) * (1.0f / 255.0f);
+	float er = ambient[0] + color[0] * 0.4f;
+	float eg = ambient[1] + color[1] * 0.4f;
+	float eb = ambient[2] + color[2] * 0.4f;
+
+	if (g_lightData[0].dcvColor.r != color[0] ||
+		g_lightData[0].dcvColor.g != color[1] ||
+		g_lightData[0].dcvColor.b != color[2] ||
+		g_lightData[0].dvDirection.x != dir[0] ||
+		g_lightData[0].dvDirection.y != dir[1] ||
+		g_lightData[0].dvDirection.z != dir[2])
+	{
+		g_lightData[0].dcvColor.r = color[0];
+		g_lightData[0].dcvColor.g = color[1];
+		g_lightData[0].dcvColor.b = color[2];
+		g_lightData[0].dvDirection.x = dir[0];
+		g_lightData[0].dvDirection.y = dir[1];
+		g_lightData[0].dvDirection.z = dir[2];
+		g_pLights[0]->lpVtbl->SetLight(g_pLights[0], (LPD3DLIGHT)&g_lightData[0]);
+	}
+
+	if (g_backgroundMaterialData.diffuse.r != 0.6f ||
+		g_backgroundMaterialData.diffuse.g != 0.6f ||
+		g_backgroundMaterialData.diffuse.b != 0.6f ||
+		g_backgroundMaterialData.diffuse.a != alpha ||
+		g_backgroundMaterialData.emissive.r != er ||
+		g_backgroundMaterialData.emissive.g != eg ||
+		g_backgroundMaterialData.emissive.b != eb)
+	{
+		g_backgroundMaterialData.diffuse.r = 0.6f;
+		g_backgroundMaterialData.diffuse.g = 0.6f;
+		g_backgroundMaterialData.diffuse.b = 0.6f;
+		g_backgroundMaterialData.diffuse.a = alpha;
+		g_backgroundMaterialData.emissive.r = er;
+		g_backgroundMaterialData.emissive.g = eg;
+		g_backgroundMaterialData.emissive.b = eb;
+		g_pBackgroundMaterial->lpVtbl->SetMaterial(g_pBackgroundMaterial, &g_backgroundMaterialData);
+	}
+#else
 	g_lightData[0].dcvColor.r = color[0];
 	g_lightData[0].dcvColor.g = color[1];
 	g_lightData[0].dcvColor.b = color[2];
@@ -220,10 +266,22 @@ void DCV_SetWorldLight( float *dir, float *color, float *ambient )
 	g_backgroundMaterialData.emissive.g = ambient[1] + color[1] * 0.4f;
 	g_backgroundMaterialData.emissive.b = ambient[2] + color[2] * 0.4f;
 	g_pBackgroundMaterial->lpVtbl->SetMaterial(g_pBackgroundMaterial, &g_backgroundMaterialData);
+#endif
 }
 
 void DCV_SetDlight( int index, float *origin, float *color, float radius )
 {
+#if HLDC_PERF
+	if (g_lightData[index].dwFlags == (D3DLIGHT_ACTIVE | D3DLIGHT_NO_SPECULAR) &&
+		g_lightData[index].dcvColor.r == color[0] &&
+		g_lightData[index].dcvColor.g == color[1] &&
+		g_lightData[index].dcvColor.b == color[2] &&
+		g_lightData[index].dvPosition.x == origin[0] &&
+		g_lightData[index].dvPosition.y == origin[1] &&
+		g_lightData[index].dvPosition.z == origin[2] &&
+		g_lightData[index].dvRange == radius)
+		return;
+#endif
 	g_lightData[index].dcvColor.r = color[0];
 	g_lightData[index].dcvColor.g = color[1];
 	g_lightData[index].dcvColor.b = color[2];
@@ -237,6 +295,10 @@ void DCV_SetDlight( int index, float *origin, float *color, float radius )
 
 void DCV_DisableDlight( int index )
 {
+#if HLDC_PERF
+	if (g_lightData[index].dwFlags == D3DLIGHT_NO_SPECULAR)
+		return;
+#endif
 	g_lightData[index].dwFlags = D3DLIGHT_NO_SPECULAR;
 	g_pLights[index]->lpVtbl->SetLight(g_pLights[index], (LPD3DLIGHT)&g_lightData[index]);
 }
@@ -616,8 +678,14 @@ void DCV_Flip( void )
 {
 	DCV_DrawScreenSaver();
 	DCV_UpdateMeters();
+#if HLDC_PROFILE
+	Prof_Draw();
+#endif
 	DCV_FlushInline();
 	g_pddsPrimary->lpVtbl->Flip(g_pddsPrimary, NULL, DDFLIP_WAIT);
+#if HLDC_PROFILE
+	Prof_FrameMark();
+#endif
 	DCV_AddMeterTimed(COLOR_OPAQUE_WHITE);
 	DCV_DrawCurrentProgress();
 	DCV_SetPackedColor(COLOR_OPAQUE_WHITE);
@@ -640,7 +708,7 @@ qboolean DCV_InitDirect3D( void )
 
 	// create the device and read its caps, preferring hardware
 	g_pDD4->lpVtbl->QueryInterface(g_pDD4, &IID_IDirect3D3, (LPVOID*)&g_pD3D);
-	g_pD3D->lpVtbl->CreateDevice(g_pD3D, &IID_IDirect3DHALDevice, g_pddsBack, &g_pD3DDevice, NULL);
+	g_pD3D->lpVtbl->CreateDevice(g_pD3D, &IID_IDirect3DHALDevice, g_pddsBack, &g_pD3DDevice, NULL); DCV_INVALIDATE_STATE_CACHE()
 
 	g_d3dHELDeviceDesc.dwSize = sizeof(D3DDEVICEDESC);
 	g_d3dHWDeviceDesc.dwSize  = sizeof(D3DDEVICEDESC);

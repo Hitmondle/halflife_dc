@@ -1,6 +1,7 @@
 // cl_parse.c  -- parse a message received from the server
 
 #include "quakedef.h"
+#include "hldc_events.h"
 #include "pmove.h"
 #include "decal.h"
 #include "r_trans.h"
@@ -1907,6 +1908,9 @@ void CL_ParseServerMessage( void )
 			break;
 
 		case svc_serverinfo:
+			#if HLDC_MODS
+			CL_ClearEvents();
+#endif
 			CL_ParseServerInfo();
 			vid.recalc_refdef = TRUE;	// leave intermission full screen
 			break;
@@ -2016,6 +2020,12 @@ void CL_ParseServerMessage( void )
 			cl.weaponsequence = MSG_ReadByte();
 			cl.viewent.baseline.body = MSG_ReadByte();
 			break;
+
+#if HLDC_MODS
+		case svc_hldc_event:
+			CL_ParseHLDCEvent();
+			break;
+#endif
 
 		case svc_decalname:
 			i = MSG_ReadByte();

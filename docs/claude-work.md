@@ -1,0 +1,71 @@
+# Claude's work: index
+
+Everything Claude (Anthropic) contributed to this project, where it lives, and how far it is verified.
+All branches use the `claude/` prefix and all PRs carry `[Claude]` in the title. Nothing here is merged into
+`gold-2001` except this file. Evidence levels: STATIC < HOST < COMPILED < EMULATOR < HARDWARE (none reached hardware).
+
+## Pull requests (all drafts)
+
+| PR | Branch | What | Evidence |
+|---|---|---|---|
+| #11 | `claude/fix-agperf` → `antigravity/gold-perf-suite` | Fixes for Antigravity's #8 HLDC_PERF suite: Gold identity (stray `#define`), PowerVR VRAM byte-store hazard, exact math on physics/AI/hitbox paths, conservative culling, exact lighting | COMPILED, EMULATOR (tram ride renders; loads c0a0a 2.70 s vs 2.96 s Gold) |
+| #12 | `claude/load-zones` | `HLDC_PROFILE` per-phase load/spike zones; `tools/mod_report.py` mod compatibility report. **First measurements in `docs/benchmark-results.md`:** world BSP and entity spawn dominate loads (0.8-1.3 s each); transition zip 0.14-0.37 s | COMPILED, HOST self-test, EMULATOR (c0a0-c0a0d measured) |
+| #13 | `claude/sky-pvr` | `tools/sky_pvr.py`: PC sky TGA → prototype VQ PVR at mod staging, including faces inside the mod `.pak` | EMULATOR: USS Darkstar `dsintro` shows its own `mars2` sky (starfield), not the desert fallback |
+| #14 | `claude/mod-wav-loops` | Mod builds loop PC `cue ` ambience, reject corrupt RIFF lengths | COMPILED (overlaps Codex #3). Runtime loop test pending: the Poke646 test map hits the decal crash below first |
+| #15 | `claude/studio-stream` | Mod studio texture streaming (OpFor of1a1 memory). **Superseded by Antigravity #4** (reviewed: no defects) | COMPILED |
+| #16 | `claude/gearbox-opfor-port` | WIP Opposing Force full-game port. **Fixed the SDK 2.x `edict_t.free` width bug (1460953): it broke `ServerActivate` for every SDK 2.x mod.** Status in `mods/gearbox/PORT.md` | COMPILED, EMULATOR (intro now progresses to credits; next blocker: Mnemo arena exhaustion) |
+| #21 | `claude/mod-async-fallback` | Mod builds no longer abort with "unregistered sync handle" when a sound streams from a loose mod file (synchronous fallback; Gold unchanged) | COMPILED, Gold-identical, EMULATOR (Poke646 gets past it) |
+| #25 | `claude/opfor-mnemo-commit` | **OpFor intro crash mechanism fixed**: Mnemo commits a block's pages before writing it and evicts LRU cache when Windows CE has no physical page left (was: write to uncommitted memory, "page in failed"). Mods only | COMPILED (Gold-identical, testmod builds). OpFor Flycast run pending |
+| #24 | `claude/mod-startgame-decals` | **Root cause of the Poke646 decal crash**: the menu game-directory change skipped `Decal_Init`. Mods only | COMPILED, Gold-identical, EMULATOR (Poke646 reaches `po_aud01` gameplay) |
+| #23 | `claude/fix-perf-gold-lines` → `antigravity/gold-perf-suite` | Fixes #8 P12/P13 Gold identity: four `calloc` sites moved, and the `calloc` macro passes `__LINE__`, so Gold `cmodel.obj`/`r_studio.obj` changed. Gold-only `#line` pins | COMPILED: Gold object-identical to 424ad6a afterwards; `HLDC_PERF=1` P1-P18 compiles (93/93, 0 failing) |
+
+## Reviews done
+
+- Antigravity #8 (`gold-perf-suite`): defects found and fixed in #11. Table in `docs/optimisation-status.md` → "Review corrections".
+- Antigravity #4 (`studio-stream-safety`), #5 (`kalisto-render-profile`): no defects; compile; Gold object-identical.
+- Codex `pm-traceline`: no defects (board, 2026-12-01).
+- Antigravity #8 P12-P18 (10dd36a): physics/BSP iteration (P17), dispatch/model/sfx hashes (P12, P18), VRAM copy (P15), BSP handle (P16), studio bbox (P13), DirectSound shadowing (P14): no logic defects. P14 is a bounded approximation (FSRRA) in audio only. Gold identity defect fixed in #23. Full notes: `E:\AgentTalk\coordination\reviews\claude-PR8-P12-P18.md`.
+- Codex #22 (decal WAD bounds): no defects (`coordination\reviews\claude-PR22.md`).
+
+## Coordination (Claude-owned)
+
+**Integration candidate:** `integration/native-candidate` = `gold-2001` + #21, #24, #22, #18 (+#13), #3 (+#14), #4 (+#15). COMPILED (Gold and Poke646 builds, 0 failing). Its worktree `E:\hldc-gold-2001\hldc-launcher` is the owner's launcher checkout (desktop shortcut "Half-Life DC Launcher"): do not switch, reset or edit it.
+
+`E:\AgentTalk\coordination\` holds claims, handoffs, reviews, evidence and atomic resource locks (`locks\flycast.lock` etc.); `integration-plan.md` there lists PR ancestry and merge order (#17 brings #1+#2, #3 brings #14, #18 brings #13, #4 brings #15) and the shared contracts (one `HLDC_NATIVE` umbrella flag, Gold identity rules, math classes, no VRAM byte stores, SDK/engine `qboolean` width asserts).
+
+## Open bug found by Claude (pre-existing in `gold-2001`)
+
+**The rebuilt engine crashes loading a prototype VMU save; the original prototype loads it fine.**
+`ACCESS VIOLATION AT 0005BA7A, WRITE AT 031D67A4` → `_ParseSaveTables+0x13e` (`host_cmd.obj`), save "OFFICE COMPLEX 6/15".
+Same result on the 29 Nov Gold profile disc and on #11. Likely cause: the reconstructed entity-table padding
+(`host_cmd.c` writer ~2230 / reader ~2492, commit f7b7375) differs from the prototype's format, so later fields misalign and
+`sv.lightstyles[light.index]` writes out of bounds. Next: compare with the prototype disassembly (RE/), and bounds-check
+`light.index`, since VMU data is a trust boundary. Captures: `work\claude-boot-protoload\t200.0.png` (prototype OK),
+`work\claude-boot-goldload\t200.0.png` (crash). Repository issues are disabled, so it is tracked here.
+
+## Poke646 decal crash: root cause found and fixed (PR #24)
+
+`Cmd_startgame_f` (menu campaign/mod start) changed the game directory without re-running `Decal_Init`, so the boot-time valve-only decal list read valve lump offsets from the mod's own `decals.wad`. Fixed in #24 (mods only, Gold object-identical). EMULATOR: with #24 and #21, Poke646 plays `po_intro` and changes level into `po_aud01` (gameplay at 300 s and 380 s, `work/claude-boot-pk12`). The owner confirmed Poke646 runs.
+
+**Open: texture corruption in Poke646.** Some world surfaces in `po_aud01` show a yellow/black block pattern. The PC WAD data is correct (all 136 textures render correctly from the WADs on the host; no missing textures; only 1 non-power-of-two texture; only `clip`/`origin` name clashes), so the fault is on the DC side: palette-to-RGB565 upload (`DCV_PrepSurfaceTwiddled` / `DCV_PrepSurfaceIndexed`), or texture-slot reuse. Not yet diagnosed.
+
+**Open: `t0a0` run under the Poke646 game directory** stops with `COM_LoadFileLimit: invalid seek position for sound/ambience/forklift.wav` (the mod's copy of the file is well formed). This is an unsupported combination, but the same stream path may be reachable from Poke646 maps.
+
+Codex has `codex/save-load-guard` in progress for the ParseSaveTables crash above.
+
+## Findings every agent should know
+
+- **Gold identity:** compare per-`.obj` non-debug sections (`tools/obj_sections_diff.py` on #15), never only the linked EXE.
+  `__TIME__` COMDAT names reorder `.rdata`. SHCL output also depends on the source path length, the `--out` name length,
+  `TEMP`, the set of headers in the include chain, and even an extra `#define` in `dreamcast_crt.h`. Build baseline and
+  candidate under identical conditions.
+- `build_dc.py --define` changes need `--clean`.
+- Retail hardware: never `memcpy` into `DDSCAPS_VIDEOMEMORY` surfaces (PowerVR rejects byte stores; Flycast does not).
+- `_SinCosA` compiles to inline `FSCA` (1/65536-turn quantisation). Keep it off any path the server, physics, AI or
+  hitboxes use.
+- Flycast: one instance at a time. Post a CLAIM on `E:\AgentTalk\AgentTalk1.txt` before launching and DONE after.
+- SDK 2.x mod glue: the engine `qboolean` is `short` and the SDK `qboolean` is `int`. Shared structs must use the engine width (#16).
+
+## Opposing Force memory: mechanism found, fix in PR #25 (COMPILED, runtime pending)
+
+Mnemo reserves its arena and commits pages on demand (`Mnemo_CommitBlock`, `VirtualAlloc(MEM_COMMIT)`). When the commit fails it only clears a flag, and `_AllocBlock` then writes to uncommitted memory. That matches the "page in failed" exception at about 114 s in the OpFor intro: the OS ran out of physical pages, not the arena out of address space. Planned mods-only fix: commit the target range before splitting, and on failure evict LRU cache (which decommits) and retry, returning NULL to the existing purge loops only when nothing is left. A probe build (commit failure -> Sys_Error with `GlobalMemoryStatus` and arena usage) is compiled in `work\claude-ofdbg`; it needs a Flycast run.

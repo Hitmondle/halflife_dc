@@ -9,13 +9,19 @@
 #define PM_STUDIO_BOX		0x00000002		// Use boxes for non-complex studio models (even in traceline)
 #define PM_GLASS_IGNORE		0x00000004		// Ignore entities with non-normal rendermode
 
+#if HLDC_MODS
+// HL 1999-2000 SDK flags for PM_TraceLine (not PM_PlayerMove trace flags).
+#define PM_TRACELINE_ANYVISIBLE		0
+#define PM_TRACELINE_PHYSENTSONLY	1
+#endif
+
 typedef struct
 {
 	vec3_t	normal;
 	float	dist;
 } pmplane_t;
 
-typedef struct
+typedef struct pmtrace_s	// tag so SDK 2.x code can name it (event_api.h); layout unchanged
 {
 	qboolean	allsolid;	      // if true, plane is not valid
 	qboolean	startsolid;	      // if true, the initial point was in a solid area
@@ -32,7 +38,7 @@ typedef struct
 
 #define	MAX_PHYSENTS 600 		  // Must have room for all entities in the world.
 #define	MAX_MOVEENTS 16		  // Pushers the player can be standing on.
-typedef struct
+typedef struct physent_s	// tag so SDK 2.x code can name it (event_api.h); layout unchanged
 {
 	vec3_t			origin;               // Model's origin in world coordinates.
 	model_t*		model;		          // only for bsp models
@@ -164,6 +170,9 @@ int PM_WaterEntity( vec_t* p );
 int PM_TruePointContents( vec_t* p );
 int PM_TestPlayerPosition( float* pos );
 pmtrace_t PM_PlayerMove( vec_t* start, vec_t* end, int traceFlags );
+#if HLDC_MODS
+pmtrace_t PM_PlayerMoveMod( vec_t* start, vec_t* end, physent_t* ents, int count, int ignoreEnt );
+#endif
 pmtrace_t PM_PlayerMove2( vec_t* start, vec_t* end );
 
 hull_t* PM_HullOffsetForBsp( physent_t* pe, vec_t* offset );

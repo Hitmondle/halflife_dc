@@ -155,6 +155,29 @@ typedef struct entvars_s
 	float		radsuit_finished;
 
 	edict_t* pContainingEntity;
+#if HLDC_MODS
+	// SDK 2.x fields that newer mod game code uses (hlsdk-portable). Appended so every existing
+	// offset stays put; the engine only allocates and zeroes them, the game code owns their meaning.
+	vec3_t		endpos;
+	vec3_t		startpos;
+	float		impacttime;
+	float		starttime;
+	int			playerclass;
+	float		maxspeed;
+	float		fov;
+	int			weaponanim;
+	int			pushmsec;
+	int			bInDuck;
+	int			flTimeStepSound;
+	int			flSwimTime;
+	int			flDuckTime;
+	int			oldbuttons;
+	int			groupinfo;
+	int			iuser1, iuser2, iuser3, iuser4;
+	float		fuser1, fuser2, fuser3, fuser4;
+	vec3_t		vuser1, vuser2, vuser3, vuser4;
+	edict_t		*euser1, *euser2, *euser3, *euser4;
+#endif
 } entvars_t;
 
 #endif // PROGDEFS_H

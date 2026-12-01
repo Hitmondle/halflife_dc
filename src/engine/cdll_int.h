@@ -103,7 +103,11 @@ typedef struct cl_enginefuncs_s
 	void	(*pfnSetCrosshair)		(HSPRITE_t hspr, wrect_t rc, int r, int g, int b);
 
 	// cvar handlers
+#if HLDC_MODS
+	struct cvar_s *(*pfnRegisterVariable)(char *name, char *value, int flags);
+#else
 	int		(*pfnRegisterVariable)  (char* szName, char* szValue, int flags);
+#endif
 	float	(*pfnGetCvarFloat)		(char* szName);
 	char* (*pfnGetCvarString)		(char* szName);
 
@@ -130,6 +134,56 @@ typedef struct cl_enginefuncs_s
 	void  (*pfnConsolePrint) ( const char *string );
 	void  (*pfnCenterPrint) ( const char *string );
 
+#if HLDC_MODS
+	// SDK 2.x members the DC engine implements for mod client code. Appended, so the DC layout above is
+	// unchanged; filled by ClientDLL_Init and handed to the client's Initialize().
+	void  (*pfnHookEvent) ( char *name, void (*pfnEvent)( struct event_args_s *args ) );
+	unsigned short (*pfnPrecacheEvent) ( int type, const char *psz );
+	void  (*pfnPlaybackEvent) ( int flags, const struct edict_s *pInvoker, unsigned short eventindex, float delay,
+		float *origin, float *angles, float fparam1, float fparam2, int iparam1, int iparam2, int bparam1, int bparam2 );
+	struct event_api_s *pEventAPI;
+
+	// SDK 2.x client engine functions HUD and event code use most (src/engine/hldc_clapi.c).
+	struct cl_entity_s *(*GetLocalPlayer)( void );
+	struct cl_entity_s *(*GetViewModel)( void );
+	struct cl_entity_s *(*GetEntityByIndex)( int idx );
+	float	(*GetClientTime)( void );
+	float	(*pfnGetClientOldTime)( void );
+	void	(*GetViewAngles)( float *angles );
+	void	(*SetViewAngles)( const float *angles );
+	int		(*GetMaxClients)( void );
+	const char *(*pfnGetLevelName)( void );
+	const char *(*pfnGetGameDirectory)( void );
+	struct cvar_s *(*pfnGetCvarPointer)( const char *szName );
+	char*	(*COM_ParseFile)( const char *data, const char *token );
+	const char *(*ServerInfo_ValueForKey)( const char *key );
+	const char *(*PlayerInfo_ValueForKey)( int playerNum, const char *key );
+	void	(*Con_NPrintf)( int pos, const char *fmt, ... );
+	int		(*CheckParm)( const char *parm, const char **ppnext );
+	float	(*GetClientMaxspeed)( void );
+	int		(*IsNoClipping)( void );
+	void	(*pfnWeaponAnim)( int iAnim, int body );
+	struct model_s *(*CL_LoadModel)( const char *modelname, int *index );
+	struct model_s *(*pfnGetModelByIndex)( int index );
+	float	(*pfnGetGravity)( void );
+	const char *(*Key_LookupBinding)( const char *pBinding );
+	int		(*Con_IsVisible)( void );
+	void	(*pfnGetScreenFade)( struct screenfade_s *fade );
+	void	(*pfnSetScreenFade)( struct screenfade_s *fade );
+	void	(*pfnPlaySoundByNameAtLocation)( const char *szSound, float volume, const float *origin );
+	void	(*pfnPlaySoundByNameAtPitch)( const char *szSound, float volume, int pitch );
+	byte*	(*COM_LoadFile)( const char *path, int usehunk, int *pLength );
+	void	(*COM_FreeFile)( void *buffer );
+	float	(*pfnRandomFloat)( float flLow, float flHigh );
+	int		(*pfnRandomLong)( int lLow, int lHigh );
+	int (*Cmd_Argc)( void );
+	char *(*Cmd_Argv)( int arg );
+	void (*Cvar_Set)( char *name, char *value );
+	void (*Cvar_SetValue)( char *name, float value );
+	struct cvar_s *(*GetFirstCvarPtr)( void );
+	struct model_s *(*GetSpritePointer)( HSPRITE_t hSprite );
+	struct pmtrace_s *(*PM_TraceLine)( float *start, float *end, int flags, int usehull, int ignore_pe );
+#endif
 } cl_enginefunc_t;
 
 

@@ -15,6 +15,10 @@
 #include "sys.h"
 #include "text_draw.h"
 #include "vmu.h"
+#include "hldc_events.h"
+#if HLDC_MODS
+#include "hldc_events.c"	/* compiled here so the Gold build carries no trace of it */
+#endif
 
 #ifdef _WIN32_WCE
 #pragma optimize("", off)
@@ -1485,6 +1489,9 @@ void _Host_Frame( float time )
 
 	// fetch results from server
 	CL_ReadPackets();
+#if HLDC_MODS
+	CL_FireEvents();
+#endif
 
 	if (cls.state == ca_active)
 	{
@@ -1941,6 +1948,10 @@ void Host_Shutdown( void )
 		return;
 	}
 	isdown = TRUE;
+
+#if HLDC_MODS
+	HLDC_GameShutdown();
+#endif
 
 	Master_Shutdown(TRUE);
 

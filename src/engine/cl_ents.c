@@ -1,6 +1,7 @@
 // cl_ents.c -- entity parsing and management
 
 #include "quakedef.h"
+#include "hldc_prof.h"
 #include "cl_demo.h"
 #include "cl_tent.h"
 #include "pr_cmds.h"
@@ -424,6 +425,17 @@ void CL_ParsePacketEntities( qboolean delta )
 
 		// Clear loading plaque.
 		CL_SignonReply();
+#if HLDC_PROFILE
+		Prof_LoadEnd();
+#endif
+#if HLDC_MODS
+		{
+			// Per-map mod script, e.g. TESTMOD/maps/c0a0.cfg; a missing file is harmless.
+			char base[MAX_OSPATH];
+			COM_FileBase(cl.worldmodel->name, base);
+			Cbuf_AddText(va("exec maps/%s.cfg\n", base));
+		}
+#endif
 	}
 
 	// Frame # of packet we are deltaing to

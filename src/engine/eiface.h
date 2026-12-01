@@ -369,5 +369,19 @@ typedef struct
 
 typedef int	(*APIFUNCTION)( DLL_FUNCTIONS *pFunctionTable, int interfaceVersion );
 
+#if HLDC_MODS
+typedef struct NEW_DLL_FUNCTIONS_s
+{
+	void	(*pfnOnFreeEntPrivateData)( edict_t *pEnt );
+	void	(*pfnGameShutdown)( void );
+	int		(*pfnShouldCollide)( edict_t *pentTouched, edict_t *pentOther );
+	void	(*pfnCvarValue)( const edict_t *pEnt, const char *value );
+	void	(*pfnCvarValue2)( const edict_t *pEnt, int requestID, const char *cvarName, const char *value );
+} NEW_DLL_FUNCTIONS;
+
+#define NEW_DLL_FUNCTIONS_VERSION	1
+typedef int (*NEW_DLL_FUNCTIONS_FN)( NEW_DLL_FUNCTIONS *pFunctionTable, int *interfaceVersion );
+#endif
+
 
 #endif EIFACE_H

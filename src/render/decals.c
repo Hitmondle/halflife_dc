@@ -24,6 +24,9 @@ void Draw_CacheWadInitFromFile( int *h, int len, char *name, int cacheMax, cache
 
 extern cvar_t violence_hblood;
 
+/* Preserve Gold allocator site IDs when HLDC_MODS-only blocks shift source lines. */
+#define DRAW_MNEMO_ALLOC(size, line) MnemoAllocDbg(size, __FILE__, line)
+
 typedef struct lumplist_s
 {
 	lumpinfo_t			*lump;
@@ -49,7 +52,7 @@ void Draw_DecalShutdown( void )
 
 void Draw_AllocateCache( cachewad_t *wad, int cacheMax, int temporary )
 {
-	wad->cache = (cacheentry_t *)MnemoAllocDbg(cacheMax * sizeof(cacheentry_t), __FILE__, __LINE__);
+	wad->cache = (cacheentry_t *)DRAW_MNEMO_ALLOC(cacheMax * sizeof(cacheentry_t), 52);
 	memset(wad->cache, 0, cacheMax * sizeof(cacheentry_t));
 	wad->tempWad = temporary;
 }
@@ -101,7 +104,15 @@ void Draw_CacheWadInitFromFile( int *h, int len, char *name, int cacheMax, cache
 	wadinfo_t	header;
 	int			i;
 
+#if HLDC_MODS
+	if (len < sizeof(header) || Sys_FileRead(h[2], &header, sizeof(header)) != sizeof(header))
+	{
+		Sys_Error("Truncated WAD header in %s\n", name);
+		return;
+	}
+#else
 	Sys_FileRead(h[2], &header, sizeof(header));
+#endif
 
 	if (header.identification[0] != 'W'
 	  || header.identification[1] != 'A'
@@ -109,14 +120,44 @@ void Draw_CacheWadInitFromFile( int *h, int len, char *name, int cacheMax, cache
 	  || header.identification[3] != '3')
 	{
 		Sys_Error("Wad file %s doesn't have WAD3 id\n", name);
+#if HLDC_MODS
+		return;
+#endif
 	}
 
-	wad->lumps = (lumpinfo_t*)MnemoAllocDbg(len - header.infotableofs, __FILE__, __LINE__);
+#if HLDC_MODS
+	if (cacheMax < 0 || header.numlumps < 0 || header.numlumps > cacheMax ||
+		header.infotableofs < sizeof(header) ||
+		header.infotableofs > len ||
+		header.numlumps > (len - header.infotableofs) / sizeof(lumpinfo_t))
+	{
+		Sys_Error("Invalid WAD directory in %s\n", name);
+		return;
+	}
+#endif
+
+	wad->lumps = (lumpinfo_t*)DRAW_MNEMO_ALLOC(len - header.infotableofs, 114);
 	COM_FileSeek(h[0], h[1], h[2], header.infotableofs);
+#if HLDC_MODS
+	if (Sys_FileRead(h[2], wad->lumps, len - header.infotableofs) != len - header.infotableofs)
+	{
+		Sys_Error("Truncated WAD directory in %s\n", name);
+		return;
+	}
+#else
 	Sys_FileRead(h[2], wad->lumps, len - header.infotableofs);
+#endif
 
 	for (i = 0, lump_p = wad->lumps; i < header.numlumps; i++, lump_p++)
 	{
+#if HLDC_MODS
+		if (lump_p->filepos < 0 || lump_p->disksize < 0 || lump_p->size < 0 ||
+			lump_p->filepos > len || lump_p->disksize > len - lump_p->filepos)
+		{
+			Sys_Error("Invalid WAD lump %d in %s\n", i, name);
+			return;
+		}
+#endif
 		W_CleanupName(lump_p->name, lump_p->name);
 	}
 
@@ -127,6 +168,9 @@ void Draw_CacheWadInitFromFile( int *h, int len, char *name, int cacheMax, cache
 	Draw_AllocateCache(wad, cacheMax, FALSE);
 	wad->pfnCacheBuild = NULL;
 	wad->cacheExtra = 0;
+#if HLDC_MODS
+	wad->cacheBuildDataSize = 0;
+#endif
 }
 
 void Draw_CacheWadInit( char* name, int cacheMax, cachewad_t* wad )
@@ -290,16 +334,16 @@ void Decal_ReplaceOrAppendLump( lumplist_t **ppList, lumpinfo_t *lump, qboolean 
 		if (!Q_strcasecmp(lump->name, p->lump->name))
 		{
 			MnemoFree(p->lump);
-			p->lump = (lumpinfo_t *)MnemoAllocDbg(sizeof(lumpinfo_t), __FILE__, __LINE__);
+			p->lump = (lumpinfo_t *)DRAW_MNEMO_ALLOC(sizeof(lumpinfo_t), 293);
 			memcpy(p->lump, lump, sizeof(lumpinfo_t));
 			p->breplaced = bsecondlump;
 			return;
 		}
 	}
 
-	p = (lumplist_t *)MnemoAllocDbg(sizeof(lumplist_t), __FILE__, __LINE__);
+	p = (lumplist_t *)DRAW_MNEMO_ALLOC(sizeof(lumplist_t), 300);
 	memset(p, 0, sizeof(lumplist_t));
-	p->lump = (lumpinfo_t *)MnemoAllocDbg(sizeof(lumpinfo_t), __FILE__, __LINE__);
+	p->lump = (lumpinfo_t *)DRAW_MNEMO_ALLOC(sizeof(lumpinfo_t), 302);
 	memcpy(p->lump, lump, sizeof(lumpinfo_t));
 	p->breplaced = bsecondlump;
 	p->next = *ppList;
@@ -330,14 +374,14 @@ void Decal_MergeInDecals( char *name, const char *pathID, cachewad_t *pwad )
 		// The first wad found becomes the base to merge onto.
 		decal_wad = pwad;
 		pwad->numpaths = 1;
-		decal_wad->basedirs = (char **)MnemoAllocDbg(decal_wad->numpaths * sizeof(char *), __FILE__, __LINE__);
+		decal_wad->basedirs = (char **)DRAW_MNEMO_ALLOC(decal_wad->numpaths * sizeof(char *), 333);
 		decal_wad->basedirs[0] = _strdup(pathID);
-		decal_wad->lumppathindices = (int *)MnemoAllocDbg(decal_wad->cacheMax * sizeof(int), __FILE__, __LINE__);
+		decal_wad->lumppathindices = (int *)DRAW_MNEMO_ALLOC(decal_wad->cacheMax * sizeof(int), 335);
 		memset(decal_wad->lumppathindices, 0, decal_wad->cacheMax * sizeof(int));
 		return;
 	}
 
-	newwad = (cachewad_t *)MnemoAllocDbg(sizeof(cachewad_t), __FILE__, __LINE__);
+	newwad = (cachewad_t *)DRAW_MNEMO_ALLOC(sizeof(cachewad_t), 340);
 	memset(newwad, 0, sizeof(cachewad_t));
 
 	for (i = 0; i < decal_wad->lumpCount; i++)
@@ -347,6 +391,13 @@ void Decal_MergeInDecals( char *name, const char *pathID, cachewad_t *pwad )
 		Decal_ReplaceOrAppendLump(&lumplist, &pwad->lumps[i], TRUE);
 
 	lumpcount = Decal_CountLumps(lumplist);
+#if HLDC_MODS
+	if (lumpcount > decal_wad->cacheMax)
+	{
+		Sys_Error("Merged decal WAD exceeds %d lumps\n", decal_wad->cacheMax);
+		return;
+	}
+#endif
 
 	newwad->lumpCount = lumpcount;
 	newwad->cacheCount = 0;
@@ -355,14 +406,14 @@ void Decal_MergeInDecals( char *name, const char *pathID, cachewad_t *pwad )
 	Draw_AllocateCache(newwad, newwad->cacheMax, FALSE);
 	newwad->pfnCacheBuild = decal_wad->pfnCacheBuild;
 	newwad->cacheExtra = decal_wad->cacheExtra;
-	newwad->lumppathindices = (int *)MnemoAllocDbg(newwad->cacheMax * sizeof(int), __FILE__, __LINE__);
+	newwad->lumppathindices = (int *)DRAW_MNEMO_ALLOC(newwad->cacheMax * sizeof(int), 358);
 	memset(newwad->lumppathindices, 0, newwad->cacheMax * sizeof(int));
 	newwad->numpaths = 2;
-	newwad->basedirs = (char **)MnemoAllocDbg(newwad->numpaths * sizeof(char *), __FILE__, __LINE__);
+	newwad->basedirs = (char **)DRAW_MNEMO_ALLOC(newwad->numpaths * sizeof(char *), 361);
 	newwad->basedirs[0] = _strdup(decal_wad->basedirs[0]);
 	newwad->basedirs[1] = _strdup(pathID);
 
-	newwad->lumps = (lumpinfo_t *)MnemoAllocDbg(Decal_LumpListSize(lumplist), __FILE__, __LINE__);
+	newwad->lumps = (lumpinfo_t *)DRAW_MNEMO_ALLOC(Decal_LumpListSize(lumplist), 365);
 
 	for (i = 0, p = lumplist; p != NULL; p = next, i++)
 	{
@@ -400,7 +451,7 @@ void Decal_Init( void )
 	{
 		for (pfile = fileList; pfile; pfile = pfile->next)
 		{
-			wad = (cachewad_t *)MnemoAllocDbg(sizeof(cachewad_t), __FILE__, __LINE__);
+			wad = (cachewad_t *)DRAW_MNEMO_ALLOC(sizeof(cachewad_t), 403);
 			memset(wad, 0, sizeof(cachewad_t));
 			Draw_CacheWadInitFromFile(pfile->handles, pfile->fileLen, "decals.wad", MAX_BASE_DECALS, wad);
 			wad->pfnCacheBuild = Draw_MiptexTexture;
@@ -437,8 +488,16 @@ void* Draw_CacheGet( cachewad_t* wad, int index )
 	int			i;
 	void*		dat = NULL;
 
+#if HLDC_MODS
+	if (index < 0 || index >= wad->cacheCount)
+	{
+		Sys_Error("Cache wad indexed before load %s: %d", wad->name, index);
+		return NULL;
+	}
+#else
 	if (index >= wad->cacheCount)
 		Sys_Error("Cache wad indexed before load %s: %d", wad->name, index);
+#endif
 
 	pic = &wad->cache[index];
 	if (wad->tempWad || (dat = Cache_Check(&pic->cache)) == NULL)
@@ -455,6 +514,13 @@ void* Draw_CacheGet( cachewad_t* wad, int index )
 			if (!strcmp(clean, pLump->name))
 				break;
 		}
+#if HLDC_MODS
+		if (i >= wad->lumpCount)
+		{
+			Sys_Error("Draw_CacheGet: missing lump %s in %s", clean, wad->name);
+			return NULL;
+		}
+#endif
 
 		if (!Draw_CacheReload(wad, i, pLump, pic, clean, pic->name))
 			return NULL;
@@ -474,8 +540,16 @@ void* Draw_CustomCacheGet( cachewad_t* wad, void* raw, int index )
 	cacheentry_t* pic;
 	void*		dat;
 
+#if HLDC_MODS
+	if (index < 0 || index >= wad->cacheCount)
+	{
+		Sys_Error("Cache wad indexed before load %s: %d", wad->name, index);
+		return NULL;
+	}
+#else
 	if (index >= wad->cacheCount)
 		Sys_Error("Cache wad indexed before load %s: %d", wad->name, index);
+#endif
 
 	pic = &wad->cache[index];
 	dat = Cache_Check(&pic->cache);
@@ -503,14 +577,60 @@ qboolean Draw_CacheReload( cachewad_t* wad, int index, lumpinfo_t* pLump, cachee
 {
 	byte*		buf;
 	int			h[3];
+#if HLDC_MODS
+	int			fileLen;
+	int			previousBuildSize;
+#endif
+
+#if HLDC_MODS
+	if (index < 0 || index >= wad->lumpCount || pLump != &wad->lumps[index] ||
+		pLump->filepos < 0 || pLump->disksize < 0 || pLump->size < 0 || wad->cacheExtra < 0 ||
+		pLump->size > 0x7fffffff - wad->cacheExtra - 1)
+	{
+		Sys_Error("Invalid cached WAD lump %s in %s", path, wad->name);
+		return FALSE;
+	}
+	if (pLump->compression != CMP_NONE || pLump->disksize != pLump->size)
+	{
+		Sys_Error("Compressed WAD lump is unsupported: %s in %s", path, wad->name);
+		return FALSE;
+	}
+	if (wad->numpaths == 2 &&
+		(index >= wad->cacheMax || wad->lumppathindices[index] < 0 || wad->lumppathindices[index] >= wad->numpaths))
+	{
+		Sys_Error("Invalid WAD search path for %s in %s", path, wad->name);
+		return FALSE;
+	}
+#endif
 
 	if (wad->numpaths == 2)
+	{
+#if HLDC_MODS
+		fileLen = COM_OpenFileByName(wad->basedirs[wad->lumppathindices[index]], wad->name, h);
+	#else
 		COM_OpenFileByName(wad->basedirs[wad->lumppathindices[index]], wad->name, h);
+#endif
+	}
 	else
+	{
+#if HLDC_MODS
+		fileLen = COM_OpenFile(wad->name, h);
+	#else
 		COM_OpenFile(wad->name, h);
+#endif
+	}
 
 	if (h[2] == -1)
 		return FALSE;
+
+#if HLDC_MODS
+	if (pLump->filepos > fileLen || pLump->disksize > fileLen - pLump->filepos)
+	{
+		COM_CloseFile(h[0], h[1], h[2]);
+		Sys_Error("WAD lump exceeds %s in %s", path, wad->name);
+		return FALSE;
+	}
+#endif
 
 	if (wad->tempWad)
 	{
@@ -528,11 +648,30 @@ qboolean Draw_CacheReload( cachewad_t* wad, int index, lumpinfo_t* pLump, cachee
 	buf[pLump->size + wad->cacheExtra] = 0;
 
 	COM_FileSeek(h[0], h[1], h[2], pLump->filepos);
+#if HLDC_MODS
+	if (Sys_FileRead(h[2], &buf[wad->cacheExtra], pLump->size) != pLump->size)
+	{
+		COM_CloseFile(h[0], h[1], h[2]);
+		Sys_Error("Short read of WAD lump %s in %s", path, wad->name);
+		return FALSE;
+	}
+#else
 	Sys_FileRead(h[2], &buf[wad->cacheExtra], pLump->size);
+#endif
 	COM_CloseFile(h[0], h[1], h[2]);
 
+#if HLDC_MODS
+	if (wad->pfnCacheBuild)
+	{
+		previousBuildSize = wad->cacheBuildDataSize;
+		wad->cacheBuildDataSize = pLump->size;
+		wad->pfnCacheBuild(wad, buf);
+		wad->cacheBuildDataSize = previousBuildSize;
+	}
+#else
 	if (wad->pfnCacheBuild)
 		wad->pfnCacheBuild(wad, buf);
+#endif
 
 	return TRUE;
 }
@@ -542,11 +681,34 @@ qboolean Draw_CacheLoadFromCustom( char* clean, cachewad_t* wad, void* raw, cach
 	int			idx;
 	byte*		buf;
 	lumpinfo_t*	pLump;
+#if HLDC_MODS
+	int			previousBuildSize;
+#endif
 
 	idx = 0;
 	if (strlen(clean) < 5 || ((idx = atoi(clean + 3)) >= 0 && idx < wad->lumpCount))
 	{
+#if HLDC_MODS
+		if (idx < 0 || idx >= wad->lumpCount)
+		{
+			Sys_Error("Invalid custom WAD lump %s in %s", clean, wad->name);
+			return FALSE;
+		}
+#endif
 		pLump = &wad->lumps[idx];
+#if HLDC_MODS
+		if (pLump->filepos < 0 || pLump->disksize < 0 || pLump->size < 0 || wad->cacheExtra < 0 ||
+			pLump->size > 0x7fffffff - wad->cacheExtra - 1)
+		{
+			Sys_Error("Invalid custom WAD lump %s in %s", clean, wad->name);
+			return FALSE;
+		}
+		if (pLump->compression != CMP_NONE || pLump->disksize != pLump->size)
+		{
+			Sys_Error("Compressed custom WAD lump is unsupported: %s", clean);
+			return FALSE;
+		}
+#endif
 		buf = (byte*)Cache_Alloc(&pic->cache, pLump->size + wad->cacheExtra + 1, clean);
 		if (!buf)
 			Sys_Error("Draw_CacheGet: not enough space for %s in %s", clean, wad->name);
@@ -559,8 +721,18 @@ qboolean Draw_CacheLoadFromCustom( char* clean, cachewad_t* wad, void* raw, cach
 		sprintf(custom_decal_name, "T%s", clean);
 		custom_decal_name[6] = 0;
 
+#if HLDC_MODS
+		if (wad->pfnCacheBuild)
+		{
+			previousBuildSize = wad->cacheBuildDataSize;
+			wad->cacheBuildDataSize = pLump->size;
+			wad->pfnCacheBuild(wad, buf);
+			wad->cacheBuildDataSize = previousBuildSize;
+		}
+#else
 		if (wad->pfnCacheBuild)
 			wad->pfnCacheBuild(wad, buf);
+#endif
 
 		custom_decal = 0;
 
@@ -602,13 +774,57 @@ void Draw_MiptexTexture( cachewad_t* wad, byte* data )
 	miptex_t*	mip, tmp;
 	int			i, pix, paloffset, palettesize;
 	byte*		pal, * bitmap;
+#if HLDC_MODS
+	unsigned int dataSize, width, height, mipOffset, expectedOffset, mipSize;
+#endif
 
 	if (wad->cacheExtra != MIP_EXTRASIZE)
 		Sys_Error("Draw_MiptexTexture: Bad cached wad %s\n", wad->name);
 
 	tex = (texture_t*)data;
 	mip = (miptex_t*)(data + wad->cacheExtra);
+#if HLDC_MODS
+	dataSize = wad->cacheBuildDataSize;
+	if (dataSize < sizeof(miptex_t))
+	{
+		Sys_Error("Draw_MiptexTexture: truncated miptex in %s\n", wad->name);
+		return;
+	}
+#endif
 	tmp = *mip;
+
+#if HLDC_MODS
+	width = LittleLong(tmp.width);
+	height = LittleLong(tmp.height);
+	if (!height || !width || width > dataSize / height)
+	{
+		Sys_Error("Draw_MiptexTexture: invalid dimensions in %s\n", wad->name);
+		return;
+	}
+	pix = width * height;
+	expectedOffset = LittleLong(tmp.offsets[0]);
+	if (expectedOffset < sizeof(miptex_t))
+	{
+		Sys_Error("Draw_MiptexTexture: invalid mip offset in %s\n", wad->name);
+		return;
+	}
+	for (i = 0; i < MIPLEVELS; i++)
+	{
+		mipOffset = LittleLong(tmp.offsets[i]);
+		mipSize = pix >> (2 * i);
+		if (mipOffset != expectedOffset || mipOffset > dataSize || mipSize > dataSize - mipOffset)
+		{
+			Sys_Error("Draw_MiptexTexture: invalid mip level in %s\n", wad->name);
+			return;
+		}
+		expectedOffset += mipSize;
+	}
+	if (expectedOffset > dataSize || dataSize - expectedOffset < 770)
+	{
+		Sys_Error("Draw_MiptexTexture: truncated palette in %s\n", wad->name);
+		return;
+	}
+#endif
 	memcpy(tex->name, tmp.name, sizeof(tmp.name));
 
 	tex->width = LittleLong(tmp.width);
@@ -664,7 +880,17 @@ void Draw_CustomCacheWadInit( int cacheMax, cachewad_t* wad, void* raw, int nFil
 	wadinfo_t	header;
 	int			i;
 	int			size;
+#if HLDC_MODS
+	int			fileSize;
+#endif
 
+#if HLDC_MODS
+	if (!raw || nFileSize < sizeof(header))
+	{
+		Sys_Error("Truncated custom WAD header\n");
+		return;
+	}
+#endif
 	header = *(wadinfo_t*)raw;
 
 	if (header.identification[0] != 'W'
@@ -673,14 +899,37 @@ void Draw_CustomCacheWadInit( int cacheMax, cachewad_t* wad, void* raw, int nFil
 	  || header.identification[3] != '3')
 	{
 		Sys_Error("Custom file doesn't have WAD3 id\n");
+#if HLDC_MODS
+		return;
+#endif
 	}
 
+#if HLDC_MODS
+	if (cacheMax < 0 || header.numlumps < 0 || header.numlumps > cacheMax ||
+		header.infotableofs < sizeof(header) ||
+		header.infotableofs > nFileSize ||
+		header.numlumps > (nFileSize - header.infotableofs) / sizeof(lumpinfo_t))
+	{
+		Sys_Error("Invalid custom WAD directory\n");
+		return;
+	}
+	fileSize = nFileSize;
+#endif
+
 	nFileSize -= header.infotableofs;
-	wad->lumps = (lumpinfo_t*)MnemoAllocDbg(nFileSize, __FILE__, __LINE__);
+	wad->lumps = (lumpinfo_t*)DRAW_MNEMO_ALLOC(nFileSize, 679);
 	memcpy(wad->lumps, (char*)raw + header.infotableofs, nFileSize);
 
 	for (i = 0, lump_p = wad->lumps; i < header.numlumps; i++, lump_p++)
 	{
+#if HLDC_MODS
+		if (lump_p->filepos < 0 || lump_p->disksize < 0 || lump_p->size < 0 ||
+			lump_p->filepos > fileSize || lump_p->disksize > fileSize - lump_p->filepos)
+		{
+			Sys_Error("Invalid custom WAD lump %d\n", i);
+			return;
+		}
+#endif
 		W_CleanupName(lump_p->name, lump_p->name);
 	}
 
@@ -689,11 +938,14 @@ void Draw_CustomCacheWadInit( int cacheMax, cachewad_t* wad, void* raw, int nFil
 	wad->cacheMax = cacheMax;
 	wad->name = "pldecal.wad";
 	size = cacheMax * sizeof(cacheentry_t);
-	wad->cache = (cacheentry_t*)MnemoAllocDbg(size, __FILE__, __LINE__);
+	wad->cache = (cacheentry_t*)DRAW_MNEMO_ALLOC(size, 692);
 	memset(wad->cache, 0, size);
 	wad->tempWad = FALSE;
 	wad->pfnCacheBuild = NULL;
 	wad->cacheExtra = 0;
+#if HLDC_MODS
+	wad->cacheBuildDataSize = 0;
+#endif
 }
 
 int Draw_CacheByIndex( cachewad_t* wad, int nIndex, int playernum )

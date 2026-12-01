@@ -2855,6 +2855,11 @@ int COM_FindFileSearch( searchpath_t** pRestart, char* gamedir, char* filename, 
 				{
 					phFile[2] = i;
 					phFile[0] = 0;
+#if HLDC_MODS
+					phFile[1] = com_filesize;	/* pak path sets the length too; streams read it back as the seek limit */
+#else
+#line 2857
+#endif
 				}
 				if (pRestart)
 					*pRestart = search;
@@ -3071,9 +3076,20 @@ void COM_ChangeGameDir( char* pszDir )
 		keep = next;
 	}
 
+#ifdef HLDC_MOD_DIR
+	// A source-mod build runs as "-game <mod>": the campaign menu's "startgame valve" keeps the mod as
+	// the game directory (its saves, configs, GetGameDirectory), like PC GoldSrc. Its path is already a
+	// startup search path, so it takes the same branch as the base game below.
+	if (!Q_stricmp(pszDir, GAMENAME))
+		pszDir = HLDC_MOD_DIR;
+#endif
 	strcpy(com_gamedirname, pszDir);
 
+#ifdef HLDC_MOD_DIR
+	if (!Q_stricmp(pszDir, GAMENAME) || !Q_stricmp(pszDir, HLDC_MOD_DIR))
+#else
 	if (!Q_stricmp(pszDir, GAMENAME))
+#endif
 	{
 		// the base game is always on the path, only the current directory moves
 		sprintf(dir, "%s/%s", host_parms.basedir, pszDir);
@@ -3640,7 +3656,13 @@ void COM_InitFilesystem( void )
 	if (i && i < com_argc - 1)
 	{
 		com_modified = TRUE;
+#if HLDC_MODS
+		// Flag 1 = startup path: survives the campaign menu's "gamedir valve/barney",
+		// which otherwise drops every non-startup directory from the search path.
+		COM_AddGameDirectory(1, basedir, com_argv[i + 1]);
+#else
 		COM_AddGameDirectory(0, basedir, com_argv[i + 1]);
+#endif
 	}
 
 //

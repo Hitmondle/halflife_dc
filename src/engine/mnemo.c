@@ -553,6 +553,34 @@ static __forceinline void Mnemo_CommitBlock( void* base, int size )
 		mnemo_arena_precommitted = TRUE;
 }
 
+#if HLDC_MODS
+/* Commit exactly the pages _AllocBlock is about to write (same split rules). The arena is only reserved,
+   so when Windows CE has no physical page left the first write faults ("page in failed", OpFor intro). */
+static qboolean Mnemo_CommitTarget( mnemo_header_t* block, int payload_size, int allocMode )
+{
+	byte*	base;
+	int		size;
+	int		avail = block->payload_size;
+
+	if (payload_size + MNEMO_SPLIT_MIN > avail)
+	{
+		base = (byte*)(block + 1);	/* whole block, no split */
+		size = avail;
+	}
+	else if (allocMode == 2)
+	{
+		base = (byte*)block + (avail - payload_size);	/* new header + payload at the end */
+		size = (int)sizeof(mnemo_header_t) + payload_size;
+	}
+	else
+	{
+		base = (byte*)(block + 1);	/* payload + the free remnant's header */
+		size = payload_size + (int)sizeof(mnemo_header_t);
+	}
+	return VirtualAlloc(base, size, MEM_COMMIT, PAGE_READWRITE) != NULL;
+}
+#endif
+
 static void Mnemo_DecommitBlock( mnemo_header_t* hdr )
 {
 	byte* decommitStart;
@@ -1164,6 +1192,18 @@ void* MnemoAlloc( int size, unsigned int flags, int allocClass, const char* tag 
 	if (block->flags & MNEMO_FLAG_USED)
 		Sys_Error("Ooops!\n");
 
+#if HLDC_MODS
+	/* out of physical pages: free LRU cache (its pages are decommitted) and pick again.
+	   shortcut: only cache is reclaimed, not hunk/zone; budget mod content if this still returns NULL */
+	while (!Mnemo_CommitTarget(block, payload_size, allocMode))
+	{
+		if ((flags & MNEMO_FLAG_NO_RECLAIM) || Cache_FreeLRU(0) == 0)
+			return NULL;
+		block = MnemoAlloc_Internal(payload_size, flags, allocClass);
+		if (!block)
+			return NULL;
+	}
+#endif
 	block = _AllocBlock(block, payload_size, flags, allocClass, tag, allocMode);
 
 	if (flags & MNEMO_FLAG_TEMP)

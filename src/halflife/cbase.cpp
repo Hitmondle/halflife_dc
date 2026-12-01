@@ -24,6 +24,9 @@
 #define SAVE_EXPORT(name) void SR_Register_##name( void );
 #define SAVE_EXPORT_DIRECT(code, className, functionName)
 #include "saveexports.inc"
+#if HLDC_MODS
+#include "mod_saveexports.inc"	// generated from the mod's SR_Register_* functions
+#endif
 #undef SAVE_EXPORT_DIRECT
 #undef SAVE_EXPORT
 
@@ -130,6 +133,9 @@ extern "C" void GameDLL_RegisterModules( void )
 	  u.mfp = (void (className::*)())&className::functionName; \
 	  Sys_RegisterExport(code, u.addr); }
 #include "saveexports.inc"
+#if HLDC_MODS
+#include "mod_saveexports.inc"
+#endif
 #undef SAVE_EXPORT_DIRECT
 #undef SAVE_EXPORT
 }

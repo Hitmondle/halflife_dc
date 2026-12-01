@@ -24,6 +24,50 @@ int		s_servercount;
 static byte		s_registered = true;
 static float	s_laststereo;
 
+#if HLDC_PERF
+#define SFX_HASH_SIZE	1024
+#define SFX_HASH_MASK	(SFX_HASH_SIZE - 1)
+static unsigned short	s_sfxHash[SFX_HASH_SIZE];
+
+static unsigned int S_SfxHashKey (const char *name)
+{
+	unsigned int h = 2166136261u;
+	const unsigned char *s = (const unsigned char *)name;
+
+	while (*s == '*')
+		s++;
+	for ( ; *s ; s++)
+	{
+		unsigned char c = *s;
+		if (c >= 'A' && c <= 'Z')
+			c += 'a' - 'A';
+		h = (h ^ c) * 16777619u;
+	}
+	return h;
+}
+
+static void S_SfxHashInsert (int idx)
+{
+	unsigned int slot = S_SfxHashKey (known_sfx[idx]->name) & SFX_HASH_MASK;
+
+	while (s_sfxHash[slot] != 0)
+		slot = (slot + 1) & SFX_HASH_MASK;
+	s_sfxHash[slot] = (unsigned short)(idx + 1);
+}
+
+static void S_SfxHashRebuild (void)
+{
+	int i;
+
+	memset (s_sfxHash, 0, sizeof(s_sfxHash));
+	for (i = 0 ; i < MAX_SFX ; i++)
+	{
+		if (known_sfx[i])
+			S_SfxHashInsert (i);
+	}
+}
+#endif
+
 cvar_t	volume		= {"volume", "0.7", FCVAR_ARCHIVE};
 cvar_t	suitvolume	= {"suitvolume", "0.75", FCVAR_ARCHIVE};
 cvar_t	nosound		= {"nosound", "0"};
@@ -64,6 +108,9 @@ CAudioMgr::CAudioMgr ()
 
 		for (i = 0 ; i < MAX_SFX ; i++)
 			known_sfx[i] = NULL;
+#if HLDC_PERF
+		memset (s_sfxHash, 0, sizeof(s_sfxHash));
+#endif
 
 		AFile_Init ();
 
@@ -389,6 +436,21 @@ S_FindNameNoCreate
 */
 sfx_t *S_FindNameNoCreate (char *name)
 {
+#if HLDC_PERF
+	unsigned int	slot;
+	int		best = MAX_SFX;
+
+	slot = S_SfxHashKey (name) & SFX_HASH_MASK;
+	while (s_sfxHash[slot] != 0)
+	{
+		int idx = s_sfxHash[slot] - 1;
+		if (idx < best && !Q_stricmp (name, known_sfx[idx]->name))
+			best = idx;
+		slot = (slot + 1) & SFX_HASH_MASK;
+	}
+
+	return best < MAX_SFX ? known_sfx[best] : NULL;
+#else
 	int	i;
 
 	for (i = 0 ; i < MAX_SFX ; i++)
@@ -400,6 +462,7 @@ sfx_t *S_FindNameNoCreate (char *name)
 	}
 
 	return NULL;
+#endif
 }
 
 /*
@@ -418,6 +481,35 @@ int S_AllocSfx (char *name)
 
 	free = -1;
 
+#if HLDC_PERF
+	{
+		unsigned int	slot = S_SfxHashKey (name) & SFX_HASH_MASK;
+		int		best = MAX_SFX;
+
+		while (s_sfxHash[slot] != 0)
+		{
+			int idx = s_sfxHash[slot] - 1;
+			if (idx < best)
+			{
+				const char *kname = known_sfx[idx]->name;
+				if (!Q_stricmp (name, kname) || (kname[0] == '*' && !Q_stricmp (name, kname + 1)))
+					best = idx;
+			}
+			slot = (slot + 1) & SFX_HASH_MASK;
+		}
+		if (best < MAX_SFX)
+			return best;
+	}
+
+	for (i = 0 ; i < MAX_SFX ; i++)
+	{
+		if (!known_sfx[i])
+		{
+			free = i;
+			break;
+		}
+	}
+#else
 	for (i = 0 ; i < MAX_SFX ; i++)
 	{
 		if (!known_sfx[i])
@@ -433,6 +525,7 @@ int S_AllocSfx (char *name)
 		if (known_sfx[i]->name[0] == '*' && !Q_stricmp (name, known_sfx[i]->name + 1))
 			return i;
 	}
+#endif
 
 	if (free == -1)
 		return free;			// out of sfx_t slots
@@ -446,6 +539,9 @@ int S_AllocSfx (char *name)
 	sfx->buffer = NULL;
 	sfx->flags = 0;
 	sfx->servercount = (short)s_servercount;
+#if HLDC_PERF
+	S_SfxHashInsert (free);
+#endif
 
 	return free;
 }
@@ -479,12 +575,15 @@ sfx_t *S_PrecacheSound (CAudioMgr *mgr, char *name, qboolean fromserver)
 			memset (sfx, 0, sizeof(sfx_t));
 			strcpy (sfx->name, name);
 			sfx->servercount = (short)s_servercount;
+#if HLDC_PERF
+			S_SfxHashInsert (i);
+#endif
 
 			if (fromserver)
 				sfx->flags |= SFX_KEEP;
 
 			if (S_IsPlayableSound (name))
-				S_LoadSound (mgr, sfx);
+				PROF_ZONE(PZ_SOUND, S_LoadSound (mgr, sfx));
 
 			return sfx;
 		}
@@ -498,10 +597,25 @@ sfx_t *S_PrecacheSound (CAudioMgr *mgr, char *name, qboolean fromserver)
 		sfx->flags |= SFX_KEEP;
 
 	if (!sfx->buffer && S_IsPlayableSound (name))
-		S_LoadSound (mgr, sfx);
+		PROF_ZONE(PZ_SOUND, S_LoadSound (mgr, sfx));
 
 	return sfx;
 }
+
+#if HLDC_MODS
+static qboolean S_IsValidModWav( byte *data, int size )
+{
+	unsigned riffsize;
+
+	if (!data || size < 12 ||
+		((int *)data)[0] != MAKEFOURCC('R','I','F','F') ||
+		((int *)data)[2] != MAKEFOURCC('W','A','V','E'))
+		return false;
+
+	riffsize = (unsigned)((int *)data)[1];
+	return riffsize >= 4 && riffsize <= (unsigned)size - 8;
+}
+#endif
 
 /*
 ==================
@@ -539,8 +653,14 @@ sfx_t *S_CacheSoundRecord (CAudioMgr *mgr, char *path, byte *data, int size)
 			memset (sfx, 0, sizeof(sfx_t));
 			strcpy (sfx->name, name);
 			sfx->servercount = (short)s_servercount;
+#if HLDC_PERF
+			S_SfxHashInsert (i);
+#endif
 
-			S_LoadDSoundBuffer (mgr, sfx, data);
+			#if HLDC_MODS
+			if (S_IsValidModWav(data, size))
+			#endif
+				S_LoadDSoundBuffer (mgr, sfx, data);
 			return sfx;
 		}
 
@@ -549,7 +669,11 @@ sfx_t *S_CacheSoundRecord (CAudioMgr *mgr, char *path, byte *data, int size)
 
 	sfx->servercount = (short)s_servercount;
 
+#if HLDC_MODS
+	if (!sfx->buffer && S_IsValidModWav(data, size))
+#else
 	if (!sfx->buffer)
+#endif
 		S_LoadDSoundBuffer (mgr, sfx, data);
 
 	return sfx;
@@ -599,7 +723,12 @@ void S_LoadSound (CAudioMgr *mgr, sfx_t *sfx)
 	data = (byte *)COM_LoadFileLimit (path, 0, MAX_SOUNDFILE, &size, hFile);
 	if (data)
 	{
+#if HLDC_MODS
+		// The RIFF size excludes the first 8 bytes; reject truncated files before parsing.
+		if (S_IsValidModWav(data, size))
+#else
 		if (size > 0 && size <= MAX_SOUNDFILE)
+#endif
 			S_LoadDSoundBuffer (mgr, sfx, data);
 
 		CL_PollProgressBar ();
@@ -631,6 +760,9 @@ Anything the current server did not ask for goes away.
 void S_FreeUnusedSounds (void)
 {
 	int	i;
+#if HLDC_PERF
+	int	freed = 0;
+#endif
 
 	if (!lpDS)
 		return;
@@ -652,7 +784,14 @@ void S_FreeUnusedSounds (void)
 
 		MnemoFree (known_sfx[i]);
 		known_sfx[i] = NULL;
+#if HLDC_PERF
+		freed = 1;
+#endif
 	}
+#if HLDC_PERF
+	if (freed)
+		S_SfxHashRebuild ();
+#endif
 }
 
 /*
@@ -671,6 +810,11 @@ void S_LoadDSoundBuffer (CAudioMgr *mgr, sfx_t *sfx, byte *wav)
 	unsigned	len;
 	int		riffend, dataofs;
 	unsigned	datasize;
+#if HLDC_MODS
+	unsigned	riffsize, fmtlen;
+	unsigned short	formatTag, cbSize;
+	int		remaining;
+#endif
 	qboolean	looping;
 	DSBUFFERDESC	desc;
 	void		*ptr1, *ptr2;
@@ -688,46 +832,105 @@ void S_LoadDSoundBuffer (CAudioMgr *mgr, sfx_t *sfx, byte *wav)
 	if (((int *)wav)[2] != MAKEFOURCC('W','A','V','E'))
 		return;
 
+	#if HLDC_MODS
+	riffsize = (unsigned)((int *)wav)[1];
+	if (riffsize < 4 || riffsize > 0x7ffffff7u)
+		return;
+	riffend = (int)(riffsize + 8);
+	#else
 	riffend = ((int *)wav)[1] + 12;
+	#endif
 	chunk = wav + 12;
 
 	fmt = NULL;
 	dataofs = 0;
 	datasize = 0;
+#if HLDC_MODS
+	fmtlen = 0;
+#endif
 	looping = false;
 
+	#if HLDC_MODS
+	while (chunk - wav <= riffend - 8)
+	#else
 	while (chunk - wav < riffend)
+	#endif
 	{
 		// chunks are only word aligned, so the header comes out a byte at a time
 		memcpy (&id, chunk, 4);
 		chunk += 4;
 		memcpy (&len, chunk, 4);
 		chunk += 4;
+#if HLDC_MODS
+		remaining = riffend - (int)(chunk - wav);
+		if (remaining < 0 || len > (unsigned)remaining ||
+		    ((len & 1) && len == (unsigned)remaining))
+			return;
+#endif
 
 		if (id == MAKEFOURCC('f','m','t',' '))
 		{
 			fmt = (int *)chunk;
+#if HLDC_MODS
+			fmtlen = len;
+#endif
 		}
 		else if (id == MAKEFOURCC('d','a','t','a'))
 		{
 			dataofs = chunk - wav;
 			datasize = len;
+#if HLDC_MODS
+			if (datasize > (unsigned)HLDC_MAX_LOOPDATA)	// non-loops are held to MAX_SOUNDDATA below
+#else
 			if (datasize > (unsigned)MAX_SOUNDDATA)
+#endif
 				return;
 		}
 		else if (id == MAKEFOURCC('s','m','p','l'))
 		{
-			len = 4;
+#if !HLDC_MODS
+			len = 4;	// preserve the original Gold path exactly
+#endif
 			looping = true;
 		}
+#if HLDC_MODS
+		// PC GoldSrc wavs mark a loop with a cue point. shortcut: loops the whole sample, not from the
+		// cue offset (PC ambient loops cue at 0); honour the offset if a mod's loop restarts audibly wrong
+		else if (id == MAKEFOURCC('c','u','e',' '))
+			looping = true;
+#endif
 
+		#if !HLDC_MODS
 		if (len > (unsigned)riffend)
 			len = riffend;
+		#endif
 
 		chunk += len;
 		if (len & 1)
 			chunk++;
 	}
+#if HLDC_MODS
+	if (!fmt || fmtlen < 16 || datasize == 0)
+		return;
+	memcpy(&formatTag, fmt, sizeof(formatTag));
+	if (fmtlen == 16)
+	{
+		/* The legacy 16-byte WAVEFORMAT layout is valid only for PCM. */
+		if (formatTag != WAVE_FORMAT_PCM)
+			return;
+	}
+	else
+	{
+		/* WAVEFORMATEX is 18 bytes; its extension must stay inside this fmt chunk. */
+		if (fmtlen < 18)
+			return;
+		memcpy(&cbSize, (byte *)fmt + 16, sizeof(cbSize));
+		if (cbSize > fmtlen - 18)
+			return;
+	}
+	if (!looping && datasize > (unsigned)MAX_SOUNDDATA)
+		return;
+#endif
 
 	memset (&desc, 0, sizeof(desc));
 	desc.dwSize = sizeof(DSBUFFERDESC);

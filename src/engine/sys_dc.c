@@ -14,6 +14,11 @@
 #include <ceddcdrm.h>
 #include <wdm.h>
 #include <tchar.h>
+#include "hldc_prof.h"
+#if HLDC_PROFILE
+// Count every disc read for the profile overlay.
+#define ReadFile Prof_ReadFile
+#endif
 
 HINSTANCE       g_hInstance     = NULL;
 HINSTANCE       g_hPrevInstance = NULL;
@@ -300,6 +305,15 @@ unsigned int DC_fread( void *buffer, unsigned int size, unsigned int count, void
 	if (IsBfile(hFile) != 0)
 		return Bread(buffer, size, count, hFile);
 
+#if HLDC_PERF
+	if (count > 1 && size <= 0xFFFFFFFFu / count)
+	{
+		bytes = 0;
+		ok = ReadFile(hFile, buffer, size * count, &bytes, NULL);
+		return ok ? (unsigned int)(bytes / size) : 0;
+	}
+#endif
+
 	for (n = 0; n < count; n++)
 	{
 		bytes = 0;
@@ -333,6 +347,15 @@ unsigned int DC_fwrite( void *buffer, unsigned int size, unsigned int count, voi
 
 	if (IsBfile(hFile) != 0)
 		return Bwrite(buffer, size, count, hFile);
+
+#if HLDC_PERF
+	if (count > 1 && size <= 0xFFFFFFFFu / count)
+	{
+		bytes = 0;
+		ok = WriteFile(hFile, buffer, size * count, &bytes, NULL);
+		return ok ? (unsigned int)(bytes / size) : 0;
+	}
+#endif
 
 	for (n = 0; n < count; n++)
 	{
@@ -419,7 +442,11 @@ qboolean Sys_AsyncBusy( int id, LPOVERLAPPED pov )
 	slot = Sys_FindAsyncHandle(id);
 
 	if (slot == NULL)
+#if HLDC_MODS
+		return false;	/* unregistered handle: Sys_FileReadAsync already read it synchronously */
+#else
 		Sys_Error("Sys_AsyncBusy on unregistered sync handle\n");
+#endif
 
 	if (pov == NULL)
 		pov = &slot->ov;
@@ -439,7 +466,17 @@ int Sys_FileReadAsync( void *hFile, void *buffer, int count, struct _OVERLAPPED 
 	slot = Sys_FindAsyncHandle((int)hFile);
 
 	if (slot == NULL)
+#if HLDC_MODS
+	{
+		/* mod sounds can stream from loose files, which are not registered for async reads (pak handles are):
+		   read synchronously at the same position. shortcut: blocks for one stream chunk; register loose
+		   stream handles if this ever shows up as a spike */
+		ReadFile(hFile, buffer, count, &bytes, NULL);
+		return count;
+	}
+#else
 		Sys_Error("Sys_FileReadAsync on unregistered sync handle\n");
+#endif
 
 	hRealFile = slot->pFile;
 	if (pov == NULL)

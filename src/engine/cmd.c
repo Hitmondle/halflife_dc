@@ -611,7 +611,7 @@ void	Cmd_AddCommand( char* cmd_name, xcommand_t function )
 	cmd->next = cmd_functions;
 	cmd_functions = cmd;
 }
-
+#if !HLDC_MODS
 /*
 ============
 Cmd_AddHUDCommand
@@ -646,6 +646,29 @@ void	Cmd_AddHUDCommand( char* cmd_name, xcommand_t function )
 	cmd->next = cmd_functions;
 	cmd_functions = cmd;
 }
+#else
+int Cmd_AddClientCommand( char *name, xcommand_t function )
+{
+	cmd_function_t *cmd;
+
+	if (!name || !*name || !function || Cmd_Exists(name) || Cvar_FindVar(name))
+		return 0;
+	/* Cmd_RemoveHudCmds releases the record and name together with Z_Free. */
+	cmd = Z_Malloc(sizeof(*cmd) + strlen(name) + 1);
+	cmd->name = (char *)(cmd + 1);
+	strcpy(cmd->name, name);
+	cmd->function = function;
+	cmd->huddll = TRUE;
+	cmd->next = cmd_functions;
+	cmd_functions = cmd;
+	return 1;
+}
+
+void Cmd_AddHUDCommand( char *name, xcommand_t function )
+{
+	Cmd_AddClientCommand(name, function);
+}
+#endif
 
 /*
 ============
@@ -691,7 +714,11 @@ qboolean	Cmd_Exists( char* cmd_name )
 
 	for (cmd = cmd_functions; cmd; cmd = cmd->next)
 	{
+#if HLDC_MODS
+		if (!Q_strcasecmp(cmd_name, cmd->name))
+#else
 		if (!Q_strcmp(cmd_name, cmd->name))
+#endif
 			return TRUE;
 	}
 

@@ -1,0 +1,5 @@
+// TESTMOD startup script (runs once at boot from /CD-ROM/TESTMOD before valve/).
+// sv_cheats must be set before the first map so 'give' in the map scripts works.
+sv_cheats 1
+// developer 1 shows game-code ALERTs in the HLDC_PROFILE console overlay.
+developer 1
