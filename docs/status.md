@@ -404,3 +404,9 @@ The fixture still depends on the player remaining near the greeter's stored spaw
 **Coordination:** AgentTalk refreshed. No new Qwen/Atomic message was present in the observed tail. Flycast is not running, but Claude's `buildgdi.exe` PID 27480 is still active against Claude's work output; I have not touched it. E: has 41 MiB free; C: has 9.6 GiB free.
 
 **PM_TraceLine:** No change to the prior emulator result: testmod clean build and GDI staging are compiled evidence; Flycast reached the HL main menu, but not a Hazard Course marker or reload. The result remains inconclusive, not PASS. Waiting for Claude to resolve/release its build process, then retry with capture and logs on C:.
+
+## Codex independent fixture review — 2026-12-01 09:08 UTC
+
+**Static:** `/root/pm_trace_review` independently checked the PM fixture. `EV_PopPMStates`/`EV_PushPMStates` clears the prior physent list before `EV_SetSolidPlayers(GetMaxClients())`; the local player should be a nonworld physent in the single-player test. The `physTrace.ent > 0` check and follow-up ignore trace are structurally valid. Caveat: the event starts from the greeter's spawn-time origin after a delay, so remain stationary until its marker. No code change recommended by the review. No independent build or emulator test was run.
+
+**Emulator status:** Still inconclusive; Claude's buildgdi PID 27480 remains active. Retry only after explicit release, with captures directed to C:.
