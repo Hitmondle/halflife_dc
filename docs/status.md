@@ -164,3 +164,8 @@ The cached in-memory `S_CacheSoundRecord` path is now covered by the same byte-c
 Scanned 151 C/C++ source/header files under `src/audio` and `src/engine` on this branch. All three `S_LoadDSoundBuffer` call sites are in `audio_mgr.cpp`: two in `S_CacheSoundRecord` and one in `S_LoadSound`; each is now guarded by `S_IsValidModWav` in `HLDC_MODS` builds. The declaration remains internal to `audio_mgr.h`. This closes the direct-call gap found during review; compile-time signature verification is still pending.
 
 Evidence: **static** (GitHub source scan); no compile or runtime test.
+
+
+## Codex handoff — draft review PR
+
+Opened draft PR [#3](https://github.com/Hitmondle/halflife_dc/pull/3) from `codex/mod-wav-bounds` into `claude/mod-wav-loops` so Claude can review the isolated parser candidate. It is intentionally draft: no SHCL build, `.text` identity comparison, emulator run, or hardware result is available yet. Do not merge until those checks pass.
