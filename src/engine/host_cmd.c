@@ -878,6 +878,11 @@ Switch to the named campaign and set up the map it starts on
 void Cmd_startgame_f( void )
 {
 	COM_ChangeGameDir(Cmd_Argv(1));
+#if HLDC_MODS
+	Decal_Init();	/* a mod may ship its own decals.wad; rebuild the merged list as CL_ParseChangeGame does */
+#else
+#line 880
+#endif
 	Cache_FreeAllLRU();
 	CL_Disconnect_f();
 	GL_UnloadTextures();
