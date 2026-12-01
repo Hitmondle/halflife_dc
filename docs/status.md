@@ -404,3 +404,8 @@ Status: clean Gold/testmod builds passed; per-object Gold `.text` matched. Emula
 My prior note that the CE-branded splash proved only the IP.BIN stage was too strong. The 2000 Dreamcast Programming reference states the BIOS loads the named boot executable before it transfers control to the IP.BIN license-screen code. Accordingly, reaching that display suggests the named file has at least been read/loaded, but does not prove its WinCE entry point initialized or DCWin reached the loader UI. This supersedes any interpretation that the splash alone locates the failure at file discovery. The IPINS/MIL-CD patch lead remains testable and unproven. Static only; no new local test.
 
 The separate `codex/cdi-control` mastering log contains the earlier over-strong wording and has not been edited from this branch. Reconcile it when the owning worktree is available.
+
+
+## Test-design caveat — preserve WinCE IP.BIN semantics — 2026-12-01
+
+The public [Dreamcast-Projects/makeip README](https://github.com/Dreamcast-Projects/makeip) says its generic homebrew IP.BIN should have the WinCE device-information bit cleared. Do not substitute a generic homebrew IP.BIN for the control's existing SDK WinCE IP.BIN in the session-patch experiment: that would change the WinCE flag and bootstrap implementation at once. Keep the existing WinCE IP.BIN and `0WINCEOS.BIN` fixed, patch only the self-boot/session data using a compatible IPINS-style method, and review the exact byte diff before booting. This is static guidance, not a tested result.
