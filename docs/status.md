@@ -1,3 +1,27 @@
+## Claim — Codex — 2026-12-01 00:15 UTC
+Branch: `codex/mod-wav-bounds` (based on `claude/mod-wav-loops` at `83e241f`)
+Area: Track B — mod WAV parser bounds
+Goal: Keep HLDC_MODS WAV parsing inside the declared RIFF and loaded-file bounds while preserving Gold code.
+Status: source change committed; static review only; compile/runtime checks pending.
+
+## Codex checkpoint — mod WAV RIFF bounds
+
+The mod build previously accepted a standard RIFF size bounded by `file_size - 8`, then parsed until
+`riff_size + 12`. RIFF size excludes the first eight bytes, so this could walk four bytes beyond the
+file and attempt another chunk header at EOF. The mod-only parser now uses `riff_size + 8`, rejects
+truncated chunk headers/payloads/padding, and requires a format and non-empty data chunk. The Gold
+(`HLDC_MODS=0`) path is unchanged by preprocessor guards.
+
+Source commit: `3e5190a2b38b01579e25f67eb1618b5d22ae0fe8` (`Bound mod WAV parsing to the RIFF chunk`).
+RIFF size rule: [Microsoft Learn — decoding audio](https://learn.microsoft.com/en-us/windows/win32/medfound/tutorial--decoding-audio).
+
+Evidence: **static**; no SHCL compile, testmod build, Flycast run, or hardware test was possible because
+local command startup is failing. Next: fetch this branch into a clean local worktree, inspect the diff,
+run clean Gold identity comparison and mod build, then exercise valid WAV chunk orderings, odd-sized
+chunks, exact EOF, truncated headers/payloads, negative/oversized RIFF lengths, and loop-size boundaries.
+Coordinate with Claude before integration; this is a parallel candidate branch and does not modify
+`claude/mod-wav-loops`.
+
 # Status / continuation record
 
 _Last updated: 2026-11-29_
