@@ -11,7 +11,7 @@
 
 struct edict_s
 {
-	qboolean		free;
+	short			free;				/* the engine's qboolean is short; SDK 2.x qboolean is int (4 bytes would overlap num_leafs) */
 	short			num_leafs;
 	short			leaf_capacity;
 	short			*leafnums;

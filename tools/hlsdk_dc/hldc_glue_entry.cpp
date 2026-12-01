@@ -19,6 +19,9 @@ HLDC_CHECK( hldc_edict_size, sizeof( edict_t ) == DC_SIZEOF_EDICT );
 HLDC_CHECK( hldc_entvars_size, sizeof( entvars_t ) == DC_SIZEOF_ENTVARS );
 HLDC_CHECK( hldc_globalvars_size, sizeof( globalvars_t ) == DC_SIZEOF_GLOBALVARS );
 HLDC_CHECK( hldc_off_free, offsetof( edict_t, free ) == DC_OFF_FREE );
+/* offsets alone missed a 4-byte SDK qboolean over the engine's 2-byte one: every linked edict read as free */
+HLDC_CHECK( hldc_size_free, sizeof( ((edict_t *)0)->free ) == sizeof( short ) );
+HLDC_CHECK( hldc_off_num_leafs, offsetof( edict_t, num_leafs ) == sizeof( short ) );
 HLDC_CHECK( hldc_off_serial, offsetof( edict_t, serialnumber ) == DC_OFF_SERIALNUMBER );
 HLDC_CHECK( hldc_off_freetime, offsetof( edict_t, freetime ) == DC_OFF_FREETIME );
 HLDC_CHECK( hldc_off_private, offsetof( edict_t, pvPrivateData ) == DC_OFF_PRIVATE );

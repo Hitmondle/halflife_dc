@@ -40,3 +40,16 @@ none
   textures before Cache_Alloc, or lock the block. Must be measured on a debug disc before claiming of1a1 loads.
 - Menu path for OpFor in this build: main menu -> Mods -> Opposing Force. "Half-Life" and "Hazard Course"
   start the HL maps under OpFor game code (unsupported; c0a0 hangs while loading).
+
+## Intro stall fixed (Claude, 2026-12-01, emulator)
+
+**Root cause:** `tools/hlsdk_dc/include/edict.h` declared `qboolean free;`. SDK 2.x `qboolean` is `int`, the engine's is
+`short`, so in mod code `free` overlapped `num_leafs`. Every edict linked into the world read as free (`free=65536`), so
+`ServerActivate` never called `Activate()` on brush entities. `func_train` never initialised, and the of0a0 scenery chain
+stalled. This affects every SDK 2.x mod. The offset checks passed because later fields re-align after padding.
+**Fix:** `short free;` plus compile-time checks on the size of `free` and the offset of `num_leafs` (`hldc_glue_entry.cpp`).
+**Evidence:** probe runs printed `SA idx64 free65536 ... clsfunc_train` before the fix. After it, trains report `act1`,
+`cliff_counter` counts down, scenery moves, and the intro reaches its credits (`work\claude-boot-offix`).
+**Next blocker:** at about 114 s the intro exhausts the Mnemo arena ("MNEMO ARENA PAGE IN FAILED" in `_AllocBlock`, called from
+texture upload). OpFor's content exceeds the 8.26 MB arena as the crash sequence loads. This needs memory budgeting
+(texture residency, PC model/sound sizes); studio texture streaming (included) is only part of it.
