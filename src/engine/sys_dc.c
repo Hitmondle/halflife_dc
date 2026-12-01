@@ -305,6 +305,15 @@ unsigned int DC_fread( void *buffer, unsigned int size, unsigned int count, void
 	if (IsBfile(hFile) != 0)
 		return Bread(buffer, size, count, hFile);
 
+#if HLDC_PERF
+	if (count > 1 && size <= 0xFFFFFFFFu / count)
+	{
+		bytes = 0;
+		ok = ReadFile(hFile, buffer, size * count, &bytes, NULL);
+		return ok ? (unsigned int)(bytes / size) : 0;
+	}
+#endif
+
 	for (n = 0; n < count; n++)
 	{
 		bytes = 0;
@@ -338,6 +347,15 @@ unsigned int DC_fwrite( void *buffer, unsigned int size, unsigned int count, voi
 
 	if (IsBfile(hFile) != 0)
 		return Bwrite(buffer, size, count, hFile);
+
+#if HLDC_PERF
+	if (count > 1 && size <= 0xFFFFFFFFu / count)
+	{
+		bytes = 0;
+		ok = WriteFile(hFile, buffer, size * count, &bytes, NULL);
+		return ok ? (unsigned int)(bytes / size) : 0;
+	}
+#endif
 
 	for (n = 0; n < count; n++)
 	{
