@@ -509,6 +509,26 @@ void R_DrawSpriteModel( cl_entity_t* e )
 	else
 		scale = 1.0f;
 
+#if HLDC_PERF
+	{
+		float	al = fabsf(frame->left);
+		float	ar = fabsf(frame->right);
+		float	au = fabsf(frame->up);
+		float	ad = fabsf(frame->down);
+		float	rad = ((al > ar ? al : ar) + (au > ad ? au : ad)) * scale;
+		vec3_t	mins, maxs;
+
+		mins[0] = r_entorigin[0] - rad;
+		mins[1] = r_entorigin[1] - rad;
+		mins[2] = r_entorigin[2] - rad;
+		maxs[0] = r_entorigin[0] + rad;
+		maxs[1] = r_entorigin[1] + rad;
+		maxs[2] = r_entorigin[2] + rad;
+		if (R_CullBox(mins, maxs))
+			return;
+	}
+#endif
+
 	if (e->rendermode == kRenderNormal)
 		r_blend = 1.0f;
 
