@@ -878,8 +878,14 @@ int DC_ReclaimTextureSlot( void )
 			Sys_FPrintf(g_bTextureLog, "Walking texture %s\n",
 				slot->pszName ? slot->pszName : "<nameless>");
 
-		if (!slot->pbCacheData && !slot->bCached)
+#if HLDC_MODS
+		if (!slot->pbCacheData && !slot->bCached && slot->pddsSurface)	/* no surface: nothing in VRAM to evict (OpFor NULL read in DC_CacheTextureToRam) */
 			break;
+#else
+		if (!slot->pbCacheData && !slot->bCached)
+#line 882
+			break;
+#endif
 
 		slot = (dctexture_t *)slot->pPrev;
 	}
