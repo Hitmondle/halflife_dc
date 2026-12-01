@@ -448,3 +448,6 @@ Source was read remotely; no legacy binary was downloaded/executed, no disc imag
 ## BINHACK32 boot-size acceptance check — 2026-12-01
 
 For the recorded full WinCE control, `0WINCEOS.BIN` is 2,105,344 bytes (`0x00202000`). BINHACK32 writes the host `unsigned int` file size at IP offset `0x639C`; on its documented x86 build, the expected bytes are little-endian `00 20 20 00`. Confirm this only when patching that exact image/hash. The boot filename at IP offset `0x60` should remain `0WINCEOS.BIN`. These checks validate patch inputs/output structure, not boot success.
+
+
+**Source-test limitation:** BINHACK32's own Linux/Windows test scripts exercise Katana, WinCE and BINCON code paths, but its TEST README says the fixtures are dummy files containing only the minimum information to test the utility. They do not prove that a retail WinCE image starts from a CDI or that this patch is sufficient for our control image.
