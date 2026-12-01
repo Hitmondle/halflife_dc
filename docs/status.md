@@ -1,57 +1,57 @@
 # Status / continuation record
 
-## Codex checkpoint — WinCE CDI control cold boot — 2026-12-01
+## Codex checkpoint â€” WinCE CDI control cold boot â€” 2026-12-01
 
 **Agent:** Codex. **Branch:** `codex/cd-control-boot-audit`.
 
 **Emulator evidence (negative for this CDI, not a DCWin runtime verdict):** Cold-launched the local `wince-full.cdi` in `D:\Flycast\flycast.exe` using the default BIOS (`dc_boot.bin`, SHA-256 `88D6A666495AD14AB5988D8CB730533CFC94EC2CFD53A7EEDA14642AB0D4ABF9`). Flycast config was `Sh4Clock=200`, `UseReios=no`, `maple_sdl_keyboard=1`. At 20 and 75 seconds the display was black; at 95 and 120 seconds the Dreamcast system menu was visible. A host `X` key press at 80 seconds did not visibly launch Play. The run did **not** show the DCWin desktop or Windows CE application. CDI SHA-256 `1871A0490701943439E3B07746B5250740FF9BF91779B9A703EBF9F4C6D10118` (11,349,395 bytes). Flycast executable SHA-256 `F41C1A4243274CAF9A183114BD610407835521A011A48B18326E5E957E6F4E6B`; version metadata was not exposed in its file properties.
 
-Captures are local at `E:\hldc-gold-2001\work\boot-wince-cdi-codex-20261201\` (`t020.0.png`, `t075.0.png`, `t095.0.png`, `t120.0.png`). Their SHA-256 values are recorded in AgentTalk. The black frames and system-menu frames are visually distinct. This does not resolve whether a separately observed “Powered by Windows CE” splash represents a booting control: splash/BIOS/menu is not evidence that the DCWin loader reached its desktop. The already-established DCWin GDI desktop boot remains separate evidence and does not prove CDI boot.
+Captures are local at `E:\hldc-gold-2001\work\boot-wince-cdi-codex-20261201\` (`t020.0.png`, `t075.0.png`, `t095.0.png`, `t120.0.png`). Their SHA-256 values are recorded in AgentTalk. The black frames and system-menu frames are visually distinct. This does not resolve whether a separately observed â€œPowered by Windows CEâ€ splash represents a booting control: splash/BIOS/menu is not evidence that the DCWin loader reached its desktop. The already-established DCWin GDI desktop boot remains separate evidence and does not prove CDI boot.
 
 **Next:** Repeat with an unambiguous Dreamcast controller A input (the keyboard X event did not change the menu), and capture the CDI boot menu/loader transition. Then compare a known-working CDI control with the Half-Life CD candidate before touching disc contents. No source, prototype or disc-mastering files were changed here. Hardware remains unverified.
 
 **Evidence record:** `emulator` for the observed CDI path only; no compile or hardware evidence in this checkpoint.
 
-**Follow-up — alternate control CDI and input correction:** Also cold-launched `cdi-control\wince.cdi` (4,233,909 bytes; SHA-256 `996EEE0E483A4125D15A841C5430BCBC8551F95BD3229F293ACE90EFB36CBDF1`) with the same Flycast/BIOS settings. It was already at the Dreamcast system menu by 75 seconds and remained there at 105 and 125 seconds. Captures: `E:\hldc-gold-2001\work\boot-wince-cdi-small-codex-20261201\`. The X key event in the first run was a Dreamcast-keyboard event (`maple_sdl_keyboard=1`), **not** a controller-A event; it occurred before the menu appeared, so no controller action was tested. Flycast version string embedded in the executable is `v2.7-1-g44e4c7b50`; executable SHA-256 is `F41C1A4243274CAF9A183114BD610407835521A011A48B18326E5E957E6F4E6B`.
+**Follow-up â€” alternate control CDI and input correction:** Also cold-launched `cdi-control\wince.cdi` (4,233,909 bytes; SHA-256 `996EEE0E483A4125D15A841C5430BCBC8551F95BD3229F293ACE90EFB36CBDF1`) with the same Flycast/BIOS settings. It was already at the Dreamcast system menu by 75 seconds and remained there at 105 and 125 seconds. Captures: `E:\hldc-gold-2001\work\boot-wince-cdi-small-codex-20261201\`. The X key event in the first run was a Dreamcast-keyboard event (`maple_sdl_keyboard=1`), **not** a controller-A event; it occurred before the menu appeared, so no controller action was tested. Flycast version string embedded in the executable is `v2.7-1-g44e4c7b50`; executable SHA-256 is `F41C1A4243274CAF9A183114BD610407835521A011A48B18326E5E957E6F4E6B`.
 
 **Static:** The generated full CDI ISO System Area exactly matches its staged 32 KiB `IP.BIN`, whose bootfile field is `0WINCEOS.BIN`. The upstream [WinCE disc script](https://github.com/maximqaxd/wince-dc/blob/master/toolchain/make-disc.ps1) describes that CDI route as bootable, but both locally generated CDI variants returned to the BIOS system menu here. The separately tested DCWin GDI desktop remains distinct. Cause is unresolved; this evidence narrows the issue to the CDI boot path or emulator/input presentation, not the WinCE image alone.
 
 **Next:** Inspect/compare CDI session and track layout against a verified working self-boot CDI, and test the BIOS Play action using a real mapped controller if needed. Do not treat the host keyboard X event as a controller test or burn a CD-R based on the GDI result.
 
-**Static follow-up — boot-sector delta:** Reconstructed the first 32 KiB of IP.BIN from the desktop-booting control GDI's raw track 03 (Mode 1 user data) and compared it with the CDI's staged HL `utils/ip.bin`. The first 256 bytes match, including the `0WINCEOS.BIN` bootfile field. Exactly four bytes differ at offsets `0x108–0x10B`; reconstructed GDI IP.BIN SHA-256 is `dcb46b1e9ba1680b9308dc714763f888afe5a208c9154699be5493de7e8fe01b`, staged CDI IP.BIN SHA-256 is `586f3f8916cc7cb191b80d8031bbb364127cde72e32b4ec4e86e328c7768adaf`. The GDI descriptor uses track 03 at LBA 45000 and track 04 at LBA 544926; the CDI recipe uses session offset 11702. This is a concrete candidate delta, but the four bytes' meaning is not identified and it is **not** yet a root-cause finding.
+**Static follow-up â€” boot-sector delta:** Reconstructed the first 32 KiB of IP.BIN from the desktop-booting control GDI's raw track 03 (Mode 1 user data) and compared it with the CDI's staged HL `utils/ip.bin`. The first 256 bytes match, including the `0WINCEOS.BIN` bootfile field. Exactly four bytes differ at offsets `0x108â€“0x10B`; reconstructed GDI IP.BIN SHA-256 is `dcb46b1e9ba1680b9308dc714763f888afe5a208c9154699be5493de7e8fe01b`, staged CDI IP.BIN SHA-256 is `586f3f8916cc7cb191b80d8031bbb364127cde72e32b4ec4e86e328c7768adaf`. The GDI descriptor uses track 03 at LBA 45000 and track 04 at LBA 544926; the CDI recipe uses session offset 11702. This is a concrete candidate delta, but the four bytes' meaning is not identified and it is **not** yet a root-cause finding.
 
-**Source confirmation:** The local `wince-control-src\utils\ip.bin` has the same SHA-256 as the original full CDI IP.BIN (`586f…8adaf`); the reconstructed GDI track image differs from this source at exactly those four offsets. This delta is introduced in the GDI output path (likely by `buildgdi`), but its semantics remain unknown. Substituting it into both Audio/Data and Data/Data CDIs did not alter the boot result.
+**Source confirmation:** The local `wince-control-src\utils\ip.bin` has the same SHA-256 as the original full CDI IP.BIN (`586fâ€¦8adaf`); the reconstructed GDI track image differs from this source at exactly those four offsets. This delta is introduced in the GDI output path (likely by `buildgdi`), but its semantics remain unknown. Substituting it into both Audio/Data and Data/Data CDIs did not alter the boot result.
 
-**Controlled experiment — GDI IP.BIN substitution (image generation + emulator):** Replaced only the first 32 KiB of the existing full-control ISO with the IP.BIN reconstructed from the DCWin desktop-booting GDI. Every byte after offset 32767 was verified unchanged. Input ISO SHA-256 `2ace8dd8f409326ee591731a8d067658cefe385afb740786a3c736c655b7ba57`; patched ISO SHA-256 `0f3631a171c61636cdc11ff85d87f20176b6fc9913ab796b929dacecefef56f2`. Converted using local IMG4DC `cdi4dc` 0.3b (SHA-256 `D8FBC76D7B9765B709AB262F6654F9488F2C3A956D0A5FC953A30FAB70CBF41F`); output CDI is 11,349,344 bytes, SHA-256 `B87928123EB08EFE85921EBC2A2108CFD51FEC1699F51759F36EF2254F71610F`. Flycast `v2.7-1-g44e4c7b50`, isolated reference profile, same BIOS, `Sh4Clock=200`, Reios off, enhancements off, Maple keyboard disabled, no input: t=12 showed the Sega/Windows CE splash; t=15, 30 and 75 showed the Dreamcast BIOS menu. Thus the four-byte difference by itself does **not** explain the return to BIOS. Captures/hashes are in AgentTalk and local `E:\hldc-gold-2001\work\boot-wince-cdi-gdi-ip-codex-20261201\`.
+**Controlled experiment â€” GDI IP.BIN substitution (image generation + emulator):** Replaced only the first 32 KiB of the existing full-control ISO with the IP.BIN reconstructed from the DCWin desktop-booting GDI. Every byte after offset 32767 was verified unchanged. Input ISO SHA-256 `2ace8dd8f409326ee591731a8d067658cefe385afb740786a3c736c655b7ba57`; patched ISO SHA-256 `0f3631a171c61636cdc11ff85d87f20176b6fc9913ab796b929dacecefef56f2`. Converted using local IMG4DC `cdi4dc` 0.3b (SHA-256 `D8FBC76D7B9765B709AB262F6654F9488F2C3A956D0A5FC953A30FAB70CBF41F`); output CDI is 11,349,344 bytes, SHA-256 `B87928123EB08EFE85921EBC2A2108CFD51FEC1699F51759F36EF2254F71610F`. Flycast `v2.7-1-g44e4c7b50`, isolated reference profile, same BIOS, `Sh4Clock=200`, Reios off, enhancements off, Maple keyboard disabled, no input: t=12 showed the Sega/Windows CE splash; t=15, 30 and 75 showed the Dreamcast BIOS menu. Thus the four-byte difference by itself does **not** explain the return to BIOS. Captures/hashes are in AgentTalk and local `E:\hldc-gold-2001\work\boot-wince-cdi-gdi-ip-codex-20261201\`.
 
-**Correction:** The full CDI tested first used the HL `utils/ip.bin` (hash `586f…8adaf`), not SDK `ip_drago.bin`; the latter was tested separately in `cdi-control-sdk-ip` and also returned to BIOS, as documented on `codex/cdi-control`. Local tools were found at `E:\hldc-gold-2001\work\img4dc\cdi4dc\cdi4dc.exe` and `E:\hldc-gold-2001\work\xorriso-win\xorriso-exe-for-windows-master\xorriso.exe`. Debian WSL still reports I/O errors, but it did not block this Windows-side experiment.
+**Correction:** The full CDI tested first used the HL `utils/ip.bin` (hash `586fâ€¦8adaf`), not SDK `ip_drago.bin`; the latter was tested separately in `cdi-control-sdk-ip` and also returned to BIOS, as documented on `codex/cdi-control`. Local tools were found at `E:\hldc-gold-2001\work\img4dc\cdi4dc\cdi4dc.exe` and `E:\hldc-gold-2001\work\xorriso-win\xorriso-exe-for-windows-master\xorriso.exe`. Debian WSL still reports I/O errors, but it did not block this Windows-side experiment.
 
 **Next:** Compare how the CDI converter represents the session and IP/boot tracks against an independently verified self-boot CDI. The IP.BIN substitution did not change the failure stage; the cause remains unresolved. Do not burn CD-R or alter Half-Life data. Hardware remains unverified.
 
-**Controlled Data/Data follow-up — GDI IP.BIN substitution (image generation + emulator):** Started from the prior no-session-offset Data/Data ISO (`wince-datadata.iso`, 8,718,336 bytes, SHA-256 `7c8d2d2f08ec9345adc1402c0595217729ae78474bca635a3330fa04fdd0e8cc`; its original IP.BIN was SDK `ip_drago.bin`, SHA-256 `95f18d105e3145b24a417fad6f5bb036b811908f708c05b41b06b5713822f1cb`). Replaced only its first 32 KiB with the same GDI-reconstructed IP.BIN and verified the remaining ISO bytes were unchanged. Patched ISO SHA-256 `ce678d9ec274408d6209da1a4e827842c3df4e488f0fab61423ab4b7d9ad1d7f`; IMG4DC `cdi4dc -d` completed successfully; output CDI is 11,356,173 bytes, SHA-256 `5583674cc112dc748da2afec0aa02042cfb13c835a75903dab6234ae7efe595d`.
+**Controlled Data/Data follow-up â€” GDI IP.BIN substitution (image generation + emulator):** Started from the prior no-session-offset Data/Data ISO (`wince-datadata.iso`, 8,718,336 bytes, SHA-256 `7c8d2d2f08ec9345adc1402c0595217729ae78474bca635a3330fa04fdd0e8cc`; its original IP.BIN was SDK `ip_drago.bin`, SHA-256 `95f18d105e3145b24a417fad6f5bb036b811908f708c05b41b06b5713822f1cb`). Replaced only its first 32 KiB with the same GDI-reconstructed IP.BIN and verified the remaining ISO bytes were unchanged. Patched ISO SHA-256 `ce678d9ec274408d6209da1a4e827842c3df4e488f0fab61423ab4b7d9ad1d7f`; IMG4DC `cdi4dc -d` completed successfully; output CDI is 11,356,173 bytes, SHA-256 `5583674cc112dc748da2afec0aa02042cfb13c835a75903dab6234ae7efe595d`.
 
 Flycast `v2.7-1-g44e4c7b50`, isolated reference profile/BIOS, `Sh4Clock=200`, Reios off, enhancements off, Maple keyboard disabled, no input: t=12 showed the Sega/Windows CE splash; t=15, 30 and 75 showed the Dreamcast BIOS menu. Captures/hashes are in AgentTalk and `E:\hldc-gold-2001\work\boot-wince-cdi-datadata-gdi-ip-codex-20261201\`. The GDI-reconstructed IP.BIN also failed in Data/Data. Combined with the Audio/Data result above and earlier SDK-IP/Data/Data run on `codex/cdi-control`, neither this IP.BIN choice nor the tested Data/Data format explains the return by itself. The common post-splash WinCE boot path or CDI-specific loading remains under investigation; this is a narrowed hypothesis, not a proven cause.
 
 **Next:** Compare the CDI session/boot-track presentation with a known-good self-booting CDI, ideally using the exact same Flycast profile and BIOS. Keep generated images local; no CD-R burn or hardware result is authorized by these emulator checks.
 
-**Independent positive CDI control — emulator + static track inspection:** Cold-booted an existing local Dreamcast indie CDI read-only in Flycast `v2.7-1-g44e4c7b50`, the same isolated profile and BIOS used for the WinCE runs (BIOS SHA-256 `88D6A666495AD14AB5988D8CB730533CFC94EC2CFD53A7EEDA14642AB0D4ABF9`; `Sh4Clock=200`, Reios off, enhancements off, Maple keyboard disabled, no input). Image size 3,079,750 bytes, SHA-256 `DDE185F3F2B060869239F860F1D6E315080331C5D5A950B52CB82CA61120AB96`. It showed its boot logos at 12 and 15 seconds, its game menu by 30 seconds, and remained at that menu at 75 seconds. This is a positive control for Flycast CDI boot in this setup; no hardware result.
+**Independent positive CDI control â€” emulator + static track inspection:** Cold-booted an existing local Dreamcast indie CDI read-only in Flycast `v2.7-1-g44e4c7b50`, the same isolated profile and BIOS used for the WinCE runs (BIOS SHA-256 `88D6A666495AD14AB5988D8CB730533CFC94EC2CFD53A7EEDA14642AB0D4ABF9`; `Sh4Clock=200`, Reios off, enhancements off, Maple keyboard disabled, no input). Image size 3,079,750 bytes, SHA-256 `DDE185F3F2B060869239F860F1D6E315080331C5D5A950B52CB82CA61120AB96`. It showed its boot logos at 12 and 15 seconds, its game menu by 30 seconds, and remained at that menu at 75 seconds. This is a positive control for Flycast CDI boot in this setup; no hardware result.
 
-The existing local CDI parser reports the same Audio/Data TOC shape as the WinCE CDI: session 0 audio track, 2352-byte sectors, LBA 0, 150-sector pregap, 302 sectors; session 1 data track, mode 2 / 2336-byte sectors, LBA 11702, 150-sector pregap. The independent game data track is 713 sectors; the WinCE full control is 4253 sectors. The successful disc IP.BIN boot-file field is `1ST_READ.BIN`; WinCE uses `0WINCEOS.BIN`. The common track/session skeleton matching and positive boot weaken the general “Flycast cannot boot CDI” hypothesis. The failure is now specific to the WinCE boot-file/image path or a WinCE-specific assumption in that path; the exact cause remains unproven. The parser's reconstructed copy and all screenshots remain local under `C:\hldc-gold-2001\work\inspect-frog-feast-cdi\` and `E:\hldc-gold-2001\work\boot-independent-cdi-frog-feast-20261201\`; the source disc was not copied into Git or modified.
+The existing local CDI parser reports the same Audio/Data TOC shape as the WinCE CDI: session 0 audio track, 2352-byte sectors, LBA 0, 150-sector pregap, 302 sectors; session 1 data track, mode 2 / 2336-byte sectors, LBA 11702, 150-sector pregap. The independent game data track is 713 sectors; the WinCE full control is 4253 sectors. The successful disc IP.BIN boot-file field is `1ST_READ.BIN`; WinCE uses `0WINCEOS.BIN`. The common track/session skeleton matching and positive boot weaken the general â€œFlycast cannot boot CDIâ€ hypothesis. The failure is now specific to the WinCE boot-file/image path or a WinCE-specific assumption in that path; the exact cause remains unproven. The parser's reconstructed copy and all screenshots remain local under `C:\hldc-gold-2001\work\inspect-frog-feast-cdi\` and `E:\hldc-gold-2001\work\boot-independent-cdi-frog-feast-20261201\`; the source disc was not copied into Git or modified.
 
-**ISO9660 extent comparison (static):** The reconstructed view places both primary volume descriptors at absolute LBA 11718. The positive CDI root is at LBA 11730 (4096 bytes) and its `1ST_READ.BIN` extent begins at LBA 11734 (173,868 bytes). The WinCE CDI root is at LBA 11721 (2048 bytes) and `0WINCEOS.BIN` begins at LBA 11729 (2,105,344 bytes). Both records lie inside their respective data-track ranges; the local parser reports no out-of-range extent. This rules out a simple “file points beyond the track” explanation in these reconstructed views, but it does not prove the WinCE IP.BIN uses the same extent interpretation.
+**ISO9660 extent comparison (static):** The reconstructed view places both primary volume descriptors at absolute LBA 11718. The positive CDI root is at LBA 11730 (4096 bytes) and its `1ST_READ.BIN` extent begins at LBA 11734 (173,868 bytes). The WinCE CDI root is at LBA 11721 (2048 bytes) and `0WINCEOS.BIN` begins at LBA 11729 (2,105,344 bytes). Both records lie inside their respective data-track ranges; the local parser reports no out-of-range extent. This rules out a simple â€œfile points beyond the trackâ€ explanation in these reconstructed views, but it does not prove the WinCE IP.BIN uses the same extent interpretation.
 
 **Next:** Trace the WinCE IP.BIN/file-load path against the confirmed ISO9660 extent and session-LBA values, then design one minimal WinCE boot test that preserves the working Audio/Data track layout. Do not burn CD-R or change Half-Life assets.
 
 
-## Claim — Codex — 2026-11-30 23:24 UTC
+## Claim â€” Codex â€” 2026-11-30 23:24 UTC
 Branch: codex/pm-traceline
-Area: Track A — GoldSrc client API
+Area: Track A â€” GoldSrc client API
 Goal: Implement and verify PM_TraceLine with prediction-state restoration and testmod coverage.
 Status: implementation compiled; Gold `.text` identity verified; emulator verification pending (Flycast reserved by Claude).
 
-## Codex checkpoint — PM_TraceLine implementation — 2026-11-30
+## Codex checkpoint â€” PM_TraceLine implementation â€” 2026-11-30
 
-**Static:** Added the `HLDC_MODS`-guarded engine-table callback and movement adapter, including `usehull` restoration, ignored-physent handling, world/current-render-list tracing, and testmod floor/ignore/state checks. `docs/mod-protocols.md` records that flags follow the 1999–2000 WON header order; later Valve source snapshots reverse them, so cross-version compatibility remains an explicit caveat.
+**Static:** Added the `HLDC_MODS`-guarded engine-table callback and movement adapter, including `usehull` restoration, ignored-physent handling, world/current-render-list tracing, and testmod floor/ignore/state checks. `docs/mod-protocols.md` records that flags follow the 1999â€“2000 WON header order; later Valve source snapshots reverse them, so cross-version compatibility remains an explicit caveat.
 
 **Compiled:** WCE300 SHCL testmod build passed all 234 steps with `HLDC_MODS=1` (`C:\hldc-pmtraceline-build\build.log`). Clean Gold builds of the parent and candidate both passed. Their raw PE `.text` sections are each 1,483,776 bytes and byte-identical (SHA-256 `20C68F68F6F0D3A80BA83F9FAEA94FA02B3D52E6618EFBCA15656F62CA2E6FC0`).
 
@@ -61,7 +61,7 @@ Status: implementation compiled; Gold `.text` identity verified; emulator verifi
 
 **Next:** After Claude releases Flycast, stage a testmod GDI and verify the PM_TraceLine markers and reload behaviour. Do not treat compilation or Gold `.text` identity as runtime evidence.
 
-## Codex follow-up — retain temporary visible entities — 2026-11-30
+## Codex follow-up â€” retain temporary visible entities â€” 2026-11-30
 
 **Static review:** `CL_AddVisibleEntity` marks temporary render-only entities with `index = -1`. The first adapter revision filtered all nonpositive indices, so `ANYVISIBLE` omitted temporary entities. The adapter now filters only entries without a model.
 
@@ -75,23 +75,23 @@ Status: implementation compiled; Gold `.text` identity verified; emulator verifi
 
 **Next:** Stage and boot the testmod after Flycast is released.
 
-## Codex verification checkpoint — 2026-11-30 23:15 UTC
+## Codex verification checkpoint â€” 2026-11-30 23:15 UTC
 
 Agent: Codex
 Branch: codex/verify-getsprite-reload
-Area: Track A — GetSpritePointer reload verification
+Area: Track A â€” GetSpritePointer reload verification
 
 **Compiled (prior SHCL evidence).** Reused the previously compiled WCE300 SHCL `HLDC_PROFILE=1` testmod executable. No game source changed for this callback-visibility test. The local-only test GDI was cloned and its map-config ISO sector and directory length patched; EDC/ECC checks passed against untouched and changed sectors.
 
 **Emulator.** Flycast `v2.7-1-g44e4c7b50`, `Sh4Clock=200`, `UseReios=no`, BIOS SHA-256 `88D6A666495AD14AB5988D8CB730533CFC94EC2CFD53A7EEDA14642AB0D4ABF9`. Local GDI `D:\TGPATCH\disc.gdi` booted to Hazard Course. After quitting to the main menu and re-entering Hazard Course, server #2, the overlay showed `CONFIG-BEFORE`, `TESTMOD GetSpritePointer: PASS handle 6`, `TESTMOD client command: PASS`, and `CONFIG-AFTER`. Captures: `D:\hldc-work\codex-getsprite-profile\boot-callback-only\hazard2.png` and `D:\hldc-work\codex-getsprite-profile\boot-callback-only\hazard-reload.png`. Patched GDI SHA-256: `B26280E09A32C27D12ECAB2F4B5AAAE054D8A87FDA8B1E28A8362256315C2FC1`. Disc and screenshot artifacts remain local.
 
-**Scope and caveat.** This callback-only map config did not spawn the event test entity, so event/event_api/clapi are not evidenced by these two captures; the earlier test GDI had shown those PASS markers. No new Gold identity build was run. Hardware remains unverified. The menu’s client-command registration warning remains visible even though the command callback passes. Source inspection suggests repeated `ClientDLL_Init` after game-directory change may explain it; this is a hypothesis, not a proven defect.
+**Scope and caveat.** This callback-only map config did not spawn the event test entity, so event/event_api/clapi are not evidenced by these two captures; the earlier test GDI had shown those PASS markers. No new Gold identity build was run. Hardware remains unverified. The menuâ€™s client-command registration warning remains visible even though the command callback passes. Source inspection suggests repeated `ClientDLL_Init` after game-directory change may explain it; this is a hypothesis, not a proven defect.
 
 **Next:** begin `PM_TraceLine` and prediction-state restoration on a separate `codex/pm-traceline` branch. Extend testmod with geometry and invalid-input coverage; keep all new code behind `HLDC_MODS`.
 
 _Last updated: 2026-11-30_
 
-## Resume here — GetSpritePointer Gold isolation and WinCE CD control
+## Resume here â€” GetSpritePointer Gold isolation and WinCE CD control
 
 **Static, 30 November 2026.** Reviewed published Grok tip `b25eb90` against the pre-sprite mod branch at `71ea432`. The engine table member was guarded, but the renderer compiled `SPR_GetModel` unconditionally. Its insertion also shifted the `__LINE__` passed to the allocator in `SPR_Init`. This branch guards the declaration and puts the guarded definition after the last existing renderer function. The preceding renderer source matches `71ea432` exactly.
 
@@ -108,19 +108,19 @@ _Last updated: 2026-11-30_
 1. GetSpritePointer and client-command callback PASS were observed on initial and second Hazard Course loads in Flycast. Proceed to PM_TraceLine with map-geometry coverage. Hardware verification remains pending.
 2. For CD-R, the previous handoff reports that substituted content booted on GD layout and the corrected CDI returned to the system menu. Cold-boot the DCWin control CDI using the same BIOS and reference profile first. The upstream script is `toolchain/make-disc.ps1 -Cdi`. Give it a fresh dedicated output directory because it recursively removes its output directory. Record the Flycast version, BIOS and image hashes, formats, track sector counts and observed screens for the control and HL candidate. Defer further compression and burns.
 
-## Previous — GetSpritePointer, 30 November 2026
+## Previous â€” GetSpritePointer, 30 November 2026
 
 Marker: branch `grok/get-sprite-pointer`, based on `codex/mod-client-commands` (`71ea432`).
 Agent: **Grok** (xAI).
 
 `GetSpritePointer` is wired into `cl_enginefunc_t` for `HLDC_MODS` builds:
 
-- `src/render/cl_draw.c` — `SPR_GetModel(HSPRITE_t)` uses `SPR_Get` so a successful lookup
+- `src/render/cl_draw.c` â€” `SPR_GetModel(HSPRITE_t)` uses `SPR_Get` so a successful lookup
   refreshes `lastSpawnCount` (sprite handle lifetime across level changes / `SPR_UnloadStale`).
   Invalid handles (0, out of range, empty slot) return NULL.
-- `src/engine/cdll_int.h` — new member after `GetFirstCvarPtr`.
-- `src/engine/hldc_clapi.c` — table fill points at `SPR_GetModel`.
-- `mods/testmod/cl_dlls/hldc_testmod_events.cpp` — `hldc_test_args` now loads
+- `src/engine/cdll_int.h` â€” new member after `GetFirstCvarPtr`.
+- `src/engine/hldc_clapi.c` â€” table fill points at `SPR_GetModel`.
+- `mods/testmod/cl_dlls/hldc_testmod_events.cpp` â€” `hldc_test_args` now loads
   `sprites/640hud1.spr`, checks the model pointer, and rejects invalid handles; prints
   `TESTMOD GetSpritePointer: PASS|FAIL`.
 
@@ -139,7 +139,7 @@ clapi members). Target clean-build + Flycast check of the new PASS line is still
 3. Continue with `PM_TraceLine` and prediction state restoration; exercise invalid handles and
    traces against map geometry in the test mod. Then reconcile outstanding full-tree OpFor work.
 
-## Previous — SDK client commands and cvars, 30 November 2026
+## Previous â€” SDK client commands and cvars, 30 November 2026
 
 Marker: branch `codex/mod-client-commands`, based on the published mod disc staging commit
 `9dc7260`. The implementation and the test mod are in the same commit as this entry.
@@ -172,7 +172,7 @@ the allocator diagnostic line number. The client adapter is already included onl
    geometry in the test mod before increasing the compatibility count. Reconcile the
    outstanding full-tree OpFor changes before touching that port.
 
-## Previous checkpoint — disc staging, 30 November 2026
+## Previous checkpoint â€” disc staging, 30 November 2026
 
 The latest published Gold commit inspected was `019e8b7`. It includes the mod client engine table.
 `docs/mod-protocols.md` records the checks for that work. The older environment and task lists
@@ -229,15 +229,15 @@ Prototype verification in a separate workspace: the May 15 GDI manifest contains
 | Item | State |
 |---|---|
 | git 2.55 | ok |
-| GitHub CLI `gh` / git credentials | **missing** — cannot fork or push yet |
+| GitHub CLI `gh` / git credentials | **missing** â€” cannot fork or push yet |
 | Visual C++ 6.0 | `D:\Visual Studio 6\VC98` (x86 `CL.EXE` only) |
-| Windows CE Toolkit for Dreamcast compiler (`shcl.exe`, `shasm.exe`, WCE link) | **missing** — cannot build |
+| Windows CE Toolkit for Dreamcast compiler (`shcl.exe`, `shasm.exe`, WCE link) | **missing** â€” cannot build |
 | WinCE SDK 2.1 headers/libs, DX6 headers/libs | in repo (`wcesdk211/`, `dx6sdk/`) |
 | `buildgdi.exe`, `ip.bin` | in repo `utils/` (gitignored upstream but present in clone) |
 | Flycast | `D:\Flycast\flycast.exe`, Sh4Clock=200, dynarec on |
 | Python | 3.14.6 |
 | Prototype GDI | `D:\ROMS\DC\Half-Life\Half-Life.GDI` (5 tracks) |
-| Free space | C: ~5.8 GB, D: ~6.2 GB, E: ~57 GB → all output on E: |
+| Free space | C: ~5.8 GB, D: ~6.2 GB, E: ~57 GB â†’ all output on E: |
 
 ## Prototype verification
 - 738 files, 488,940,705 bytes in the high-density ISO (manifest: `E:\hldc-gold-2001\work\prototype_manifest.tsv`).
@@ -260,11 +260,11 @@ Prototype verification in a separate workspace: the May 15 GDI manifest contains
   update) for a faithful baseline.
 - Result (fallback build) vs original: .text 0x16B8C0 vs 0x1677D0 (+1.1%), .rdata 0x1F7D1 vs 0x1915D,
   .data virtual 0x1BBC55 vs 0x1ACAD9 (+60 KiB, check RAM budget later), .pdata 0xB030 vs 0xB318.
-- Disc: `utils\\buildgdi.exe -rebuild` with only HALFLIFE_DC.EXE overlaid → `work\\gdi_baseline_ice\\`.
+- Disc: `utils\\buildgdi.exe -rebuild` with only HALFLIFE_DC.EXE overlaid â†’ `work\\gdi_baseline_ice\\`.
   Manifest diff: 737/738 files byte-identical, only the EXE differs, **but every file's LBA moved**, so
   load-time comparisons must use discs mastered the same way (or a mastering tool that keeps layout).
-  `deploy/0winceos.bin` == prototype 0WINCEOS.BIN (sha1 ae80e36d…).
-- **Emulator tested:** `tools/flycast_boot_test.ps1` → boots to the title screen ("Press Start") in Flycast.
+  `deploy/0winceos.bin` == prototype 0WINCEOS.BIN (sha1 ae80e36dâ€¦).
+- **Emulator tested:** `tools/flycast_boot_test.ps1` â†’ boots to the title screen ("Press Start") in Flycast.
   Gameplay not yet tested.
 
 ## Compiler resolved (2026-11-29)
@@ -282,12 +282,12 @@ Prototype verification in a separate workspace: the May 15 GDI manifest contains
 - Linking with LINK 6.01 (WCE212) removes the 19 KB `.edata` linker 6.20 emitted for 543 `dllexport`
   think functions. Save/restore uses its own registry (`cbase.cpp`, 285 of 512 slots), not PE exports.
   Release EXE now has the original's 4 sections.
-- **Emulator tested:** title → menu → New Game → Hazard Course and Half-Life (Easy) load; input works;
-  tram ride runs through c0a0…c0a0e transitions. Not yet tested: save/load, Blue Shift, later chapters.
+- **Emulator tested:** title â†’ menu â†’ New Game â†’ Hazard Course and Half-Life (Easy) load; input works;
+  tram ride runs through c0a0â€¦c0a0e transitions. Not yet tested: save/load, Blue Shift, later chapters.
 - `HLDC_PROFILE` overlay (frame stats, load time, disc I/O per load and per spike). Release `.text` is
   byte-identical with it off (profiler is compiled inside dc_d3d.c only when enabled).
 - First numbers in `docs/benchmark-results.md`. Load time is mostly CPU, not disc; spikes are not I/O.
-- Leads noted: `Sys_FloatTime` uses 1 ms `GetTickCount` (QPC is initialised but unused) → pacing jitter
+- Leads noted: `Sys_FloatTime` uses 1 ms `GetTickCount` (QPC is initialised but unused) â†’ pacing jitter
   candidate. `DC_fread` does one ReadFile per record (bad if any caller uses size 1).
 
 ## Done
@@ -314,10 +314,10 @@ Prototype verification in a separate workspace: the May 15 GDI manifest contains
    Then pick the first optimisation from measured data.
    Also: master the original prototype through the same buildgdi path for an equal-layout reference disc.
 2. Add lightweight frame / load timing instrumentation behind a profile define.
-3. Kalisto 1999 D3D audit against `src/render` (no build needed — can start now).
+3. Kalisto 1999 D3D audit against `src/render` (no build needed â€” can start now).
 4. Loading-path trace (file opens, read sizes, LBA order) from the GDI manifest plus instrumented build.
 
-## Handoff — Codex local verification follow-up — 30 November 2026
+## Handoff â€” Codex local verification follow-up â€” 30 November 2026
 
 **Agent:** Codex. **Branch:** `codex/get-sprite-pointer-gold`. **Area:** Track A verification and Track B control boot.
 
@@ -327,7 +327,7 @@ Gold SHCL section comparison and initial testmod Hazard Course checks are record
 
 ### Track B
 
-Control source is cloned at `E:\hldc-gold-2001\work\wince-control-src`; CMake build dir is `E:\hldc-gold-2001\work\wince-control-build`. Debian WSL has CMake 3.31.6, Ninja 1.12.1 and Wine 11.23. CMake configuration succeeded. `ninja gdi` fails on every vendored compiler invocation. Direct `wine .../cl.exe /nologo` initializes a new Wine prefix and emits missing RPC, Vulkan and EGL/OpenGL diagnostics. No object, OS image, GDI or CDI was verified. The Debian WSL filesystem returned `/usr/bin/tail: Input/output error` during later diagnostics. Windows has eVT WCE300 SHCL for the game build, but no Windows CMake/Ninja was found. Next diagnostic should check the vendored compiler under Windows directly, then inspect `tools/make-gdi.ps1` or the project’s supported Windows build route and configure with bundled Ninja if available. Keep all generated images under work and boot with the same BIOS/profile.
+Control source is cloned at `E:\hldc-gold-2001\work\wince-control-src`; CMake build dir is `E:\hldc-gold-2001\work\wince-control-build`. Debian WSL has CMake 3.31.6, Ninja 1.12.1 and Wine 11.23. CMake configuration succeeded. `ninja gdi` fails on every vendored compiler invocation. Direct `wine .../cl.exe /nologo` initializes a new Wine prefix and emits missing RPC, Vulkan and EGL/OpenGL diagnostics. No object, OS image, GDI or CDI was verified. The Debian WSL filesystem returned `/usr/bin/tail: Input/output error` during later diagnostics. Windows has eVT WCE300 SHCL for the game build, but no Windows CMake/Ninja was found. Next diagnostic should check the vendored compiler under Windows directly, then inspect `tools/make-gdi.ps1` or the projectâ€™s supported Windows build route and configure with bundled Ninja if available. Keep all generated images under work and boot with the same BIOS/profile.
 
 ### Agent coordination
 
@@ -335,7 +335,7 @@ Human reports Qwen 3.5 9B is active on Track C. I queried Codex TUI sessions and
 
 
 
-## Codex checkpoint — WinCE control GDI — 30 November 2026
+## Codex checkpoint â€” WinCE control GDI â€” 30 November 2026
 
 **Compiled:** WinCE Dreamcast control project configured with portable Windows CMake 4.4.4 and Ninja 1.13.2. Native build produced modules, ROM image and GDI. The control clone needed `utils/ip.bin`, supplied from the local HL repository to the isolated clone only.
 
@@ -344,7 +344,7 @@ Human reports Qwen 3.5 9B is active on Track C. I queried Codex TUI sessions and
 **Next:** CDI tools are absent from expected `C:\dev\cdrtools` and `C:\dev\cdi4dc` paths. Check safe install/source options and master the control CDI, then compare the HL CD candidate. Also complete the pending testmod reload check. Full details are in `docs/agent-handoff-codex.md`.
 
 
-## Codex source-review checkpoint — 2026-12-01
+## Codex source-review checkpoint â€” 2026-12-01
 
 Rechecked the published PM_TraceLine path against current branch source. The visible-list maximum (world + 192 visible entities) is below `MAX_PHYSENTS` (600); API flags select the intended WON-era list mode; `ignore_pe` is interpreted as the selected physent-list index; `pmove.usehull` and the temporary trace-list globals are restored after the trace. No additional static defect found in this pass.
 
@@ -365,72 +365,72 @@ Status: clean Gold/testmod builds passed; per-object Gold `.text` matched. Emula
 - **Next:** Obtain adequate staging space for a PM testmod GDI, boot it in Flycast, check `TESTMOD PM_TraceLine` and reload; physical hardware remains unverified.
 
 
-## Codex checkpoint — WinCE control build-path review — 2026-12-01
+## Codex checkpoint â€” WinCE control build-path review â€” 2026-12-01
 
-**Claim — Codex — Track B (CD boot isolation):** reviewed the current public `maximqaxd/wince-dc` build scripts against the local CDI/GDI observations. Claim released after this static comparison.
+**Claim â€” Codex â€” Track B (CD boot isolation):** reviewed the current public `maximqaxd/wince-dc` build scripts against the local CDI/GDI observations. Claim released after this static comparison.
 
 **Static evidence:** The upstream [README](https://github.com/maximqaxd/wince-dc/blob/master/README.md) presents `gdi` as the standard full-chain target and describes `make-disc.ps1` as an alternative CDI route. The [GDI script](https://github.com/maximqaxd/wince-dc/blob/master/toolchain/make-gdi.ps1) uses HL-DC `utils/ip.bin` and `buildgdi.exe` to produce the ISO metadata track and a separate high-density file track. The [CDI script](https://github.com/maximqaxd/wince-dc/blob/master/toolchain/make-disc.ps1) instead uses `ip_drago.bin`, `mkisofs -C 0,11702 -G ...` and `cdi4dc`; its comment says the BIOS reads `0WINCEOS.BIN` from the ISO9660 root. The [real-layout script](https://github.com/maximqaxd/wince-dc/blob/master/toolchain/make-gdi-real.ps1) explicitly clones a real game GDI for strict GDEMU layout, but this statement is about that GDI/GDEMU route and cannot by itself explain CDI behaviour.
 
-**Interpretation:** This independently supports keeping the working control GDI and failing CDI as separate boot-path evidence. The source comments label the CDI output “bootable,” but they are not a recorded CDI emulator/hardware test. No root cause is established. Human reports DCWin boots; the report did not specify image format in this message. Existing recorded evidence is GDI reaching the desktop, while the tested CDI reaches a Windows CE splash and then the BIOS/system menu; a splash alone is not desktop/application success.
+**Interpretation:** This independently supports keeping the working control GDI and failing CDI as separate boot-path evidence. The source comments label the CDI output â€œbootable,â€ but they are not a recorded CDI emulator/hardware test. No root cause is established. Human reports DCWin boots; the report did not specify image format in this message. Existing recorded evidence is GDI reaching the desktop, while the tested CDI reaches a Windows CE splash and then the BIOS/system menu; a splash alone is not desktop/application success.
 
 **Next test:** When local execution is available, cold-boot the exact CDI with an explicitly mapped controller and capture the transition after the CE splash. If it returns to BIOS, make one diagnostic CDI from the identical built `0winceos.bin` using the already-working GDI IP.BIN and compare. Preserve the same data ISO/tree and document hashes; avoid further game-data changes or physical burns. Static only; no local build/emulator run in this checkpoint. Hardware unverified.
 
 
-## Codex follow-up — interpret the Windows CE splash — 2026-12-01
+## Codex follow-up â€” interpret the Windows CE splash â€” 2026-12-01
 
 **Static/inference:** The Dreamcast boot references agree that IP.BIN contains the license/MR display and names the executable, but the ordering matters: Marcus Comstedt's [2000 boot-flow description](https://mirror.tcb13.com/mc.pp.se/dc/ip.bin.html) says the boot ROM loads both IP.BIN and the named executable before transferring control to the license-screen code. The WinCE control's [CDI script](https://github.com/maximqaxd/wince-dc/blob/master/toolchain/make-disc.ps1) names `0WINCEOS.BIN`. Therefore the CE-branded splash is compatible with IP.BIN running after the boot file was read/loaded; it does not prove that the WinCE image executed successfully or that DCWin reached its loader UI/desktop. Return to BIOS occurs later in the chain, but the exact failing stage is not instrumented. No new local emulator test was run.
 
 **Next diagnostic:** On the exact CDI, verify IP.BIN's field at offset `0x60`, then compare the referenced root-directory record and file extent/length against the ISO view and data-track address space. Capture the point where it returns to BIOS. The earlier parser found both extents within the reconstructed track bounds, so this needs checking against Dreamcast loader interpretation rather than another generic out-of-range check. No game assets changed; hardware unverified.
 
 
-## Codex evidence reconciliation — DCWin Loader versus CDI — 2026-12-01
+## Codex evidence reconciliation â€” DCWin Loader versus CDI â€” 2026-12-01
 
-**Recorded emulator evidence (from the separate published mastering log; not rerun in this checkpoint):** The control GDI `6B7D6D8B646A5C10DCC1DE8E20E20FAEF0E7AFE417F253650AD41E6A519C250A` reached the DCWin Loader in the isolated reference Flycast profile; after Enter, it reached the desktop. The same log records both control CDI variants returning to BIOS after the CE-branded IP.BIN display. See [the detailed local mastering log on `codex/cdi-control`](https://github.com/Hitmondle/halflife_dc/blob/codex/cdi-control/docs/cdr-mastering.md). Thus “DCWin loader boots” is supported for the GDI, while the authored CDI boot remains unverified/negative in the recorded emulator tests.
+**Recorded emulator evidence (from the separate published mastering log; not rerun in this checkpoint):** The control GDI `6B7D6D8B646A5C10DCC1DE8E20E20FAEF0E7AFE417F253650AD41E6A519C250A` reached the DCWin Loader in the isolated reference Flycast profile; after Enter, it reached the desktop. The same log records both control CDI variants returning to BIOS after the CE-branded IP.BIN display. See [the detailed local mastering log on `codex/cdi-control`](https://github.com/Hitmondle/halflife_dc/blob/codex/cdi-control/docs/cdr-mastering.md). Thus â€œDCWin loader bootsâ€ is supported for the GDI, while the authored CDI boot remains unverified/negative in the recorded emulator tests.
 
 **Static context:** That log also records that the vendored SDK `makecd.bat` only stages `0winceos.bin` and OS modules; adjacent GD Workshop instructions describe GD-ROM assembly, not the tested `mkisofs + cdi4dc` CD-R recipe. The current CDI failure therefore cannot yet be attributed to an invalid Half-Life CD layout; first establish a known-good WinCE CDI path or reproduce the exact format/image from the successful report.
 
 **Evidence level:** historical emulator evidence accurately transcribed from project log; static source context. No new build, emulator run, or hardware test. Physical hardware remains unverified.
 
 
-## Codex static lead — self-boot IP.BIN patch step — 2026-12-01
+## Codex static lead â€” self-boot IP.BIN patch step â€” 2026-12-01
 
-**Static lead (hypothesis, not root cause):** The [Echelon 2000 self-boot procedure](https://github.com/esc0rtd3w/dreamcast-tools/blob/master/selfboot/selfboot-toolkit/Tutorial/Echelon%20Selfboot%20Tutorial.txt) distinguishes WinCE from Katana boot files: BINHACK leaves `0WINCEOS.BIN` unchanged but still “hacks” the IP.BIN for self-boot purposes. Later, IPINS inserts the resulting IP.BIN into the generated ISO. The current WinCE `make-disc.ps1` uses `mkisofs -C 0,11702 -G IP.BIN` and `cdi4dc`, without a documented BINHACK step. The `-G` option already copies up to 32,768 bytes into the ISO's first bytes/system area ([xorrisofs manual](https://manpages.debian.org/wheezy/xorriso/xorrisofs.1.en.html)), covering the insertion role described for IPINS; this does not establish that it performs BINHACK's in-place self-boot patch. A missing IP.BIN patch for MIL-CD session boot is therefore a concrete differential to test, not a proven cause. The historic tutorial is not a WinCE SDK validation, and other CDI boot failures remain possible.
+**Static lead (hypothesis, not root cause):** The [Echelon 2000 self-boot procedure](https://github.com/esc0rtd3w/dreamcast-tools/blob/master/selfboot/selfboot-toolkit/Tutorial/Echelon%20Selfboot%20Tutorial.txt) distinguishes WinCE from Katana boot files: BINHACK leaves `0WINCEOS.BIN` unchanged but still â€œhacksâ€ the IP.BIN for self-boot purposes. Later, IPINS inserts the resulting IP.BIN into the generated ISO. The current WinCE `make-disc.ps1` uses `mkisofs -C 0,11702 -G IP.BIN` and `cdi4dc`, without a documented BINHACK step. The `-G` option already copies up to 32,768 bytes into the ISO's first bytes/system area ([xorrisofs manual](https://manpages.debian.org/wheezy/xorriso/xorrisofs.1.en.html)), covering the insertion role described for IPINS; this does not establish that it performs BINHACK's in-place self-boot patch. A missing IP.BIN patch for MIL-CD session boot is therefore a concrete differential to test, not a proven cause. The historic tutorial is not a WinCE SDK validation, and other CDI boot failures remain possible.
 
 **Next controlled test (when local execution is available):** Preserve the built WinCE image and current CDI. Copy the control files to a fresh scratch directory; run BINHACK (or an independently validated equivalent) on copies of the SDK IP.BIN and WinCE boot image using the exact session offset, inspect the exact changed bytes and hashes, and confirm the tool leaves `0WINCEOS.BIN` unchanged. Rebuild the ISO with `-G` to insert the patched IP.BIN, reconvert with the same cdi4dc, and boot with the same Flycast/BIOS/profile. Compare against the unpatched CDI. Do not patch any Half-Life or prototype image and do not burn media. No new build/emulator/hardware test was performed for this lead.
 
 
-## Correction — IP.BIN screen ordering — 2026-12-01
+## Correction â€” IP.BIN screen ordering â€” 2026-12-01
 
 My prior note that the CE-branded splash proved only the IP.BIN stage was too strong. The 2000 Dreamcast Programming reference states the BIOS loads the named boot executable before it transfers control to the IP.BIN license-screen code. Accordingly, reaching that display suggests the named file has at least been read/loaded, but does not prove its WinCE entry point initialized or DCWin reached the loader UI. This supersedes any interpretation that the splash alone locates the failure at file discovery. The BINHACK/IP.BIN patch lead remains testable and unproven. Static only; no new local test.
 
 The separate `codex/cdi-control` mastering log contains the earlier over-strong wording and has not been edited from this branch. Reconcile it when the owning worktree is available.
 
 
-## Test-design caveat — preserve WinCE IP.BIN semantics — 2026-12-01
+## Test-design caveat â€” preserve WinCE IP.BIN semantics â€” 2026-12-01
 
 The public [Dreamcast-Projects/makeip README](https://github.com/Dreamcast-Projects/makeip) says its generic homebrew IP.BIN should have the WinCE device-information bit cleared. Do not substitute a generic homebrew IP.BIN for the control's SDK WinCE IP.BIN: that changes the WinCE flag and bootstrap at once. Historical procedures disagree on whether a WinCE boot image needs conversion: Echelon 2000 says BINHACK leaves `0WINCEOS.BIN` untouched, while the later [Self-BooTDATA README](https://github.com/esc0rtd3w/dreamcast-tools/blob/master/selfboot/Self-BooTDATA%20Pack/README.txt) says WinCE support is untested and its WinCE path runs `bincon` on that file. Keep an IP.BIN-only patch experiment separate from any full WinCE/BINCON experiment, and inspect exact diffs/hashes for both.
 
 
-## Correction — BINHACK versus IPINS roles — 2026-12-01
+## Correction â€” BINHACK versus IPINS roles â€” 2026-12-01
 
 The earlier test note conflated BINHACK and IPINS. In the cited Echelon workflow, BINHACK modifies the IP.BIN for self-boot purposes (while preserving a WinCE executable); IPINS then installs that IP.BIN into the ISO. xorriso `-G` already installs the 32 KiB generic boot image into the first 32 KiB of the ISO, so the current recipe's absence of IPINS alone is not a useful hypothesis. The remaining testable difference is whether the IP.BIN itself needs BINHACK's MIL-CD/self-boot bootstrap patch. This correction supersedes the earlier wording. Static source/manual review only; no tool execution or boot test.
 
 
-## Correction — later WinCE self-boot tool has a separate conversion path — 2026-12-01
+## Correction â€” later WinCE self-boot tool has a separate conversion path â€” 2026-12-01
 
 The public [Self-BooTDATA README](https://github.com/esc0rtd3w/dreamcast-tools/blob/master/selfboot/Self-BooTDATA%20Pack/README.txt) explicitly calls its WinCE support untested. Its [AUTO.BINHACK batch file](https://github.com/esc0rtd3w/dreamcast-tools/blob/master/selfboot/Self-BooTDATA%20Pack/Utilities/AUTO.BINHACK/AUTO.BINHACK.bat) defaults to a 45000-LBA/Data-Data patch; for a `0WINCEOS.BIN` boot it invokes `bincon`, runs BINHACK, then adjusts WinCE/VGA fields in the generated `IP.HAK`. The wrapper builds a two-data-session NRG and is not the same as the current Audio/Data CDI. Thus this source supplies a candidate legacy procedure, not validation that its WinCE conversion works or that its layout applies to our CDI.
 
 **Revised test plan:** Keep two isolated controls on copies of the known WinCE image: (1) patch only the existing SDK IP.BIN to produce IP.HAK while keeping `0WINCEOS.BIN` byte-identical; the `11702` session offset is supplied separately to `mkisofs -C 0,11702`; (2) only if needed, reproduce the later full WinCE/BINCON path as a distinct experiment, recording both file diffs and its actual session geometry. Do not combine the two hypotheses or import the legacy binaries into the game repository. Neither variant has been run locally; static only.
 
 
-## Tool-flow detail — legacy Audio/Data self-boot option — 2026-12-01
+## Tool-flow detail â€” legacy Audio/Data self-boot option â€” 2026-12-01
 
 The [2012 AUTO.BINHACK wrapper](https://github.com/esc0rtd3w/dreamcast-tools/blob/master/selfboot/Self-BooTDATA%20Pack/Utilities/AUTO.BINHACK/AUTO.BINHACK.bat) defaults to IP.BINHACK's 45000-LBA/Data-Data mode, but accepts `LBA.BIN` and runs its CDDA-specific hacks when that file is present; its `SELFBOOT.bat` embeds the generated `IP.HAK` via `mkisofs -G`. Its WinCE path also runs `bincon` and edits the WinCE/VGA flag bits, and the pack README calls WinCE untested. This is not a validated recipe for our CDI.
 
 **Most discriminating next experiment:** On a copy of the exact Audio/Data control inputs, first use BINHACK32 on copies of the SDK IP.BIN and the exact `0WINCEOS.BIN`; for a recognized WinCE file it should not request or apply an LBA to the executable. Keep `0WINCEOS.BIN` unchanged; compare old/new IP.BIN and the resulting ISO's first 32 KiB before converting and booting. Only consider the 2012 BINCON/WinCEOS mode afterward as a distinct, higher-impact experiment. Do not carry the 45000-LBA Data-Data NRG layout over as if it were the same CDI. No local execution occurred; static only.
 
 
-## Source-level BINHACK32 behavior — strong CDI boot lead — 2026-12-01
+## Source-level BINHACK32 behavior â€” strong CDI boot lead â€” 2026-12-01
 
 **Static:** Inspected the GPLv3 BINHACK32 source mirror in [Nold360/mksdiso](https://github.com/Nold360/mksdiso/tree/master/src/binhack). Its README says it clones Echelon BINHACK. `main.cpp` detects WinCE by checking four bytes at eight bytes before the first `CD001` signature (`0D 00 0A 00)); for that case it does not rewrite the boot executable. It then generates a new IP.HAK. `binhack.cpp` shows the key operation: replace IP.BIN bytes `0x3704..0x63EF` with the self-boot bootstrap (11,500 bytes) and write the boot-file size at `0x639C`. It also sets JUE region/VGA flags; if the executable is BINCONed it clears the WinCE OS flag. The binary size field is an implementation detail of this BINHACK32 version, not yet independently checked against the exact old Echelon executable.
 
@@ -445,7 +445,7 @@ This directly explains why `mkisofs -G IP.BIN` alone may be insufficient: `-G` i
 Source was read remotely; no legacy binary was downloaded/executed, no disc image was built, and no emulator/hardware test was run. Do not copy the GPL source or proprietary disc/tool binaries into the HLDC repository.
 
 
-## BINHACK32 boot-size acceptance check — 2026-12-01
+## BINHACK32 boot-size acceptance check â€” 2026-12-01
 
 For the recorded full WinCE control, `0WINCEOS.BIN` is 2,105,344 bytes (`0x00202000`). BINHACK32 writes the host `unsigned int` file size at IP offset `0x639C`; on its documented x86 build, the expected bytes are little-endian `00 20 20 00`. Confirm this only when patching that exact image/hash. The boot filename at IP offset `0x60` should remain `0WINCEOS.BIN`. These checks validate patch inputs/output structure, not boot success.
 
@@ -453,48 +453,48 @@ For the recorded full WinCE control, `0WINCEOS.BIN` is 2,105,344 bytes (`0x00202
 **Source-test limitation:** BINHACK32's own Linux/Windows test scripts exercise Katana, WinCE and BINCON code paths, but its TEST README says the fixtures are dummy files containing only the minimum information to test the utility. They do not prove that a retail WinCE image starts from a CDI or that this patch is sufficient for our control image.
 
 
-## BINHACK32 patch-range arithmetic check — 2026-12-01
+## BINHACK32 patch-range arithmetic check â€” 2026-12-01
 
 Parsed the public `binhack.hpp` initializer and counted 11,500 byte literals (blob SHA `4241a675b2077214b5b7227c2498fb4c0d2552db`), matching `BOOTSECTOR_HACK_DATA_SIZE`. Starting at `0x3704`, the write ends at exclusive offset `0x63F0`; `BOOTSECTOR_HACK_BOOTSIZE_OFFSET=0x639C` lies inside that interval and the implementation writes the boot-size value after copying the bootstrap. This confirms the field offsets and expected `00 20 20 00` value for the recorded 2,105,344-byte image. Static arithmetic/source check only; no local artifact or boot was tested.
 
 
-## Correction — BINHACK32 WinCE path does not take an LBA input — 2026-12-01
+## Correction â€” BINHACK32 WinCE path does not take an LBA input â€” 2026-12-01
 
 The prior handoff described the IP.BIN patch as if it were parameterized by session LBA. The inspected BINHACK32 source takes an msinfo/LBA value only for Katana binaries. If its WinCE signature check succeeds, it skips the boot-file LBA hack and writes the self-boot bootstrap into IP.HAK; it leaves the WinCE boot executable unchanged. The `11702` value belongs to the separate multi-session ISO construction (`mkisofs -C 0,11702)), whose ISO extents must match that second-session layout. This correction supersedes the earlier wording. Test the two changes separately: IP.HAK generation, then ISO construction with the existing 11702 recipe.
 
-## Codex claim � BINHACK32 WinCE IP.HAK experiment � 2026-12-01
+## Codex claim ï¿½ BINHACK32 WinCE IP.HAK experiment ï¿½ 2026-12-01
 
-The earlier no-Joliet/Rock-Ridge CDI experiment claim is superseded by the current branch's more specific BINHACK32 lead. No ISO-extension variant was built. **Claim � Codex � Track B:** On an isolated copy of the exact Audio/Data WinCE control inputs, build/use BINHACK32 to create IP.HAK from the SDK IP.BIN and unchanged 0WINCEOS.BIN; validate exact file diffs/hashes; then rebuild the same `-C 0,11702` CDI and cold-boot it in the reference Flycast profile. Outputs remain under `E:\hldc-gold-2001\work`; no prototype, Half-Life assets, original inputs, or Atomic checkout changes.
+The earlier no-Joliet/Rock-Ridge CDI experiment claim is superseded by the current branch's more specific BINHACK32 lead. No ISO-extension variant was built. **Claim ï¿½ Codex ï¿½ Track B:** On an isolated copy of the exact Audio/Data WinCE control inputs, build/use BINHACK32 to create IP.HAK from the SDK IP.BIN and unchanged 0WINCEOS.BIN; validate exact file diffs/hashes; then rebuild the same `-C 0,11702` CDI and cold-boot it in the reference Flycast profile. Outputs remain under `E:\hldc-gold-2001\work`; no prototype, Half-Life assets, original inputs, or Atomic checkout changes.
 
 Status: released after local image generation and byte-level checks; emulator screen validation is inconclusive because the capture helper returned identical black frames for the candidate and two known-positive controls. Details and the next capture-diagnostics claim follow.
 
-## Codex result � BINHACK32 WinCE IP.HAK CDI experiment � 2026-12-01
+## Codex result ï¿½ BINHACK32 WinCE IP.HAK CDI experiment ï¿½ 2026-12-01
 
 **Image generation (local, outside Git):** WSL Debian external binaries still fail to start with `Input/output error`, and Visual Studio Build Tools has no discoverable C++ compiler. To avoid a new toolchain install, used the public BINHACK32 1.0.0.5 Windows build from SourceForge, SHA-256 `71793567F95350B8C8FD34B2AA0744E48490061E44EEE0A581EE725E5C656989` (matches its SourceForge listing). The source mirror checked out at `Nold360/mksdiso` commit `090c017b61cd0824091f28526e52945f0f6e6bea` documents this as its GPLv3 BINHACK32 clone.
 
 Ran it in `E:\hldc-gold-2001\work\binhack32-experiment\run_audio_data` on copies of the original control IP.BIN and exact `0WINCEOS.BIN`. It reported `Found Windows CE` and `File IP.HAK successfully created.` IP.HAK is 32,768 bytes, SHA-256 `2C165BB8C3F8A566C26C1BEE52019D9012AA7F89C539F6BED136A47230DF2338`. The boot filename remains `0WINCEOS.BIN`; offset `0x639C` contains `00 20 20 00` (= 2,105,344 bytes); the copied boot file remained byte-identical (SHA-256 `9C3883C74D5C674F03E0AAB00AB0E9DCC078A5170FCBA056E124DD2591DD3BB8`).
 
-Created a new copy of the exact Audio/Data ISO, replacing only bytes 0�32767 with IP.HAK. Original ISO SHA-256 `2ACE8DD8F409326EE591731A8D067658CEFE385AFB740786A3C736C655B7BA57`; patched ISO SHA-256 `849733755CD106A2EB5A8A8480245E9968E3B8B1F23F418A97634C5DEFB4A80A`. Byte comparison confirmed every byte after the 32 KiB System Area is identical. IMG4DC `cdi4dc` (SHA-256 `D8FBC76D7B9765B709AB262F6654F9488F2C3A956D0A5FC953A30FAB70CBF41F`) generated an 11,349,380-byte CDI, SHA-256 `9CD444753CA9CFA6B05C7B5E41BAF09B1CE3D982BE609B342905F78CF711C964`. Existing CDI parser reports the same two sessions, Audio/Data track shape, and data session at LBA 11702 (4253 sectors). Reconstructed views confirm all data-track bytes after the 32 KiB system area are identical. These are local image-generation/static byte-check results; no repo image or boot source was changed.
+Created a new copy of the exact Audio/Data ISO, replacing only bytes 0ï¿½32767 with IP.HAK. Original ISO SHA-256 `2ACE8DD8F409326EE591731A8D067658CEFE385AFB740786A3C736C655B7BA57`; patched ISO SHA-256 `849733755CD106A2EB5A8A8480245E9968E3B8B1F23F418A97634C5DEFB4A80A`. Byte comparison confirmed every byte after the 32 KiB System Area is identical. IMG4DC `cdi4dc` (SHA-256 `D8FBC76D7B9765B709AB262F6654F9488F2C3A956D0A5FC953A30FAB70CBF41F`) generated an 11,349,380-byte CDI, SHA-256 `9CD444753CA9CFA6B05C7B5E41BAF09B1CE3D982BE609B342905F78CF711C964`. Existing CDI parser reports the same two sessions, Audio/Data track shape, and data session at LBA 11702 (4253 sectors). Reconstructed views confirm all data-track bytes after the 32 KiB system area are identical. These are local image-generation/static byte-check results; no repo image or boot source was changed.
 
 **Flycast attempt (inconclusive):** Candidate launched in both the copied reference profile (keyboard disabled) and `D:\Flycast` (BIOS hash `88D6A666495AD14AB5988D8CB730533CFC94EC2CFD53A7EEDA14642AB0D4ABF9`, `Sh4Clock=200`, `UseReios=no`; current D profile has `maple_sdl_keyboard=1`). All captures were uniform black. Crucially, a previously positive Frog Feast CDI and the known DCWin GDI also produced the same 2,175-byte black capture SHA-256 `E0B3B7C1D686D2222957DD5E9F7F5EF1F4D1B74057E6EBDD3AD1C02836E44D0D` in the same D profile. Flycast window was visible, not minimized, and 640x480. Thus these captures cannot distinguish candidate boot behavior; do **not** call this a CDI failure or pass. No physical hardware test.
 
-**Claim released. Next claim � Codex � Track B capture reliability:** Determine why the helper captures a black Flycast window even for known-positive controls; compare the exact no-enhancement/keyboard-disabled config, inspect supported Flycast internal screenshots/logging or renderer path, and re-establish readable screenshots from the DCWin GDI/Frog Feast before retrying this CDI. Do not edit images or burn a disc during that diagnosis.
+**Claim released. Next claim ï¿½ Codex ï¿½ Track B capture reliability:** Determine why the helper captures a black Flycast window even for known-positive controls; compare the exact no-enhancement/keyboard-disabled config, inspect supported Flycast internal screenshots/logging or renderer path, and re-establish readable screenshots from the DCWin GDI/Frog Feast before retrying this CDI. Do not edit images or burn a disc during that diagnosis.
 
 Artifacts/logs remain under `E:\hldc-gold-2001\work\binhack32-experiment\`, `E:\hldc-gold-2001\work\boot-wince-cdi-binhack32-*`, `E:\hldc-gold-2001\work\boot-frog-feast-reference-check-20261201\`, and `E:\hldc-gold-2001\work\boot-wince-gdi-reference-check-20261201\`; comparison copies under `C:\hldc-gold-2001\work\binhack32-cdi-compare\`. No proprietary images or SDK files were committed.
 
 
-## Claim � Codex � Track B Flycast capture reliability � 2026-12-01 03:44 UTC
+## Claim ï¿½ Codex ï¿½ Track B Flycast capture reliability ï¿½ 2026-12-01 03:44 UTC
 
 Branch: `codex/cd-control-boot-audit`
-Area: Track B � emulator evidence
+Area: Track B ï¿½ emulator evidence
 Goal: Restore a readable screenshot/control path for Flycast so CD boot tests can be classified from actual video rather than black frames.
 Status: released. CopyFromScreen produced black frames, but PrintWindow captured readable emulator output from known controls and the candidate. See the verified CDI boot checkpoint and next layout-comparison claim.
 
-## Correction and result � Flycast capture method � 2026-12-01
+## Correction and result — Flycast capture method — 2026-12-01
 
 The prior emulator screenshots captured with `CopyFromScreen` were uniformly black, including positive controls; they were capture artifacts and cannot be used to classify boot behavior. Windows `PrintWindow(hwnd, ..., PW_RENDERFULLCONTENT)` captures the actual Flycast window and is now the evidence method. A known DCWin GDI at t=20 showed its readable `DCWin Loader` menu. The capture is 640x480, 5,977 bytes, SHA-256 `CA181720A1A9D2B9F246677CEBFD7E5FB9292054E586C4F1433CB6E02089B3B7`.
 
-## Emulator result � BINHACK32-patched WinCE CDI � 2026-12-01
+## Emulator result — BINHACK32-patched WinCE CDI — 2026-12-01
 
 Cold-booted the local-only `wince-audiodata-binhack32.cdi` in an isolated Flycast profile. Flycast executable SHA-256 `F41C1A4243274CAF9A183114BD610407835521A011A48B18326E5E957E6F4E6B` (matches the recorded `v2.7-1-g44e4c7b50` build); BIOS `dc_boot.bin` SHA-256 `88D6A666495AD14AB5988D8CB730533CFC94EC2CFD53A7EEDA14642AB0D4ABF9`; `Sh4Clock=200`, `UseReios=no`, `maple_sdl_keyboard=0`, enhancement values (texture upscale/filter/custom textures/anisotropic filtering) disabled. No input was sent.
 
@@ -506,13 +506,28 @@ Cold-booted the local-only `wince-audiodata-binhack32.cdi` in an isolated Flycas
 
 This confirms that the BINHACK32-generated IP.HAK/bootstrap patch alone does not make this WinCE CDI proceed beyond the CE splash. It does not establish a universal CDI limitation or a physical-hardware result. Compared against the previously successful DCWin GDI, the next investigation is the WinCE first-read/file path and the GDI-versus-CDI metadata/session arrangement. No disc images were added to Git; hardware remains untested.
 
-**Claim released � capture reliability. Next claim � Codex � Track B GDI/CDI WinCE first-read comparison:** Inspect the known-working DCWin GDI's IP.BIN, track 03 ISO/root and track 04 data payload against the unchanged CDI boot-file record/extent/session. Identify the smallest discriminating structural difference before constructing another CDI. Keep all generated data outside Git.
+**Claim released — capture reliability. Next claim — Codex — Track B GDI/CDI WinCE first-read comparison:** Inspect the known-working DCWin GDI's IP.BIN, track 03 ISO/root and track 04 data payload against the unchanged CDI boot-file record/extent/session. Identify the smallest discriminating structural difference before constructing another CDI. Keep all generated data outside Git.
 
-## Claim � Codex � Track B GDI/CDI WinCE first-read comparison � 2026-12-01 03:54 UTC
+## Claim — Codex — Track B GDI/CDI WinCE first-read comparison — 2026-12-01 03:54 UTC
 
 Branch: `codex/cd-control-boot-audit`
-Area: Track B � boot chain and track geometry
+Area: Track B — boot chain and track geometry
 Goal: Compare the working DCWin GDI first-read path with the failed BINHACK32 CDI after a valid emulator boot observation, then propose one controlled next test.
 Status: in progress. Read-only inspection first; no source/prototype changes, physical burn, or new mastering until the difference is understood.
 
 Artifacts: patched CDI and captures are local under `E:\hldc-gold-2001\work\binhack32-experiment\` and `E:\hldc-gold-2001\work\boot-wince-cdi-binhack32-printwindow-20261201\`. The GDI capture is `E:\hldc-gold-2001\work\boot-wince-gdi-printwindow-check-20261201.png`.
+
+
+## Codex checkpoint — GDI/CDI first-read comparison — 2026-12-01
+
+**Agent:** Codex. **Branch:** `codex/cd-control-boot-audit`.
+
+**Emulator:** Re-ran the existing CDI containing the GDI-reconstructed IP.BIN with the corrected Flycast `PrintWindow` capture path and the isolated reference profile/BIOS. It showed the CE-branded splash at t=12 and the Dreamcast system menu at t=15, t=30, and t=75. The candidate CDI SHA-256 is `B87928123EB08EFE85921EBC2A2108CFD51FEC1699F51759F36EF2254F71610F`. This confirms that substituting the GDI-derived four-byte IP.BIN delta does not resolve the CDI boot path in this test. It is not hardware evidence.
+
+**Static comparison:** The desktop-booting DCWin GDI has track 03 at LBA 45000 (ISO metadata) and track 04 at LBA 544926 (payload). Its manifest places `0WINCEOS.BIN` at LBA 547972, size 2,105,344 bytes. The CDI's ISO9660 record places the same file at LBA 11729 and the same size; the bytes match the source control image. The GDI and CDI therefore locate the payload differently in their disc presentations, but the inspected CDI extent lies within its data track. Together with the failed GDI-IP substitution, this does not yet isolate the cause to LBA placement or establish that the GDI layout is directly portable to CDI.
+
+**Claim released:** Read-only GDI/CDI first-read comparison. No source or prototype files were modified; generated media and captures remain local.
+
+**Next claim — Track B WinCE self-boot transformation:** Investigate the WinCE-specific BINCON/IP.BIN OS-used-flag path before creating another image. The public `wince-dc` [disc script](https://github.com/maximqaxd/wince-dc/blob/master/toolchain/make-disc.ps1) stages raw `0WINCEOS.BIN` and `ip_drago.bin` but does not apply BINCON. Historical [community notes](https://www.dreamcast-talk.com/forum/viewtopic.php?sid=11761789aface9701cd0b422a0f32807&t=19230) describe BINCON and a related IP.BIN flag change; this is a lead, not authoritative verification. [BINHACK32](https://sourceforge.net/projects/binhack32/) describes changing the flag for an already BINCON-ed binary, not performing BINCON. First establish tool/source provenance and exact transformation semantics. If safe, use copied control inputs to make matched CDI variants differing only in the documented transformation/flag, byte-diff and hash all inputs, validate extents, and cold-boot under the same profile. Do not execute an unverified legacy binary, burn media, or change Half-Life assets.
+
+**Evidence:** static comparison + emulator observation; no physical hardware result. The local execution host is currently unavailable, so this documentation checkpoint is being committed through GitHub’s file API. The local worktree and AgentTalk TXT were not updated in this checkpoint.
