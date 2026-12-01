@@ -413,21 +413,21 @@ The public [Dreamcast-Projects/makeip README](https://github.com/Dreamcast-Proje
 
 ## Correction — BINHACK versus IPINS roles — 2026-12-01
 
-The earlier test note conflated BINHACK and IPINS. In the cited Echelon workflow, BINHACK modifies the IP.BIN for self-boot purposes (while preserving a WinCE executable); IPINS then installs that IP.BIN into the ISO. xorriso `-G` already installs the 32 KiB generic boot image into the first 32 KiB of the ISO, so the current recipe's absence of IPINS alone is not a useful hypothesis. The remaining testable difference is whether the IP.BIN itself needs BINHACK's MIL-CD/session patch. This correction supersedes the earlier wording. Static source/manual review only; no tool execution or boot test.
+The earlier test note conflated BINHACK and IPINS. In the cited Echelon workflow, BINHACK modifies the IP.BIN for self-boot purposes (while preserving a WinCE executable); IPINS then installs that IP.BIN into the ISO. xorriso `-G` already installs the 32 KiB generic boot image into the first 32 KiB of the ISO, so the current recipe's absence of IPINS alone is not a useful hypothesis. The remaining testable difference is whether the IP.BIN itself needs BINHACK's MIL-CD/self-boot bootstrap patch. This correction supersedes the earlier wording. Static source/manual review only; no tool execution or boot test.
 
 
 ## Correction — later WinCE self-boot tool has a separate conversion path — 2026-12-01
 
 The public [Self-BooTDATA README](https://github.com/esc0rtd3w/dreamcast-tools/blob/master/selfboot/Self-BooTDATA%20Pack/README.txt) explicitly calls its WinCE support untested. Its [AUTO.BINHACK batch file](https://github.com/esc0rtd3w/dreamcast-tools/blob/master/selfboot/Self-BooTDATA%20Pack/Utilities/AUTO.BINHACK/AUTO.BINHACK.bat) defaults to a 45000-LBA/Data-Data patch; for a `0WINCEOS.BIN` boot it invokes `bincon`, runs BINHACK, then adjusts WinCE/VGA fields in the generated `IP.HAK`. The wrapper builds a two-data-session NRG and is not the same as the current Audio/Data CDI. Thus this source supplies a candidate legacy procedure, not validation that its WinCE conversion works or that its layout applies to our CDI.
 
-**Revised test plan:** Keep two isolated controls on copies of the known WinCE image: (1) patch only the existing SDK IP.BIN for the exact Audio/Data session while keeping `0WINCEOS.BIN` byte-identical; (2) only if needed, reproduce the later full WinCE/BINCON path as a distinct experiment, recording both file diffs and its actual session geometry. Do not combine the two hypotheses or import the legacy binaries into the game repository. Neither variant has been run locally; static only.
+**Revised test plan:** Keep two isolated controls on copies of the known WinCE image: (1) patch only the existing SDK IP.BIN to produce IP.HAK while keeping `0WINCEOS.BIN` byte-identical; the `11702` session offset is supplied separately to `mkisofs -C 0,11702`; (2) only if needed, reproduce the later full WinCE/BINCON path as a distinct experiment, recording both file diffs and its actual session geometry. Do not combine the two hypotheses or import the legacy binaries into the game repository. Neither variant has been run locally; static only.
 
 
 ## Tool-flow detail — legacy Audio/Data self-boot option — 2026-12-01
 
 The [2012 AUTO.BINHACK wrapper](https://github.com/esc0rtd3w/dreamcast-tools/blob/master/selfboot/Self-BooTDATA%20Pack/Utilities/AUTO.BINHACK/AUTO.BINHACK.bat) defaults to IP.BINHACK's 45000-LBA/Data-Data mode, but accepts `LBA.BIN` and runs its CDDA-specific hacks when that file is present; its `SELFBOOT.bat` embeds the generated `IP.HAK` via `mkisofs -G`. Its WinCE path also runs `bincon` and edits the WinCE/VGA flag bits, and the pack README calls WinCE untested. This is not a validated recipe for our CDI.
 
-**Most discriminating next experiment:** On a copy of the exact Audio/Data control inputs, first use the older Echelon BINHACK procedure with session offset `11702`, keeping `0WINCEOS.BIN` unchanged; compare old/new IP.BIN and the resulting ISO's first 32 KiB before converting and booting. Only consider the 2012 BINCON/WinCEOS mode afterward as a distinct, higher-impact experiment. Do not carry the 45000-LBA Data-Data NRG layout over as if it were the same CDI. No local execution occurred; static only.
+**Most discriminating next experiment:** On a copy of the exact Audio/Data control inputs, first use BINHACK32 on copies of the SDK IP.BIN and the exact `0WINCEOS.BIN`; for a recognized WinCE file it should not request or apply an LBA to the executable. Keep `0WINCEOS.BIN` unchanged; compare old/new IP.BIN and the resulting ISO's first 32 KiB before converting and booting. Only consider the 2012 BINCON/WinCEOS mode afterward as a distinct, higher-impact experiment. Do not carry the 45000-LBA Data-Data NRG layout over as if it were the same CDI. No local execution occurred; static only.
 
 
 ## Source-level BINHACK32 behavior — strong CDI boot lead — 2026-12-01
@@ -456,3 +456,8 @@ For the recorded full WinCE control, `0WINCEOS.BIN` is 2,105,344 bytes (`0x00202
 ## BINHACK32 patch-range arithmetic check — 2026-12-01
 
 Parsed the public `binhack.hpp` initializer and counted 11,500 byte literals (blob SHA `4241a675b2077214b5b7227c2498fb4c0d2552db`), matching `BOOTSECTOR_HACK_DATA_SIZE`. Starting at `0x3704`, the write ends at exclusive offset `0x63F0`; `BOOTSECTOR_HACK_BOOTSIZE_OFFSET=0x639C` lies inside that interval and the implementation writes the boot-size value after copying the bootstrap. This confirms the field offsets and expected `00 20 20 00` value for the recorded 2,105,344-byte image. Static arithmetic/source check only; no local artifact or boot was tested.
+
+
+## Correction — BINHACK32 WinCE path does not take an LBA input — 2026-12-01
+
+The prior handoff described the IP.BIN patch as if it were parameterized by session LBA. The inspected BINHACK32 source takes an msinfo/LBA value only for Katana binaries. If its WinCE signature check succeeds, it skips the boot-file LBA hack and writes the self-boot bootstrap into IP.HAK; it leaves the WinCE boot executable unchanged. The `11702` value belongs to the separate multi-session ISO construction (`mkisofs -C 0,11702)), whose ISO extents must match that second-session layout. This correction supersedes the earlier wording. Test the two changes separately: IP.HAK generation, then ISO construction with the existing 11702 recipe.
