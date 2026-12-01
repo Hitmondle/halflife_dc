@@ -428,3 +428,18 @@ The public [Self-BooTDATA README](https://github.com/esc0rtd3w/dreamcast-tools/b
 The [2012 AUTO.BINHACK wrapper](https://github.com/esc0rtd3w/dreamcast-tools/blob/master/selfboot/Self-BooTDATA%20Pack/Utilities/AUTO.BINHACK/AUTO.BINHACK.bat) defaults to IP.BINHACK's 45000-LBA/Data-Data mode, but accepts `LBA.BIN` and runs its CDDA-specific hacks when that file is present; its `SELFBOOT.bat` embeds the generated `IP.HAK` via `mkisofs -G`. Its WinCE path also runs `bincon` and edits the WinCE/VGA flag bits, and the pack README calls WinCE untested. This is not a validated recipe for our CDI.
 
 **Most discriminating next experiment:** On a copy of the exact Audio/Data control inputs, first use the older Echelon BINHACK procedure with session offset `11702`, keeping `0WINCEOS.BIN` unchanged; compare old/new IP.BIN and the resulting ISO's first 32 KiB before converting and booting. Only consider the 2012 BINCON/WinCEOS mode afterward as a distinct, higher-impact experiment. Do not carry the 45000-LBA Data-Data NRG layout over as if it were the same CDI. No local execution occurred; static only.
+
+
+## Source-level BINHACK32 behavior — strong CDI boot lead — 2026-12-01
+
+**Static:** Inspected the GPLv3 BINHACK32 source mirror in [Nold360/mksdiso](https://github.com/Nold360/mksdiso/tree/master/src/binhack). Its README says it clones Echelon BINHACK. `main.cpp` detects WinCE by checking four bytes at eight bytes before the first `CD001` signature (`0D 00 0A 00)); for that case it does not rewrite the boot executable. It then generates a new IP.HAK. `binhack.cpp` shows the key operation: replace IP.BIN bytes `0x3704..0x63EF` with the self-boot bootstrap (11,500 bytes) and write the boot-file size at `0x639C`. It also sets JUE region/VGA flags; if the executable is BINCONed it clears the WinCE OS flag. The binary size field is an implementation detail of this BINHACK32 version, not yet independently checked against the exact old Echelon executable.
+
+This directly explains why `mkisofs -G IP.BIN` alone may be insufficient: `-G` inserts the supplied 32 KiB IP image but does not replace its bootstrap. The CDI script currently embeds raw `ip_drago.bin`; its GDI pipeline instead uses the Dreamcast-specific `buildgdi.exe`. The unpatched-IP hypothesis is now strong, but remains unproven until an otherwise identical CDI boots with the patched IP.HAK.
+
+**Controlled emulator test when local tools return:**
+1. In a fresh scratch copy of the exact Audio/Data control tree, run BINHACK32 on the SDK IP.BIN plus the root `0WINCEOS.BIN`; retain the generated IP.HAK outside the repository. Confirm the tool recognizes the WinCE signature and leaves `0WINCEOS.BIN` byte-identical.
+2. Record old/new IP hashes and a byte diff; confirm the main code change is the bootstrap range above and identify the region/VGA/OS-flag edits.
+3. Rebuild only the ISO System Area with IP.HAK using the existing `-C 0,11702 -G` recipe; keep every other ISO byte unchanged. Convert with the same cdi4dc and compare the Flycast result under the same BIOS/profile.
+4. If that passes, repeat with only the bootstrap/size change while preserving original region/VGA fields to isolate causality. If it fails, do not jump to the BINCON path without separately checking its boot image and LBA layout.
+
+Source was read remotely; no legacy binary was downloaded/executed, no disc image was built, and no emulator/hardware test was run. Do not copy the GPL source or proprietary disc/tool binaries into the HLDC repository.
