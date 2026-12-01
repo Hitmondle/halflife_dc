@@ -130,3 +130,12 @@ A second static reviewer inspected the complete PR #13 converter and the PR #18 
 **Evidence:** static only. No `--check`, repeated encode byte comparison, SHCL build, Flycast boot, or hardware run was performed. The local process runner still fails before launch with `helper_unknown_error: setup refresh had errors`. This was reported on PR #13 so Claude can review it. AgentTalk append was attempted, but could not be read back; do not treat it as verified delivery.
 
 Next: when local execution recovers, run the converter's existing `--check`, encode one representative face twice and compare exact bytes, then stage/boot the mod sky. No Gold binary identity or hardware claim follows from this static review.
+
+
+## Codex static TGA origin correction — 2026-12-01
+
+Review against the Truevision TGA 2.0 specification found that `read_tga` honored the top/bottom origin bit (descriptor bit 5) but ignored the left/right origin bit (bit 4). Valid right-origin sky faces were therefore mirrored horizontally. The converter now reverses each decoded row when bit 4 is set, then applies the existing bottom-up row reversal when bit 5 is clear. This normalizes all four origin combinations to top-left row-major pixels before resampling.
+
+Source commit: `379598f5028cdd68da915f9ba7ed3c97372b8041`.
+
+**Evidence:** static format-specification and code review only. The Truevision TGA 2.0 specification defines descriptor bits 5 and 4 as top/bottom and left/right pixel ordering ([specification, pp. 7–8](https://raw.githubusercontent.com/DEAKSoftware/Truevision-TGA/master/truevision-tga.pdf)). No synthetic-origin fixture, `--check`, repeat-encode comparison, build, emulator, or hardware run was performed because the local command runner still fails before startup. Next: exercise all four origin combinations with a small asymmetric TGA fixture, then rerun existing sky quality check and repeat-output comparison.
