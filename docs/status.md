@@ -1,5 +1,17 @@
 # Status / continuation record
 
+## Codex checkpoint — WinCE CDI control cold boot — 2026-12-01
+
+**Agent:** Codex. **Branch:** `codex/cd-control-boot-audit`.
+
+**Emulator evidence (negative for this CDI, not a DCWin runtime verdict):** Cold-launched the local `wince-full.cdi` in `D:\Flycast\flycast.exe` using the default BIOS (`dc_boot.bin`, SHA-256 `88D6A666495AD14AB5988D8CB730533CFC94EC2CFD53A7EEDA14642AB0D4ABF9`). Flycast config was `Sh4Clock=200`, `UseReios=no`, `maple_sdl_keyboard=1`. At 20 and 75 seconds the display was black; at 95 and 120 seconds the Dreamcast system menu was visible. A host `X` key press at 80 seconds did not visibly launch Play. The run did **not** show the DCWin desktop or Windows CE application. CDI SHA-256 `1871A0490701943439E3B07746B5250740FF9BF91779B9A703EBF9F4C6D10118` (11,349,395 bytes). Flycast executable SHA-256 `F41C1A4243274CAF9A183114BD610407835521A011A48B18326E5E957E6F4E6B`; version metadata was not exposed in its file properties.
+
+Captures are local at `E:\hldc-gold-2001\work\boot-wince-cdi-codex-20261201\` (`t020.0.png`, `t075.0.png`, `t095.0.png`, `t120.0.png`). Their SHA-256 values are recorded in AgentTalk. The black frames and system-menu frames are visually distinct. This does not resolve whether a separately observed “Powered by Windows CE” splash represents a booting control: splash/BIOS/menu is not evidence that the DCWin loader reached its desktop. The already-established DCWin GDI desktop boot remains separate evidence and does not prove CDI boot.
+
+**Next:** Repeat with an unambiguous Dreamcast controller A input (the keyboard X event did not change the menu), and capture the CDI boot menu/loader transition. Then compare a known-working CDI control with the Half-Life CD candidate before touching disc contents. No source, prototype or disc-mastering files were changed here. Hardware remains unverified.
+
+**Evidence record:** `emulator` for the observed CDI path only; no compile or hardware evidence in this checkpoint.
+
 
 ## Claim — Codex — 2026-11-30 23:24 UTC
 Branch: codex/pm-traceline
