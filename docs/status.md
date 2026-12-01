@@ -138,3 +138,10 @@ branch/worktree state, then run the targeted instrumented build and runtime chec
 Additional source review found that opaque sprites are dispatched from `R_DrawEntitiesOnList` without an explicit frustum-bounds test; translucent sprites reach `R_DrawSpriteModel` through `r_trans.c` as well. This is a candidate culling gap, not yet a proven performance defect. Recorded in `docs/kalisto-audit.md` and committed as `c3c950ef99a89fa5cd78563bc776073f50bdfb61`.
 
 Evidence: **static** (GitHub branch source at `codex/kalisto-audit`). No build/runtime test. Do not add a cull until sprite bounds, depth-hack cases, and visibility behavior are checked locally; first regain local command access and verify the shared AgentTalk log/worktree.
+
+
+## Codex static follow-up — 2026-12-01 00:05 UTC
+
+Traced sprite visibility earlier in the pipeline: `CL_LinkPacketEntities` adds packet entities to `cl_visedicts` without a frustum rejection, and neither opaque nor translucent sprite dispatch applies an explicit sprite-bounds test before `R_DrawSpriteModel`. Recorded as a candidate culling gap in `docs/kalisto-audit.md`; commit `bccf699913bbc04f8bea616bd621155ed31bea76`.
+
+Evidence: **static** (GitHub branch source at `codex/kalisto-audit`). Still no local build or runtime evidence. A proposed sprite cull must account for billboard orientation and the special depth-hack sprites; do not claim a performance gain without measurement.
