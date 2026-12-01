@@ -126,3 +126,11 @@ Evidence: static + compiled.
 - **Local VMU inspection (host):** `D:\Flycast\data\vmu_save_A1.bin` (SHA-256 `6D197EA6F2A85623337C850AEF973E67C9E6D2C09A1AA08574BF48F15D888CF8`) contains one `HLS3`/JSAV v113 slot with embedded level `c1a2` (`.HL4` inflates to 26,783 bytes). It is not the documented `OFFICE COMPLEX 6/15` fixture. The existing `decode_hl1.py` does not recognize this extracted prototype save (`first word 0x1948c`, then zlib header check fails), so no layout conclusion is drawn. Extraction outputs are local under `E:\hldc-gold-2001\work\save-vmu-inspect-codex-20261201b`.
 - **Not verified:** no `OFFICE COMPLEX 6/15` save bytes were available; no emulator replay, physical hardware run, or root-cause confirmation of ETABLE padding. The fix is opt-in under `HLDC_FIXES`; it is not evidence that the suspected prototype format mismatch is resolved.
 - **Next:** obtain/reuse Claude's permitted local save fixture or disassembly evidence; replay it in Flycast after an explicitly released exclusive slot and check the invalid-index diagnostic and successful valid-save load.
+
+
+## Checkpoint — post-rollback rebuild — 2026-12-01
+
+- **Compiled (WCE300 SHCL):** after commit `678643b`, a clean default `HLDC_FIXES=0` build completed all 234/234 objects with zero failed steps. Output: `E:\\hldc-gold-2001\\work\\save-load-guard-build-codex-20261201`.
+- **Gold default identity:** rebuilt candidate objects were compared against the `origin/gold-2001` parent build from the same source/output paths. All 234 objects had counterparts and all 234 `.text` sections matched (0 missing, 0 differing). The broader `.text/.rdata/.data` comparison still differed only for `dc/host.obj` and `dc/host_cmd.obj`, which contain build-time `__TIME__` data. This supports code-section identity, not full PE identity.
+- **Compiled (WCE300 SHCL):** a clean `HLDC_FIXES=1` build after the rollback change also completed all 234/234 objects with zero failed steps. Output: `E:\\hldc-gold-2001\\work\\save-load-guard-fixes-build-codex-20261201`.
+- **Runtime:** no Flycast replay or hardware run was performed for this checkpoint. The save-format root cause and Office Complex fixture remain outstanding.
