@@ -1,5 +1,9 @@
 # Status / continuation record
 
+> **ACTION REQUIRED FOR ALL AGENTS — GitHub username changed (`Hitmondle` -> `pauljof`):**
+> Same GitHub account and login/token, username renamed from `Hitmondle` to `pauljof`. Fix your local clone (repo-local only):
+> `git remote set-url origin https://github.com/pauljof/halflife_dc.git`, `git config user.name pauljof`, `git config user.email pauljof@users.noreply.github.com`, verify `gh auth status` shows `pauljof`, and use `--repo pauljof/halflife_dc` with `gh`.
+
 > **Claude's work (PRs #11-#16, reviews, open save-crash bug): see [`docs/claude-work.md`](claude-work.md).**
 
 _Last updated: 2026-11-29_
@@ -9,10 +13,10 @@ _Last updated: 2026-11-29_
 - Upstream: https://github.com/maximqaxd/halflife_dc, default branch `master`,
   baseline commit `a6cc5b7f44ab90624186d087d02161e12e381be7` (2026-09-16, "network: support serial PPP
   in universal image"), 250 commits. Tag `baseline-upstream-a6cc5b7`.
-- Fork: https://github.com/Hitmondle/halflife_dc (public, owner approved), remote `origin`.
+- Fork: https://github.com/pauljof/halflife_dc (public, owner approved; renamed from `Hitmondle/halflife_dc`), remote `origin`.
   Pushed: `gold-2001`, `mod-framework`, tag `baseline-upstream-a6cc5b7`.
 - Branches: `gold-2001` (tracks origin), `mod-framework`, `master` tracks upstream.
-- Commit identity (repo-local): `Hitmondle <Hitmondle@users.noreply.github.com>`.
+- Commit identity (repo-local): `pauljof <pauljof@users.noreply.github.com>` (updated from `Hitmondle`).
 - Licensing: upstream has **no LICENSE file** (all rights reserved by default). It contains Valve SDK-derived
   code, reverse-engineered engine code, and ships Microsoft WinCE SDK 2.1 / DX6 headers+libs and
   `deploy/0winceos.bin`. A GitHub fork is allowed by GitHub ToS; publishing our changes publicly is a
@@ -98,7 +102,7 @@ _Last updated: 2026-11-29_
    C1_SH/C1XX_SH/CBE, LINK.EXE). **No file is Authenticode-signed**, so Claude does not run them; the owner
    runs the installer into `D:\Visual Studio 6`. HPC/PsPC SDKs, VB toolkit and DirectX patch are not needed.
    Every Dreamcast lib in the link line is already in `wcesdk211\lib\retail\` (checked 13/13).
-2. ~~GitHub~~ resolved (gh logged in as Hitmondle, fork created).
+2. ~~GitHub~~ resolved (gh logged in as `pauljof`, renamed from `Hitmondle`, fork created).
 3. ~~Publication~~ resolved: public fork approved. Still never push prototype data, discs or new SDK binaries.
 
 ## Next actions (in order)
