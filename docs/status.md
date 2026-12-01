@@ -4,7 +4,7 @@
 Branch: codex/pm-traceline-ignore-test
 Area: Track A — testmod trace coverage
 Goal: Make PM_TraceLine ignore coverage fail unless it hits a nonworld physent.
-Status: candidate committed; SHCL build and Flycast verification pending.
+Status: test correction statically reviewed and SHCL compiled; Flycast verification pending. Current volumes cannot stage a GDI; Track A claim released until staging capacity is available.
 
 ## Codex static checkpoint — PM_TraceLine ignore assertion — 2026-12-01
 
@@ -370,3 +370,10 @@ A separate static review of PR #7 at `98afc83e` found no confirmed defect in the
 **Compiled (local SHCL):** Ran `python -I tools\build_dc.py --mod mods\testmod --out C:\hldc-pmtrace-ignore-test-build` from the clean Codex PM worktree after temporarily checking out the exact `mods/testmod/cl_dlls/hldc_testmod_events.cpp` from this branch. WCE300 SHCL / WCE212 LINK completed in 5 seconds with exit code 0 and zero failing steps. The build recompiled four stale units (client 1, halflife 1, halflife_dc 2), including `hldc_testmod_events.obj`, and linked `halflife_dc.exe` (1,912,898 bytes; SHA-256 `EEE23335C351FB699258180A453EE8C8851FF6FD410E0D9B938171B79130A2D6`). Full log: `C:\hldc-pmtrace-ignore-test-build\build.log`. The temporary source checkout was restored; `work\codex-pm-traceline` is clean on `codex/pm-traceline`.
 
 **Emulator/hardware:** Not run. No new GDI was staged: current C: free space is about 136 MB, E: about 39 MB, while the existing testmod GDI data track alone is 621,191,424 bytes. Existing disc images were left unchanged. Next: find sufficient staging space or a safe, reversible patch route, then boot the current testmod and check PM_TraceLine and reload markers. Physical hardware remains unverified.
+
+
+## Codex static staging-feasibility check — PM test GDI — 2026-12-01
+
+The existing `gdi_testmod_ev` image cannot safely accept the new executable in place. Its `HALFLIFE_DC.EXE` occupies LBA 309928, size 1,910,865 bytes (934 sectors); the next file `US_WARN.DA` begins at LBA 310862, leaving no gap. The newly linked EXE is 1,912,898 bytes and requires 935 sectors. The final file ends at LBA 549000; the data track ends at LBA 549149, leaving only 150 sectors. The ISO volume and file extents have no inter-file gaps. I left all images unchanged.
+
+Other existing GDI candidates with larger executable allocation do not carry the `TESTMOD` data tree, so they are not valid fixtures. **Static** feasibility check only. The next emulator attempt needs sufficient staging space or a separately reviewed reversible image relocation/patch method; do not treat the current build as emulator-verified.
