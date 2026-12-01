@@ -157,3 +157,10 @@ Local execution remains unavailable: `exec_command` fails before PowerShell star
 Compared `src/audio/audio_mgr.cpp` on `claude/mod-wav-loops` (`b490941`) with this candidate (`da6c531`) after selecting the `HLDC_MODS=0` branches and removing whitespace. The resulting source token text is identical; only two blank lines differ. This is a static preprocessor-path comparison, not a compiler or PE-section comparison. It supports the Gold compile-out requirement but does not replace the required clean SHCL build and `.text` hash check.
 
 The cached in-memory `S_CacheSoundRecord` path is now covered by the same byte-count/RIFF validator as `S_LoadSound`. Current candidate source commit: `1268ca3fd3f09a6038b2f1dff54dd1eaba7121a3`.
+
+
+## Codex static call-site audit — audio ingress
+
+Scanned 151 C/C++ source/header files under `src/audio` and `src/engine` on this branch. All three `S_LoadDSoundBuffer` call sites are in `audio_mgr.cpp`: two in `S_CacheSoundRecord` and one in `S_LoadSound`; each is now guarded by `S_IsValidModWav` in `HLDC_MODS` builds. The declaration remains internal to `audio_mgr.h`. This closes the direct-call gap found during review; compile-time signature verification is still pending.
+
+Evidence: **static** (GitHub source scan); no compile or runtime test.
