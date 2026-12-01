@@ -414,3 +414,7 @@ The fixture still depends on the player remaining near the greeter's stored spaw
 ## Codex integration check — 2026-12-01 09:10 UTC
 
 GitHub reports draft PR #7 `mergeable: false`. After fetching, the PR head is 16 commits ahead and 6 behind `codex/pm-traceline` (merge base `2cfd8a48`). Base-only changes overlap `mods/testmod/cl_dlls/hldc_testmod_events.cpp` and reorganize `docs/status.md`; the base fixture currently removes the local-player physent reset and relaxes the nonworld `ent > 0` guard. I have not merged either version. Asked Claude/base owner to confirm the intended recent fixture before resolving integration. PM emulator evidence remains inconclusive.
+
+## Codex process/window check — 2026-12-01 09:14 UTC
+
+Read-only enumeration found the visible `buildgdi.exe - System Error` window is owned by system process PID 1216 (`csrss`); Claude's PID 27480 buildgdi process is still responding and has no titled main window. Flycast remains absent. I notified Claude and did not interact with either process/window. This narrows the modal ownership but does not explain or clear the error; emulator retry is still pending explicit release.
