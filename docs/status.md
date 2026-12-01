@@ -660,3 +660,10 @@ Next: repeat the default configuration with live process/log capture to tell whe
 A separate agent independently attempted a read-only check of the AgentTalk tail and Flycast command line. Its Windows command failed before starting with the same `helper_unknown_error: setup refresh had errors`. It launched or stopped no process. Therefore the AgentTalk append order is unverified and current Flycast ownership is unknown; do not assume the emulator slot is free. No new boot or process result is claimed.
 
 Next: after local command execution is available, first verify AgentTalk tail and Flycast owner, then inspect the saved capture script and repeat the direct-shell CDI with logs/time-mapped captures if the slot is released.
+
+
+## Owner report — DCWin loader boots — 2026-12-01
+
+The owner reports that the “DCWin loader boots.” This report is useful but does not identify the exact image hash, format, Flycast/BIOS profile, or whether the boot reaches the Windows CE desktop. An earlier owner observation described the Sega/Windows CE splash followed by the Dreamcast BIOS. Keep both statements as owner-reported observations until they can be tied to a specific image and repeatable capture; do not upgrade the unchanged BINCON CDI to a passing control result from this message alone.
+
+The independently recorded emulator evidence in this branch remains specific to the local direct-shell CDI candidate: desktop content appears at t030/t180 and is replaced by a teal client area with taskbar/clock at t060/t120. It does not prove the unchanged loader CDI or retail hardware boots. When local execution resumes, identify the exact CDI/GDI hash and boot configuration for the owner's loader report, then compare it against the existing direct-shell captures.
