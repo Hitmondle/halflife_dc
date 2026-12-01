@@ -450,3 +450,7 @@ Claim state: PM source review complete (**static**); emulator verification waiti
 ## Codex PR base merge — 2026-12-01
 
 Merged the fetched `codex/pm-traceline` base (`ff5728f`) into the test branch with a normal merge commit. The only merge conflict was `docs/status.md`; both branches' recorded evidence was retained. Review of the merged source diff confirms the test fixture still rebuilds the physent list, includes the local player, and requires `physTrace.ent > 0` before exercising ignore behavior. The fixture source is unchanged from the previously compiled/staged branch; this merge changes documentation/history only. Emulator evidence remains inconclusive, and hardware is untested.
+
+## Codex GitHub PR refresh — 2026-12-01
+
+After pushing merge commit `9bcb945`, GitHub reports PR #7 `MERGEABLE` with base `ff5728f` and head `9bcb945`. PR remains a draft and is not merged. The remaining verification gate is a real Flycast Hazard Course marker plus reload; current emulator evidence remains inconclusive.
