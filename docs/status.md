@@ -471,3 +471,9 @@ The single Codex Flycast attempt (PID 21972) remained behind the unrelated build
 **Static:** Reviewed `CLAPI_PM_TraceLine`, `PM_PlayerMoveMod`, and the `PM_PlayerMove` trace loop. The adapter saves/restores `pmove.usehull`; `PM_PlayerMoveMod` saves/restores its private trace-list/count/ignore globals on the normal call path. The collision loop reads the selected physent list and hull but does not run player movement simulation or intentionally update the local player's origin/velocity. The invalid-input path returns a no-hit trace before mutating prediction state. No additional state leak was found in this narrow audit. This does not establish emulator behavior or cover all indirect helper side effects.
 
 **Emulator coordination:** Flycast was observed running under Claude's load-phase profiling claim (PID 30368) after Codex released PID 21972. Codex did not interact with Claude's run. PM_TraceLine still needs Hazard Course marker/reload verification; hardware remains untested.
+
+## Codex static trace-slot audit — PM_TraceLine — 2026-12-01
+
+Re-read `CLAPI_PM_TraceLine` and `PM_PlayerMoveMod` on this branch. The adapter passes the selected array and its count to the PM trace helper; the helper returns `total.ent = i`, where `i` is the index in that selected array. `PM_PlayerMoveMod` skips `i == ignoreEnt`, and the adapter accepts `ignore_pe` only when it is a valid slot in that same array. The test's returned `physTrace.ent` is therefore the correct ignore slot for its follow-up trace, including the rebuilt `pmove.physents` list. No slot/index mismatch found in this path.
+
+**Evidence:** static source inspection only. No new compile, emulator run, or hardware test. Existing emulator status remains inconclusive; the Hazard Course marker plus reload gate remains open.
