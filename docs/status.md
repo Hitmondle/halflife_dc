@@ -597,3 +597,10 @@ Microsoft CE documentation says ROM modules must be launched with `CreateProcess
 The existing CDI source payload hash before BINCON (`9C3883C74D5C674F03E0AAB00AB0E9DCC078A5170FCBA056E124DD2591DD3BB8`) exactly matches the current successful Windows build output `E:\hldc-gold-2001\work\wince-control-build-win\0winceos.bin` (2,105,344 bytes). The CDI's BINCON output hash remains the recorded transformed hash `D21A685AB70643E5895856F68665382D1ECF7AF3D4F56347E2570566CE739B52`. This ties the tested loader CDI to this built control image before the documented transformation. `dcshell.exe` is present in that build's staged `image/OS`, and `platform.bib` maps it to NK ROM; however, no ROM extraction utility is present in the vendored SDK tools, so I did not independently extract the final NK image to prove its module table.
 
 **Evidence:** static hash comparison; no new build, image generation, emulator run, or source modification. Flycast remains active under Claude. The runtime loader-to-desktop step is still open.
+
+## Claim — Codex — Track B direct-shell control variant — 2026-12-01 09:52 UTC
+
+Branch: `codex/cd-control-boot-audit`
+Area: Track B — control CDI boot
+Goal: Build a separate WinCE image with `AUTORUN=dcshell.exe` and prepare a CDI that differs from the observed BINCON loader CDI only in the boot payload, bypassing uncertain menu-key input.
+Status: in progress. Source checkout is clean at `wince-control-src` master `c929784`; use a new C: build/output tree and preserve all current images. Do not start Flycast while Claude's PID 21388 remains active.
