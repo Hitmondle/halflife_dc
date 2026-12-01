@@ -147,3 +147,6 @@ The `HLDC_MODS` path now validates file-backed and custom WAD directory extents 
 Claim status: implementation and SHCL build checks complete; Poke646 emulator verification pending.
 
 Compiler log note: the builds emitted warnings in unrelated existing `parsemsg.cpp`/`vector.h` code; the mod build also reports existing `hldc_clapi.c` function-pointer and `hldc_events.c` declaration warnings. No warning entry names `src/render/decals.c` or `src/engine/draw.h`.
+
+### Host compatibility sanity check — existing staged DECALS.WAD files — 2026-12-01
+A temporary read-only Python parser outside the repository applied the same directory, lump-extent, mip-offset and palette-tail checks to six staged mod `DECALS.WAD` files (three Gearbox copies, two Darkstar/Uplink copies, plus one launcher Darkstar copy): all 1,401 lumps passed; zero failed the checks. This supports the common WAD3 layout assumptions but is a host-side model of the C checks, not execution of the engine code, and it does not include Poke646.
