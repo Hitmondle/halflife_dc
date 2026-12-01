@@ -18,6 +18,10 @@ Captures are local at `E:\hldc-gold-2001\work\boot-wince-cdi-codex-20261201\` (`
 
 **Next:** Inspect/compare CDI session and track layout against a verified working self-boot CDI, and test the BIOS Play action using a real mapped controller if needed. Do not treat the host keyboard X event as a controller test or burn a CD-R based on the GDI result.
 
+**Static follow-up — boot-sector delta:** Reconstructed the first 32 KiB of IP.BIN from the desktop-booting control GDI's raw track 03 (Mode 1 user data) and compared it with the CDI's staged SDK `ip_drago.bin`. The first 256 bytes match, including the `0WINCEOS.BIN` bootfile field. Exactly four bytes differ at offsets `0x108–0x10B`; reconstructed GDI IP.BIN SHA-256 is `dcb46b1e9ba1680b9308dc714763f888afe5a208c9154699be5493de7e8fe01b`, staged CDI IP.BIN SHA-256 is `586f3f8916cc7cb191b80d8031bbb364127cde72e32b4ec4e86e328c7768adaf`. The GDI descriptor uses track 03 at LBA 45000 and track 04 at LBA 544926; the CDI recipe uses session offset 11702. This is a concrete candidate delta, but the four bytes' meaning is not identified and it is **not** yet a root-cause finding.
+
+**Next experiment:** Rebuild a local-only CDI with the reconstructed desktop-booting GDI IP.BIN and the existing CDI ISO payload unchanged. If that still returns to BIOS, investigate the CDI session/track bootstrap path; if it reaches DCWin, inspect those four bytes and their associated layout assumptions. Mastering binaries were not located in the current Windows PATH or scanned work trees, and Debian WSL currently reports `Input/output error` for common binaries (`cmake`, `ninja`, `head`), so this experiment is not yet run.
+
 
 ## Claim — Codex — 2026-11-30 23:24 UTC
 Branch: codex/pm-traceline
