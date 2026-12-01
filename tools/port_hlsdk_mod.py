@@ -105,9 +105,57 @@ def second_pass(dst):
     return left
 
 
+FULL_DIRS = ("dlls", "engine", "common", "pm_shared", "public", "game_shared")
+# Small source fixes every hlsdk-portable mod needs on the Dreamcast compiler: (file, find, replace).
+FULL_FIXES = [
+    ("public/build.h", "#elif defined __s390x__",
+     "#elif defined _SH4_ // Dreamcast: Windows CE on the Hitachi SH-4 (HLDC)\n\t#define XASH_SH4 1\n#elif defined __s390x__"),
+    # C89: the SH-4 C compiler wants declarations before statements (the only such spot in pm_shared.c)
+    ("pm_shared/pm_shared.c", "char *PM_memfgets( byte *pMemFile, int fileSize, int *pFilePos, char *pBuffer, int bufferSize )\n{\n",
+     "char *PM_memfgets( byte *pMemFile, int fileSize, int *pFilePos, char *pBuffer, int bufferSize )\n{\n\tint i, last, stop;\t// HLDC: C89\n"),
+    ("pm_shared/pm_shared.c", "\tint i = *pFilePos;\n\tint last = fileSize;\n\n\t// fgets always NULL terminates, so only read bufferSize-1 characters\n"
+     "\tif( last - *pFilePos > ( bufferSize - 1 ) )\n\t\tlast = *pFilePos + ( bufferSize - 1 );\n\n\tint stop = 0;",
+     "\ti = *pFilePos;\n\tlast = fileSize;\n\n\t// fgets always NULL terminates, so only read bufferSize-1 characters\n"
+     "\tif( last - *pFilePos > ( bufferSize - 1 ) )\n\t\tlast = *pFilePos + ( bufferSize - 1 );\n\n\tstop = 0;"),
+    ("dlls/cbase.h", "operator int ();\n\n\toperator CBaseEntity *();",
+     "operator int ();\n\tint operator ! () { return !Get(); }\t// HLDC: the SH-4 compiler finds !handle ambiguous\n\n\toperator CBaseEntity *();"),
+]
+
+
+def copy_full_server(repo, branch, dst):
+    """--full: the branch's complete server code and the SDK headers it uses, unchanged, in <mod>/server.
+    The build compiles it on the Dreamcast glue layer (tools/hlsdk_dc) instead of merging it onto the
+    SDK 1.0-era DC game code."""
+    head = git(repo, "rev-parse", "origin/" + branch).decode().strip()
+    files = git(repo, "ls-tree", "-r", "--name-only", head, "--", *FULL_DIRS).decode().split()
+    n = 0
+    for path in files:
+        if not path.lower().endswith((".c", ".cpp", ".h")):
+            continue
+        out = os.path.join(dst, "server", *path.split("/"))
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        data = git(repo, "show", "%s:%s" % (head, path))
+        for rel, find, repl in FULL_FIXES:
+            if path == rel:
+                if find.encode() not in data:
+                    sys.exit("FULL_FIXES: %s no longer contains %r" % (rel, find[:60]))
+                data = data.replace(find.encode(), repl.encode(), 1)
+        open(out, "wb").write(data)
+        n += 1
+    with open(os.path.join(dst, "server", "SOURCE.md"), "w") as f:
+        f.write("Copied from https://github.com/FWGS/hlsdk-portable branch `%s` @ %s (%s), unchanged except the "
+                "Dreamcast compiler fixes marked `HLDC` in %s (FULL_FIXES in tools/port_hlsdk_mod.py).\n"
+                "Licence: Half-Life 1 SDK licence (Valve).\n"
+                % (branch, head[:8], ", ".join(FULL_DIRS), ", ".join(sorted(set(r for r, _, _ in FULL_FIXES)))))
+    print("full server: %d files from %s @ %s" % (n, branch, head[:8]))
+
+
 def main():
     repo, branch, name = sys.argv[1:4]
     dst = os.path.join(ROOT, "mods", name)
+    if "--full" in sys.argv:
+        copy_full_server(repo, branch, dst)
+        return
     if os.path.exists(os.path.join(dst, "PORT.md")) and "--force" not in sys.argv:
         sys.exit("%s already ported (PORT.md exists); pass --force to redo and lose hand fixes" % dst)
     base = git(repo, "merge-base", "origin/master", "origin/" + branch).decode().strip()

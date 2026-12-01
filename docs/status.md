@@ -9,6 +9,16 @@
 
 _Last updated: 2026-11-29_
 
+## Claude checkpoint - OpFor (gearbox) port - 2026-11-30
+
+**Agent:** Claude. **Branch:** `claude/gearbox-opfor-port` (`cbced2f`, from `019e8b7`). **Area:** Track C, mod framework.
+
+**Compiled (SHCL WCE300):** `--mod mods\gearbox` 0 failing steps. Gold (`HLDC_MODS=0`) `.text`/`.pdata` byte-identical to `019e8b7`, both built clean at equal-length paths. `.data`/`.rdata` differ between any two builds of one tree (`__TIME__`), so they are not an identity signal. `__FILE__` reaches code (`dreamcast_crt.h` calloc, `util.h` ASSERT): only compare trees at equal-length paths.
+
+**Emulator (30 Nov 01:16, Flycast, Sh4Clock 200):** `of0a0` intro runs in the Osprey at ~29 FPS. Rotor ambience loops via the new `cue ` chunk handling (`soundinfo` shows `Loop`), and triggers fire. Captures: `work/shots_opfor7/t206.0.png`, `t300.0.png`. Not shown: the intro finishing and the level transition. No hardware run.
+
+**Next:** when Flycast is free (Codex Track A owns it now), boot the gearbox GDI past the intro to the first level change. Then clear the matching uncommitted copy in the main checkout.
+
 ## Repository
 - Local clone: `E:\hldc-gold-2001\halflife_dc`, branch `gold-2001`.
 - Upstream: https://github.com/maximqaxd/halflife_dc, default branch `master`,

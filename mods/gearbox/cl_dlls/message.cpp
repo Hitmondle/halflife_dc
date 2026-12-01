@@ -344,17 +344,18 @@ int CHudMessage::Draw( float fTime )
 		{
 			brightness = FadeBlend( m_pGameTitle->fadein, m_pGameTitle->fadeout, m_pGameTitle->holdtime, localTime );
 
+			int x, y, halfWidth, fullWidth, fullHeight;	// DC: used by both title branches and the OpFor line below
 			if ( !strncmp( sv.name, "ba_", 3 ) )
 			{
-				int halfWidth = gHUD.GetSpriteRect(m_HUD_title_half).right - gHUD.GetSpriteRect(m_HUD_title_half).left;
-				int fullWidth = halfWidth + gHUD.GetSpriteRect(m_HUD_title_life).right - gHUD.GetSpriteRect(m_HUD_title_life).left;
-				int fullHeight = (gHUD.GetSpriteRect(m_HUD_title_half).bottom - gHUD.GetSpriteRect(m_HUD_title_half).top) * 2;
+				halfWidth = gHUD.GetSpriteRect(m_HUD_title_half).right - gHUD.GetSpriteRect(m_HUD_title_half).left;
+				fullWidth = halfWidth + gHUD.GetSpriteRect(m_HUD_title_life).right - gHUD.GetSpriteRect(m_HUD_title_life).left;
+				fullHeight = (gHUD.GetSpriteRect(m_HUD_title_half).bottom - gHUD.GetSpriteRect(m_HUD_title_half).top) * 2;
 
 				int blueWidth = gHUD.GetSpriteRect(m_HUD_title_blue).right - gHUD.GetSpriteRect(m_HUD_title_blue).left;
 				int shiftWidth = blueWidth + gHUD.GetSpriteRect(m_HUD_title_shift).right - gHUD.GetSpriteRect(m_HUD_title_shift).left;
 
-				int x = XPosition( m_pGameTitle->x, fullWidth, fullWidth );
-				int y = YPosition( m_pGameTitle->y, fullHeight ) - (fullHeight / 2);
+				x = XPosition( m_pGameTitle->x, fullWidth, fullWidth );
+				y = YPosition( m_pGameTitle->y, fullHeight ) - (fullHeight / 2);
 
 				int subX = XPosition( m_pGameTitle->x, shiftWidth, shiftWidth );
 
@@ -372,12 +373,12 @@ int CHudMessage::Draw( float fTime )
 			}
 			else
 			{
-				int halfWidth = gHUD.GetSpriteRect(m_HUD_title_half).right - gHUD.GetSpriteRect(m_HUD_title_half).left;
-				int fullWidth = halfWidth + gHUD.GetSpriteRect(m_HUD_title_life).right - gHUD.GetSpriteRect(m_HUD_title_life).left;
-				int fullHeight = gHUD.GetSpriteRect(m_HUD_title_half).bottom - gHUD.GetSpriteRect(m_HUD_title_half).top;
+				halfWidth = gHUD.GetSpriteRect(m_HUD_title_half).right - gHUD.GetSpriteRect(m_HUD_title_half).left;
+				fullWidth = halfWidth + gHUD.GetSpriteRect(m_HUD_title_life).right - gHUD.GetSpriteRect(m_HUD_title_life).left;
+				fullHeight = gHUD.GetSpriteRect(m_HUD_title_half).bottom - gHUD.GetSpriteRect(m_HUD_title_half).top;
 
-				int x = XPosition( m_pGameTitle->x, fullWidth, fullWidth );
-				int y = YPosition( m_pGameTitle->y, fullHeight );
+				x = XPosition( m_pGameTitle->x, fullWidth, fullWidth );
+				y = YPosition( m_pGameTitle->y, fullHeight );
 
 				SPR_Set( gHUD.GetSprite(m_HUD_title_half), brightness * m_pGameTitle->r1, brightness * m_pGameTitle->g1, brightness * m_pGameTitle->b1 );
 				SPR_DrawAdditive( 0, x, y, &gHUD.GetSpriteRect(m_HUD_title_half) );

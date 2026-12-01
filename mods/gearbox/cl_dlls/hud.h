@@ -510,6 +510,8 @@ private:
 
 	int m_HUD_title_life;
 	int m_HUD_title_half;
+	int m_HUD_title_blue;	// DC: Blue Shift title, kept through the merge
+	int m_HUD_title_shift;
 
 	int m_HUD_title_opposing;
 	int m_HUD_title_force;

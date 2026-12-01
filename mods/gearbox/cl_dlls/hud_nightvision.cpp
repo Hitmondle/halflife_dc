@@ -19,7 +19,7 @@
 //
 
 #include "hud.h"
-#include "cl_util.h"
+#include "util.h"	// DC client name for the SDK's cl_util.h
 #include "parsemsg.h"
 
 #include <string.h>
