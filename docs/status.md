@@ -333,3 +333,9 @@ Status: clean Gold/testmod builds passed; per-object Gold `.text` matched. Emula
 
 
 **Build command clarification (2026-12-01 07:54 UTC):** The actual PowerShell command was run from `E:\` as `python -I E:\hldc-gold-2001\work\codex-pm-traceline\tools\build_dc.py --mod E:\hldc-gold-2001\work\codex-pm-traceline\mods\testmod --out E:\hldc-gold-2001\work\pmtrace-stage-build-codex-20261201 --gdi E:\hldc-gold-2001\work\gdi-pmtraceline-codex-20261201`. The earlier checkpoint used the equivalent project-relative `--mod mods\testmod` spelling; this line preserves the exact invocation and working directory.
+
+## Claim - Codex - 2026-12-01 07:57 UTC
+Branch: `codex/pm-traceline`
+Area: Track A - PM_TraceLine
+Goal: Complete static review and emulator verification of the staged testmod API.
+Status: Static review in progress; Flycast verification waiting for Claude's debug-disc claim to release.
