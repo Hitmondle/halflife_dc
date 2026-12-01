@@ -632,3 +632,9 @@ Candidate CDI: `C:\hldc-gold-2001\work\wince-directshell-control-stage-v2\wince-
 **AgentTalk synchronization:** Local command startup is currently failing with `helper_unknown_error: setup refresh had errors`; shared TXT write outcome must be checked when filesystem access returns.
 
 **Comparison limit:** The successful candidate is a combined direct-shell WinCE build (`AUTORUN=dcshell.exe`) over the BINCON CDI staging. This proves that this variant reaches the desktop in Flycast, but it does not isolate whether the earlier loader's failure is in `dcwboot`, its menu input/launch step, or a difference in the autorun configuration. A controlled comparison changing one boot-path variable at a time remains necessary.
+
+## Codex correction — later direct-shell captures — 2026-12-01
+
+Review of the additional local timed captures refines the earlier checkpoint: `t060.png` still shows the DCWin desktop, while `t120.png` and `t180.png` show a plain teal screen with no desktop icons. This is **emulator evidence** that the direct-shell CDI reached the desktop and that the desktop was visible at 60 seconds; the subsequent blank captures leave sustained shell/display stability unresolved and may indicate a runtime/display transition. I did not identify a cause from screenshots alone. The 10:08 checkpoint's statement that no later capture was available was incorrect; these captures were present locally but were not inspected then.
+
+Next: repeat under the isolated reference profile while capturing the emulator log and window at intervals, and verify whether the teal state persists or recovers. Do not equate the 30/60-second desktop with a stable control boot. Local execution currently remains unavailable, so no rerun is claimed.
