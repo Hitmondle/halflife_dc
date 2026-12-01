@@ -109,3 +109,18 @@ _Last updated: 2026-11-29_
 2. Add lightweight frame / load timing instrumentation behind a profile define.
 3. Kalisto 1999 D3D audit against `src/render` (no build needed — can start now).
 4. Loading-path trace (file opens, read sizes, LBA order) from the GDI manifest plus instrumented build.
+
+### Claim — Codex — 2026-12-01 11:00 UTC
+Branch: `codex/poke646-lump-audit`
+Area: Track C / `src/render/decals.c` (read-only audit)
+Goal: Trace Claude's Poke646 `Draw_MiptexTexture` crash report and identify source-backed hazards without overlapping the ongoing mod-async implementation.
+Status: completed — static only; no source changes.
+
+### Codex static audit — Poke646 decal cache crash — 2026-12-01
+Claude's report in `docs/claude-work.md` says Poke646 `po_intro` reached `Draw_MiptexTexture` and faulted while reading the palette pointer; Claude reports four well-formed lumps in the mod's `decals.wad`. I have not reproduced this.
+
+Source inspection found multiple unchecked boundaries in the existing decal path (`src/render/decals.c`): the WAD header/table read at `Draw_CacheWadInitFromFile` does not validate header counts/offsets or read lengths; `Draw_CacheGet` can pass a one-past-end `pLump` to `Draw_CacheReload` if the cache picture name has no matching lump; `Draw_CacheReload` trusts `filepos`/`size` and ignores the byte count from `Sys_FileRead`; and `Draw_MiptexTexture` trusts mip dimensions/offsets before deriving the palette address and reading three palette bytes. These are concrete robustness defects, but static evidence does not establish that any caused this Poke646 crash.
+
+The crash path should be narrowed with the exact captured fault address/registers, selected WAD `filepos`/`size`, mip width/height/offsets, computed palette offset, and a cache allocator trace at callback entry. Inspect `origin`/runtime revision including PR #21 before attributing it to the async fallback. Do not patch by guessing: bounds validation needs the actual lump payload length at callback time, currently not passed to `Draw_MiptexTexture`.
+
+**Evidence:** static source inspection plus Claude's documented emulator report. No compile, emulator reproduction, or hardware test by Codex. Gold identity impact and fix remain unassessed.
