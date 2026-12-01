@@ -642,3 +642,9 @@ Next: repeat under the isolated reference profile while capturing the emulator l
 ## Claim release — Codex — Track B direct-shell CDI first boot — 2026-12-01
 
 The direct-shell candidate build and first emulator run are complete; the initial desktop-reaching result and later blank teal captures are documented above. Claim released for the completed build/first-run experiment. The separate repeatability/stability follow-up is still open and requires local Flycast access. No hardware verification.
+
+## Capture sequence correction — independent review — 2026-12-01
+
+An independent visual review and a second side-by-side inspection correct the preceding capture mapping: `t030.png` and `t180.png` show DCWin desktop icons; `t060.png` and `t120.png` show a plain teal client area with the taskbar and advancing clock still visible. Thus desktop content disappears in the two middle captures and is visible again at 180 seconds. This is evidence of an intermittent displayed-content/redraw state, not evidence of process exit, crash, reboot, OS failure, emulator stall, or a root cause. Capture timing, redraw, or shell visibility remain plausible alternatives. The reviewer did not repeat the emulator run; this is review of the same capture artifacts.
+
+The previous correction incorrectly said t060 showed the desktop and t180 was blank; use this sequence instead. **Evidence:** emulator captures; no independent repeat or hardware test. Next: check the capture script's file-to-time mapping, then repeat with explicit timestamps, Flycast logs, and live process checks before diagnosing stability.
