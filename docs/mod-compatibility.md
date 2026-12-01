@@ -12,7 +12,7 @@ Evidence: **E** = booted and played in Flycast, **B** = disc builds, **-** = not
 
 | Mod | Game code | Status | Evidence | What's needed |
 |---|---|---|---|---|
-| USS Darkstar | Half-Life's | **Works** (sky falls back to desert) | E: `dsintro` loads and renders | sky TGA → PVR converter |
+| USS Darkstar | Half-Life's | **Works** | E: `dsintro` loads and renders (before sky conversion) | boot check of the converted sky |
 | Half-Life: Uplink | Half-Life's | Builds; textures from `hldemo.wad`, `sample.wad` missing on this PC | B | the two WADs (from an Uplink install) |
 | Poke646 | custom | Maps load, custom weapons/monsters missing | B | port `hlsdk-portable/poke646` |
 | Afraid of Monsters / DC | custom | as above | - | port `hlsdk-portable/aom`, `aomdc`; AoMDC is 609 MB, disc space tight |
@@ -79,6 +79,6 @@ Progress:
 
 ## Known gaps
 - HUD text from `game_text` / `UTIL_HudMessage` does not show (client receives it; under investigation).
-- Mod skies: replaced by the stock desert sky; mod menu art (`gfx/shell`) is not used — mods appear on the
+- Mod skies: the mod's `gfx/env/*.tga` faces are converted at staging by `tools/sky_pvr.py` to the prototype's sky format (512x512 RGB565 VQ PVR; lossy like the prototype's own skies; `--check` compares quality). Skies inside a mod `.pak` still fall back to desert. Not yet boot-tested. Mod menu art (`gfx/shell`) is not used — mods appear on the
   Dreamcast-style Mods page instead.
 - RAM/VRAM: large PC maps may exceed 16 MB RAM / 8 MB VRAM; not yet measured.
