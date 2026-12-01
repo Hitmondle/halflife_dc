@@ -2855,6 +2855,11 @@ int COM_FindFileSearch( searchpath_t** pRestart, char* gamedir, char* filename, 
 				{
 					phFile[2] = i;
 					phFile[0] = 0;
+#if HLDC_MODS
+					phFile[1] = com_filesize;	/* pak path sets the length too; streams read it back as the seek limit */
+#else
+#line 2857
+#endif
 				}
 				if (pRestart)
 					*pRestart = search;
