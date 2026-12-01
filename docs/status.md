@@ -307,3 +307,17 @@ Human reports Qwen 3.5 9B is active on Track C. I queried Codex TUI sessions and
 Rechecked the published PM_TraceLine path against current branch source. The visible-list maximum (world + 192 visible entities) is below `MAX_PHYSENTS` (600); API flags select the intended WON-era list mode; `ignore_pe` is interpreted as the selected physent-list index; `pmove.usehull` and the temporary trace-list globals are restored after the trace. No additional static defect found in this pass.
 
 Evidence: **static** only. The existing WCE300 compile and Gold `.text` identity evidence remain as recorded above; Flycast verification is still pending and no hardware result exists. Next: after the Flycast slot is released, stage the testmod GDI and verify PM trace markers, reload, and near/far geometry cases.
+
+## Claim - Codex - 2026-12-01 01:10 UTC
+Branch: `codex/pm-traceline`
+Area: Track A - PM_TraceLine
+Goal: Rebuild current PM_TraceLine branch and verify its HLDC_MODS=0 per-object code identity against parent `71ea432`.
+Status: clean Gold/testmod builds passed; per-object Gold `.text` matched. Emulator GDI verification is pending because no output volume has room for the staging track. Claim released for other work.
+## Checkpoint - Codex PM_TraceLine compile/Gold review - 2026-12-01 01:14 UTC
+
+- **Compiled (SHCL):** Clean Gold build on the current `codex/pm-traceline` branch exited 0 (`C:\hldc-gold-2001\work\codex-pmtraceline-gold\build.log`; 234/234 steps).
+- **Compiled (SHCL):** Clean testmod build exited 0 with `HLDC_MODS=1` (`C:\hldc-gold-2001\work\codex-pmtraceline-mod\build.log`; 0 failed steps).
+- **Gold code identity:** Compared all 234 candidate `.obj` files with the parent `71ea432`; no missing objects and zero `.text` object-section differences. `.rdata` differs in 68 objects and `.data` in 32. This is object-code evidence, not whole-executable identity.
+- **Emulator:** Not run on this branch. Existing `D:\TGPATCH\disc.gdi` predates PM_TraceLine and cannot verify it. No PM-specific GDI was staged. Free space at check: C: 609,443,840 bytes, D: 29,093,888 bytes, E: 82,255,872 bytes; the required output track is larger than each individual available volume. Do not retry staging until capacity is available.
+- **Static review:** Current implementation preserves `pmove.usehull` and tracing globals, validates pointers/flags/hull/list bounds, and includes temporary modeled visible entities. Claude's previous independent review found no defect; its noted limitation remains that studio/bbox visible-entity bounds use model bounds rather than entity-specific bounds.
+- **Next:** Obtain adequate staging space for a PM testmod GDI, boot it in Flycast, check `TESTMOD PM_TraceLine` and reload; physical hardware remains unverified.
