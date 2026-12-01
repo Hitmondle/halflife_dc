@@ -198,3 +198,12 @@ Commit: `f69345ffe75f330871f3cff3d2794b48eb5bb2ec` (`Skip whole smpl chunks in m
 **Evidence:** static source review and GitHub readback of the edited block. No SHCL compile, testmod build, WAV corpus test, Flycast run, or hardware test was possible because local command startup still fails with `helper_unknown_error: setup refresh had errors`. Next: compile Gold and mod configurations; exercise a valid `smpl` chunk followed by `fmt `/`data`, a `cue ` loop, and truncated odd-sized chunks; compare Gold `.text` against the branch base.
 
 **Format reference:** Microsoft describes a RIFF subchunk as `chunkID, chunkSize, data`; `chunkSize` is the payload byte count and excludes ID, length field, and WORD-alignment pad. The `smpl` structure has a 36-byte fixed payload before any loop records or sampler data. Thus replacing its declared length with 4 does not skip a complete standard `smpl` chunk. Sources: [Microsoft RIFF format](https://learn.microsoft.com/en-us/windows/win32/xaudio2/resource-interchange-file-format--riff-) and [RIFF/WAVE `smpl` layout (Multimedia Programming Interface and Data Specifications 1.0)](https://www.mmsp.ece.mcgill.ca/Documents/AudioFormats/WAVE/Docs/RIFFNEW.pdf#page=16).
+
+
+## Codex static follow-up — bound WAVEFORMATEX extension — 2026-12-01
+
+A second static review confirmed the RIFF chunk loop and all three mod-only loader ingress guards, and raised a remaining format-boundary question: DirectSound receives a pointer into the `fmt ` payload, whose declared length is tracked as `fmtlen`. For a non-PCM `WAVEFORMATEX`, its `cbSize` describes extension bytes following the 18-byte header. The parser now requires those bytes to fit in the declared `fmt ` chunk before passing its pointer to `CreateSoundBuffer`. It retains the valid 16-byte `WAVEFORMAT` form for PCM, rejects intermediate 17-byte chunks, and keeps the change under `HLDC_MODS`.
+
+Source commit: `d14b862ebfe224a57f2ca22870bb8609e6ea3704`.
+
+**Evidence:** static format/API review only; no SHCL build, WAV fixture run, Flycast, or hardware test. Microsoft documents `cbSize` as the count of extra format bytes appended to `WAVEFORMATEX`, and notes PCM’s legacy 16-byte form/implicit zero `cbSize` ([WAVEFORMATEX](https://learn.microsoft.com/en-us/windows/win32/api/mmreg/ns-mmreg-waveformatex)). Next: compile and test PCM16, PCM18/cbSize=0, a valid extension that exactly fits, an extension that overruns `fmt `, and confirm target Windows CE DirectSound accepts the common 16-byte PCM chunk.
