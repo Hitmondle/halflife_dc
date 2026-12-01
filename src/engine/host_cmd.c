@@ -2486,6 +2486,7 @@ void ParseSaveTables( SAVERESTOREDATA* pSaveData, SAVE_HEADER* pHeader, int upda
 	SAVELIGHTSTYLE	light;
 #if HLDC_FIXES
 	char			*savedLightstyles[MAX_LIGHTSTYLES];
+	int			hunkMark;
 #endif
 
 	for (i = 0; i < pSaveData->tableCount; i++)
@@ -2522,6 +2523,7 @@ void ParseSaveTables( SAVERESTOREDATA* pSaveData, SAVE_HEADER* pHeader, int upda
 	if (updateGlobals)
 	{
 #if HLDC_FIXES
+		hunkMark = Hunk_LowMark();
 		memcpy(savedLightstyles, sv.lightstyles, sizeof(savedLightstyles));
 #endif
 		for (i = 0; i < MAX_LIGHTSTYLES; i++)
@@ -2535,7 +2537,10 @@ void ParseSaveTables( SAVERESTOREDATA* pSaveData, SAVE_HEADER* pHeader, int upda
 		{
 			Con_Printf("ParseSaveTables: invalid lightstyle index %d\n", light.index);
 			if (updateGlobals)
+			{
 				memcpy(sv.lightstyles, savedLightstyles, sizeof(savedLightstyles));
+				Hunk_FreeToLowMark(hunkMark);
+			}
 			return 0;
 		}
 #endif
