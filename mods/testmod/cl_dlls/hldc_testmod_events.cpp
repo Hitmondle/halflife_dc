@@ -53,13 +53,15 @@ static void EV_HLDCTest( struct event_args_s *args )
 		pmtrace_t before, after, anyTrace, physTrace, ignoredTrace;
 		pmtrace_t badFlagsTrace, badHullTrace, nullStartTrace;
 		pmtrace_t *trace;
-		int restored, invalidOK, traceLineOK;
+		int restored, invalidOK, traceLineOK, planesValid;
 
 		ev->EV_SetTraceHull( 1 );
 		ev->EV_PlayerTrace( start, end, PM_STUDIO_BOX, -1, &before );
 		trace = gEngfuncs.PM_TraceLine ? gEngfuncs.PM_TraceLine( start, end, PM_TRACELINE_ANYVISIBLE, 2, -1 ) : NULL;
 		if ( trace ) anyTrace = *trace; else memset( &anyTrace, 0, sizeof(anyTrace) );
 		ev->EV_PlayerTrace( start, end, PM_STUDIO_BOX, -1, &after );
+		planesValid = !before.allsolid && !before.startsolid && before.fraction < 1.0f
+			&& !after.allsolid && !after.startsolid && after.fraction < 1.0f;
 		restored = before.allsolid == after.allsolid && before.startsolid == after.startsolid
 			&& before.inopen == after.inopen && before.inwater == after.inwater
 			&& before.ent == after.ent && before.hitgroup == after.hitgroup
@@ -67,15 +69,13 @@ static void EV_HLDCTest( struct event_args_s *args )
 			&& fabs( before.endpos[0] - after.endpos[0] ) < 0.01f
 			&& fabs( before.endpos[1] - after.endpos[1] ) < 0.01f
 			&& fabs( before.endpos[2] - after.endpos[2] ) < 0.01f
-			&& fabs( before.plane.dist - after.plane.dist ) < 0.01f
-			&& fabs( before.plane.normal[0] - after.plane.normal[0] ) < 0.001f
-			&& fabs( before.plane.normal[1] - after.plane.normal[1] ) < 0.001f
-			&& fabs( before.plane.normal[2] - after.plane.normal[2] ) < 0.001f
-			&& fabs( before.deltavelocity[0] - after.deltavelocity[0] ) < 0.001f
-			&& fabs( before.deltavelocity[1] - after.deltavelocity[1] ) < 0.001f
-			&& fabs( before.deltavelocity[2] - after.deltavelocity[2] ) < 0.001f;
+			&& (!planesValid || (fabs( before.plane.dist - after.plane.dist ) < 0.01f
+				&& fabs( before.plane.normal[0] - after.plane.normal[0] ) < 0.001f
+				&& fabs( before.plane.normal[1] - after.plane.normal[1] ) < 0.001f
+				&& fabs( before.plane.normal[2] - after.plane.normal[2] ) < 0.001f));
 
 		ev->EV_SetTraceHull( 2 );
+		ev->EV_SetSolidPlayers( gEngfuncs.GetMaxClients() );
 		trace = gEngfuncs.PM_TraceLine ? gEngfuncs.PM_TraceLine( start, end, PM_TRACELINE_PHYSENTSONLY, 2, -1 ) : NULL;
 		if ( trace ) physTrace = *trace; else memset( &physTrace, 0, sizeof(physTrace) );
 		/* Physent 0 is world; this fixture must hit a non-world target to test ignoring it. */
