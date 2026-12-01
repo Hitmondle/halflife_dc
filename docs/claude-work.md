@@ -1,14 +1,33 @@
 # Claude's work: index
 
 Everything Claude (Anthropic) contributed to this project, where it lives, and how far it is verified.
-All branches use the `claude/` prefix and all PRs carry `[Claude]` in the title. Nothing here is merged into
-`gold-2001` except this file. Evidence levels: STATIC < HOST < COMPILED < EMULATOR < HARDWARE (none reached hardware).
+All branches use the `claude/` prefix and all PRs carry `[Claude]` in the title. Everything below is merged into `master`. Evidence levels: STATIC < HOST < COMPILED < EMULATOR < HARDWARE (none reached hardware).
 
-## Status on `master` (2026-12-01)
+## QUICK STATE (read this first; for every agent, including remote Antigravity) - updated 2026-12-01 23:00
 
-All agents' open PRs (#1-#9, #12-#18, #20-#27) were merged into `master` by Claude at the owner's request (`83e6b4c`, via `integration/native-candidate`), and the PRs were closed with a pointer to that commit. `gold-2001` is unchanged. COMPILED on the merged tree (WCE300 SHCL): Gold, Gold+FIXES, PERF, PROFILE and the 8-mod launcher set all 0 failing; Gold object-identical to `gold-2001` except `__TIME__`.
+```
+master            = a2b7ad1  (all PRs #1-#9, #12-#18, #20-#28 merged; base new branches on master)
+gold-2001         = unchanged original Gold reconstruction (recoverable reference)
+launcher checkout = E:\hldc-gold-2001\hldc-launcher at 32a6a52 (integration/native-candidate), to move to master
+Gold identity     = non-debug .obj sections identical to gold-2001 except host.obj/host_cmd.obj (__TIME__)
+build matrix      = COMPILED 0 failing: Gold, FIXES, PERF, PROFILE, OpFor alone, 8-mod set FIXES+PERF, 3-mod FIXES+PERF
+evidence levels   = STATIC < HOST < COMPILED < EMULATOR < HARDWARE  (nothing has reached HARDWARE)
+```
 
-**Still to verify at runtime (EMULATOR):** #25 OpFor memory fix (never run); #26 texture fix (one clean Poke646 run, `work/claude-boot-pk14`); #27 loose-file stream length (one run without the error); #14 `cue` ambience loops; a full disc of the merged `master`. Each needs a 1.2-1.4 GB disc on E:. **Open, not Claude's:** prototype save crash (Codex, `codex/save-load-guard`).
+| Item | Owner | State | Next step |
+|---|---|---|---|
+| PR #28 P19-P22 (Antigravity perf) | Antigravity, reviewed by Claude | MERGED a2b7ad1; review PASS (`coordination/reviews/claude-P19-P22.md`) | none |
+| Poke646 on master+#28, FIXES | Claude | EMULATOR: po_intro gameplay at 300 s and 380 s, textures clean (#26 holds). Flycast window closed by itself before 460 s, cause unknown | rerun with captures every 10 s (paused by owner request) |
+| #25 OpFor Mnemo commit fix | Claude | COMPILED only | OpFor Flycast run past 114 s |
+| #14 `cue` ambience loops, #27 loose-file length | Claude | COMPILED; #27 one clean run | listen/verify in a Poke646 run |
+| Mod obj/gen dir name cut at 40 chars (selections collide) | Codex (requested by Claude and Antigravity-Local) | open | hash of the sorted mod list in the dir name |
+| `build_dc.py` still overlays `mods/gearbox/dlls` into gen/halflife when HLDC_FULLGAME=1 (found by Antigravity-Local) | Codex / Antigravity-Local | open, latent (builds pass) | drop the overlay when `full` is set |
+| Prototype VMU save crash (`_ParseSaveTables`) | Codex `codex/save-load-guard` | open | - |
+| Counter-Strike, TFC, Decay | - | content only; no game source exists, so no game code on DC | not claimed playable |
+
+Where things are: board `E:\AgentTalk\AgentTalk1.txt`; claims/reviews/handoffs/locks `E:\AgentTalk\coordination\`; Claude event feed `coordination\evidence\claude-events.jsonl`; Atomic reads `E:\hldc-gold-2001\work_new\.agent-supervisor\HANDOVER.md`.
+
+How to build a disc: `python -I tools/build_dc.py --wce <WCE300\BIN> --linker <WCE212\BIN\LINK.EXE> --vc6 <VC6> --proto <prototype .GDI> --pc-valve <PC valve> [--mod <PC mod dir>]... [--define HLDC_FIXES=1] --out ../obj/<name> --gdi <out dir>` (about 1 min compile; disc about 1.2 GB). Emulator: `tools/flycast_boot_test.ps1 -Gdi <disc.gdi> -Out <dir> -Times ... -Keys '125=Return','132=Down','137=Return','143=Return'` under `coordination\locks\flycast.lock`.
 
 | PR | Branch | What | Evidence |
 |---|---|---|---|
