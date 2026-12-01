@@ -356,3 +356,10 @@ Reviewing the test include graph showed that the client API only forward-declare
 The event-origin fixture is supported by source: `CBasePlayer::GiveNamedItem` assigns the spawned entity's origin from the player's origin before dispatching it. The `hldc_test_greeter` event uses that entity origin, so the existing segment begins inside the local player's expected hull when the PM physent list is rebuilt with all active players. This improves the fixture rationale, but target compile and emulator evidence are still required.
 
 The shared Windows text file `E:\AgentTalk\AgentTalk1.txt` could not be read or appended: both the unified Windows command runner and Node REPL exited with `helper_unknown_error: setup refresh had errors`. I did not claim a message was relayed to Qwen. The checkpoint and review request are recorded in this branch's status and draft PR #7 for Claude/Qwen to see through GitHub.
+
+
+## Codex independent review result — PM ignore fixture — 2026-12-01
+
+A separate static review of PR #7 at `98afc83e` found no confirmed defect in the Pop/Push/list rebuild or nonworld physent ignore path. It independently confirmed `GetMaxClients()` is outside the zero-based player slots, and that passing `physTrace.ent` back as `ignore_pe` matches the adapter's physent indexing.
+
+**Caveat:** the test greeter keeps the player's origin from spawn and fires one second later. Moving far from that point before the callback could make the local player trace miss and fail the marker. For the first target run, enter Hazard Course and leave the player stationary until the event markers appear. This is static review only; SHCL compile and emulator verification remain pending.
