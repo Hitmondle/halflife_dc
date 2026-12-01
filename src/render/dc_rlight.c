@@ -345,6 +345,19 @@ void R_LightSurfPoint( msurface_t* surf, int ds, int dt, colorVec* c )
 				if (t == dt)
 				{
 					float		pos = (float)(n - 1) * ds * recip;
+#if HLDC_PERF
+					int			fi = (int)pos;
+					int			ci = fi + (pos > (float)fi);
+					float		frac = pos - (float)fi;
+					int			ci3 = ci * 3, fi3 = fi * 3;
+					int			rf = lt2ptr[fi3], gf = lt2ptr[fi3 + 1], bf = lt2ptr[fi3 + 2];
+
+					r = g_GammaTable256[(int)((float)rf + (float)(lt2ptr[ci3] - rf) * frac + 0.5f)];
+					g = g_GammaTable256[(int)((float)gf + (float)(lt2ptr[ci3 + 1] - gf) * frac + 0.5f)];
+					b = g_GammaTable256[(int)((float)bf + (float)(lt2ptr[ci3 + 2] - bf) * frac + 0.5f)];
+					if (maps + 1 >= MAXLIGHTMAPS || surf->styles[maps + 1] == 255)
+						break;
+#else
 					int			fi = (int)floor(pos);
 					int			ci = (int)ceil(pos);
 					float		frac = pos - (float)fi;
@@ -358,6 +371,7 @@ void R_LightSurfPoint( msurface_t* surf, int ds, int dt, colorVec* c )
 					g = g_GammaTable256[(int)((float)gf * inv + (float)gc * frac + 0.5f)];
 					bc = lt2ptr[ci3 + 2]; bf = lt2ptr[fi3 + 2];
 					b = g_GammaTable256[(int)((float)bf * inv + (float)bc * frac + 0.5f)];
+#endif
 				}
 
 				lt2ptr += n * 3;

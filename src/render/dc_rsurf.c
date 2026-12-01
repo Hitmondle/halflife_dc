@@ -304,6 +304,78 @@ void R_AddDynamicLights( msurface_t* surf )
 	tmax = (surf->extents[1] >> 4) + 1;
 	tex = surf->texinfo;
 
+#if HLDC_PERF
+	{
+		unsigned int	bits = (unsigned int)surf->dlightbits;
+		int			testlight = (r_testlight.value != 0.0f);
+		const float*	normal = g_planeNormalTable[surf->plane->normalindex].normal;
+		float		planeDist = surf->plane->dist;
+
+		for (lnum = 0; lnum < MAX_DLIGHTS && bits; lnum++, bits >>= 1)
+		{
+			dlight_t*	dl;
+			colorVec*	bl;
+			int			cr, cg, cb;
+			float		l0, l1;
+
+			if (!(bits & 1u))
+				continue;		// not lit by this light
+
+			dl = &cl_dlights[lnum];
+			VectorSubtract(dl->origin, currententity->origin, impact);
+
+			rad = dl->radius;
+			dist = DotProduct(impact, normal) - planeDist;
+			rad -= fabsf(dist);
+			minlight = dl->minlight;
+			if (rad < minlight)
+				continue;
+			minlight = rad - minlight;
+
+			l0 = DotProduct(impact, tex->vecs[0]) + tex->vecs[0][3] - surf->texturemins[0];
+			l1 = DotProduct(impact, tex->vecs[1]) + tex->vecs[1][3] - surf->texturemins[1];
+
+			cr = dl->color.r;
+			cg = dl->color.g;
+			cb = dl->color.b;
+			bl = blocklights;
+
+			for (t = 0; t < tmax; t++)
+			{
+				td = (int)(l1 - (float)(t << 4));
+				if (td < 0)
+					td = -td;
+				for (s = 0; s < smax; s++, bl++)
+				{
+					sd = (int)(l0 - (float)(s << 4));
+					if (sd < 0)
+						sd = -sd;
+					if (sd > td)
+						dist = (float)(sd + (td >> 1));
+					else
+						dist = (float)(td + (sd >> 1));
+					if (dist < minlight)
+					{
+						if (testlight)
+						{
+							bl->r = 255 * 256;
+							bl->g = 0;
+							bl->b = 200 * 256;
+						}
+						else
+						{
+							int			delta = (int)((rad - dist) * 256.0f);
+
+							bl->r += (delta * cr) >> 8;
+							bl->g += (delta * cg) >> 8;
+							bl->b += (delta * cb) >> 8;
+						}
+					}
+				}
+			}
+		}
+	}
+#else
 	for (lnum = 0; lnum < MAX_DLIGHTS; lnum++)
 	{
 		if (!(surf->dlightbits & (1 << lnum)))
@@ -361,6 +433,7 @@ void R_AddDynamicLights( msurface_t* surf )
 			}
 		}
 	}
+#endif
 }
 
 /*
@@ -740,6 +813,32 @@ static void DC_SurfacePolyApplyBlockLights( msurface_t* surf )
 	if (!surf || !(p = surf->polys) || p->numverts <= 0)
 		return;
 
+#if HLDC_PERF
+	if (!surf->samples)
+	{
+		for (i = 0; i < p->numverts; i++)
+			*(DWORD*)&p->verts[i][3] = 0xFFFFFFFFu;
+	}
+	else
+	{
+		int			smax = (surf->extents[0] >> 4) + 1;
+		float		sBias = 8.0f + (float)(surf->light_s << 4);
+		float		tBias = 8.0f + (float)(surf->light_t << 4);
+		int			numverts = p->numverts;
+
+		for (i = 0; i < numverts; i++)
+		{
+			colorVec*	c = &blocklights[
+				((int)(p->verts[i][7] * (BLOCK_HEIGHT * 16.0f) - tBias) >> 4) * smax
+				+ ((int)(p->verts[i][6] * (BLOCK_WIDTH * 16.0f) - sBias) >> 4)];
+
+			r = c->r >> 8; if (r > 255) r = 255;
+			g = c->g >> 8; if (g > 255) g = 255;
+			b = c->b >> 8; if (b > 255) b = 255;
+			*(DWORD*)&p->verts[i][3] = 0xFF000000u | (r << 16) | (g << 8) | b;
+		}
+	}
+#else
 	for (i = 0; i < p->numverts; i++)
 	{
 		if (!surf->samples)
@@ -760,6 +859,7 @@ static void DC_SurfacePolyApplyBlockLights( msurface_t* surf )
 			*(DWORD*)&p->verts[i][3] = 0xFF000000u | (r << 16) | (g << 8) | b;
 		}
 	}
+#endif
 }
 
 void DC_SurfaceResetDecalColors( msurface_t *surf )
@@ -1033,6 +1133,17 @@ void R_BlendLightmaps( void )
 	if (!gl_texsort || r_fullbright.value)
 		return;
 
+#if HLDC_PERF
+	{
+		int			first;
+		for (first = 0; first < MAX_LIGHTMAPS && !lightmap_polys[first]; first++)
+			;
+		if (first >= MAX_LIGHTMAPS)
+			return;
+		i = first;
+	}
+#endif
+
 	// Apply the binary's small projection-scale bias so this pass lands exactly
 	// on top of the base pass instead of z-fighting with it.
 	R_ApplyViewModelProjection(g_frustum_zn - LIGHTMAP_DEPTH_NUDGE);
@@ -1044,7 +1155,11 @@ void R_BlendLightmaps( void )
 
 	DCV_FlushApplyRenderState(D3DRENDERSTATE_ZFUNC, D3DCMP_EQUAL);
 
+#if HLDC_PERF
+	for (; i < MAX_LIGHTMAPS; i++)
+#else
 	for (i = 0; i < MAX_LIGHTMAPS; i++)
+#endif
 	{
 		p = lightmap_polys[i];
 		if (!p)
@@ -1948,6 +2063,44 @@ static void DC_BuildSurfaceDisplayList( msurface_t* fa )
 	fa->polys = poly;
 	poly->numverts = lnumverts;
 
+#if HLDC_PERF
+	{
+		mtexinfo_t*	ti = fa->texinfo;
+		float		invW = 1.0f / (float)ti->texture->width;
+		float		invH = 1.0f / (float)ti->texture->height;
+		float		lmSOff = (float)(fa->light_s * 16 + 8 - fa->texturemins[0]);
+		float		lmTOff = (float)(fa->light_t * 16 + 8 - fa->texturemins[1]);
+		const float	invLM_W = 1.0f / (float)(BLOCK_WIDTH * 16);
+		const float	invLM_H = 1.0f / (float)(BLOCK_HEIGHT * 16);
+		int*		surfedges = currentmodel->surfedges + fa->firstedge;
+
+		for (i = 0; i < lnumverts; i++)
+		{
+			float		rawS, rawT;
+
+			lindex = surfedges[i];
+			if (lindex > 0)
+			{
+				r_pedge = &pedges[lindex];
+				vec = r_pcurrentvertbase[r_pedge->v[0]].position;
+			}
+			else
+			{
+				r_pedge = &pedges[-lindex];
+				vec = r_pcurrentvertbase[r_pedge->v[1]].position;
+			}
+			rawS = DotProduct(vec, ti->vecs[0]) + ti->vecs[0][3];
+			rawT = DotProduct(vec, ti->vecs[1]) + ti->vecs[1][3];
+
+			VectorCopy(vec, poly->verts[i]);
+			*(DWORD*)&poly->verts[i][3] = 0xFFFFFFFFu;
+			poly->verts[i][4] = rawS * invW;
+			poly->verts[i][5] = rawT * invH;
+			poly->verts[i][6] = (rawS + lmSOff) * invLM_W;
+			poly->verts[i][7] = (rawT + lmTOff) * invLM_H;
+		}
+	}
+#else
 	for (i = 0; i < lnumverts; i++)
 	{
 		lindex = currentmodel->surfedges[fa->firstedge + i];
@@ -1991,6 +2144,7 @@ static void DC_BuildSurfaceDisplayList( msurface_t* fa )
 		poly->verts[i][6] = s;
 		poly->verts[i][7] = t;
 	}
+#endif
 
 	//
 	// remove co-linear points - Ed
