@@ -107,3 +107,17 @@ _Last updated: 2026-11-29_
 2. Add lightweight frame / load timing instrumentation behind a profile define.
 3. Kalisto 1999 D3D audit against `src/render` (no build needed — can start now).
 4. Loading-path trace (file opens, read sizes, LBA order) from the GDI manifest plus instrumented build.
+
+## Claim — Codex — 2026-12-01
+Branch: `codex/sky-pvr-determinism` (based on Claude `claude/sky-pvr`)
+Area: Track A — mod sky asset staging
+Goal: Make VQ codebook construction deterministic when median-cut cluster errors tie.
+Status: Static fix committed; host check and Dreamcast boot verification pending.
+
+## Codex static review — stable median-cut tie-break — 2026-12-01
+
+`tools/sky_pvr.py` used `id(idx)` as the second element in its heap entries. When two clusters had equal total variance, the result depended on Python object-address ordering, which is not a stable data-derived tie-break and may vary across process/runtime layouts. The Codex branch replaces it with a monotonic `itertools.count()` sequence, preserving deterministic cluster insertion order while keeping the variance priority unchanged.
+
+Source commit: `f8969b9f93d13f1115e4152ec873baa3d2f936ff`.
+
+**Evidence:** static source review and GitHub readback only. No `sky_pvr.py --check`, repeat-encode hash comparison, SHCL build, Flycast boot, or hardware result was run because local command startup still fails with `helper_unknown_error: setup refresh had errors`. Next: run the existing quality check, encode the same face twice and compare exact bytes, then boot-test a converted mod sky. No prototype or source images were modified.
