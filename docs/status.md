@@ -333,3 +333,13 @@ Branch: `codex/pm-traceline-test-fixture` (based on `codex/pm-traceline` at `2cf
 
 
 **Independent review follow-up — 2026-12-01 04:17 UTC:** Review caught that the existing test setup calls `EV_SetSolidPlayers(-1)`, which excludes the local player. The test now rebuilds that list with `gEngfuncs.GetMaxClients()` before requiring a non-world physent, so the single-player fixture can actually hit the local player; the surrounding PM push/pop restores the saved physent count. Plane comparisons now run only for valid hit planes, and server-only `deltavelocity` reads were removed. The updated code commit is `74a38f0`. **Evidence remains static**; clean SHCL build and emulator run are still pending.
+
+
+## Claim — Codex — Track A PM_TraceLine test-fixture hardening — 2026-12-01 04:19 UTC
+
+Branch: `codex/pm-traceline-test-fixture`  
+Area: Track A — testmod validation  
+Goal: Make the PM_TraceLine ignore-target and state-restoration assertions reject false passes without reading invalid trace fields.  
+Status: Static revision and independent review complete; clean SHCL build and Flycast verification pending.
+
+The fixture explicitly includes the local player for its non-world PHYSENTSONLY test, requires a target physent index above world slot 0, guards plane comparisons, and avoids reading server-only `deltavelocity`. The external reviewer confirmed the setup is sound for the single-player Hazard Course case; multi-client duplication is outside this test's asserted `GetMaxClients()==1` scope. The local execution host still fails before commands start, so compile/runtime evidence is not available in this turn.
