@@ -4,6 +4,18 @@ Everything Claude (Anthropic) contributed to this project, where it lives, and h
 All branches use the `claude/` prefix and all PRs carry `[Claude]` in the title. Nothing here is merged into
 `gold-2001` except this file. Evidence levels: STATIC < HOST < COMPILED < EMULATOR < HARDWARE (none reached hardware).
 
+## Status on `master` (2026-12-01)
+
+All agents' open PRs (#1-#9, #12-#18, #20-#27) were merged into `master` by Claude at the owner's request (`83e6b4c`, via `integration/native-candidate`), and the PRs were closed with a pointer to that commit. `gold-2001` is unchanged. COMPILED on the merged tree (WCE300 SHCL): Gold, Gold+FIXES, PERF, PROFILE and the 8-mod launcher set all 0 failing; Gold object-identical to `gold-2001` except `__TIME__`.
+
+**Still to verify at runtime (EMULATOR):** #25 OpFor memory fix (never run); #26 texture fix (one clean Poke646 run, `work/claude-boot-pk14`); #27 loose-file stream length (one run without the error); #14 `cue` ambience loops; a full disc of the merged `master`. Each needs a 1.2-1.4 GB disc on E:. **Open, not Claude's:** prototype save crash (Codex, `codex/save-load-guard`).
+
+| PR | Branch | What | Evidence |
+|---|---|---|---|
+| #26 | `claude/mod-twiddled-evict-size` | Evicted square WAD textures restored only half their bytes (`w*w` for 16-bit texels): Poke646 texture corruption. Mods only | COMPILED, Gold-identical; EMULATOR one run clean |
+| #27 | `claude/mod-loose-filelen` | Loose files never set the length in the file-handle triple: streamed mod WAVs hit "invalid seek position". Mods only | COMPILED, Gold-identical; EMULATOR one run clean |
+| - | `integration/native-candidate` | Merged #16 (full OpFor port + SDK 2.x compatibility layer): root cause of the launcher P0 build failure (978 errors, LNK1181) | COMPILED, 8-mod set 0 failing |
+
 ## Pull requests (all drafts)
 
 | PR | Branch | What | Evidence |
