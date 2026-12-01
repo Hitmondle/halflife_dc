@@ -573,3 +573,12 @@ Candidate CDI and captures are local-only under `C:\hldc-codex-bincon-cdi-202612
 
 
 **Input follow-up (emulator, 2026-12-01):** A SendInput Down/Up trial yielded a capture with the Internet Explorer row highlighted, but the observed UI change lagged the key events, so the exact event-to-capture association is uncertain. A corrected repeat with 1-second Down/Up calls, a 1-second Enter on Normal Mode, and a separate X key/controller-A attempt did not produce a visible transition from the default loader menu through t=120. Captures confirm the loader screen remains visible; no DCWin desktop is claimed. This is an input-selection limitation in this experiment, not evidence that the CDI returned to BIOS. Candidate media remains local and unchanged.
+
+
+## Codex flag-only A/B correction ? 2026-12-01 07:22 UTC
+
+**Evidence: static + generated CDI + emulator; hardware untested.** The flag-only candidate retained the original `0WINCEOS.BIN` payload and changed only IP.BIN byte `0x3E` from `0x31` to `0x30`. ISO SHA-256: `502C369BA413C884F259D4B077AD29AED7DC383F622980232C49C667409E8240`; CDI SHA-256: `3CCFE4D3CFA96DC07F319DDE1F1C64C27B307924137960E25715D91A2E42EB0D` (11,349,317 bytes). The ISO diff assertion found only the intended byte change.
+
+Cold booted with the same Flycast binary/profile and BIOS recorded above (Sh4Clock=200, Reios off, enhancements off). Captures at t=12, 15, 30 and 75 seconds are at `E:\hldc-gold-2001\work\boot-wince-bincon-codex-20261201\t012.png` etc. t=12 shows the Sega splash; t=15 is black during transition; t=30 and t=75 are byte-identical (SHA-256 `CA181720A1A9D2B9F246677CEBFD7E5FB9292054E586C4F1433CB6E02089B3B7`) and show DCWin Loader. Thus changing only the OS flag is sufficient to reach and remain at the loader in this Flycast run. The earlier payload-only candidate (original flag, remapped payload) reached the BIOS/settings menu. These results isolate the flag as sufficient; the BINCON payload remap is not required for this control image to reach the loader.
+
+Correction to the preceding checkpoint: an initial flag-only attempt exited before the planned t=35 capture and was inconclusive. The later recovered repeat produced all four captures, including the stable t=30/t=75 Loader screens; do not retain the earlier ?no result? as the final flag-only outcome. The control still has not been driven to the Windows CE desktop, and no physical CD-R/hardware test was performed. Next: obtain reliable Maple input and verify the desktop before treating this as a complete WinCE control pass or burning media.
