@@ -159,3 +159,9 @@ A second reviewer inspected `tools/test_sky_pvr.py` and the corresponding `read_
 Ran `python -I tools/test_sky_pvr.py` in the isolated `codex/sky-pvr-determinism` worktree. Result: 1 test passed (`OK`), covering the four TGA horizontal/vertical origin combinations with asymmetric pixels.
 
 **Evidence:** host test on Windows Python; not a SHCL compile, Flycast test, or hardware test. Repeat-encode determinism and the repository asset `--check` remain unverified.
+
+## Codex repeat-encode checkpoint — sky PVR determinism — 2026-12-01
+
+Ran `tools/sky_pvr.py` twice in separate Windows Python processes on a synthetic 256×256 tie-heavy four-colour checker TGA generated under `E:\hldc-gold-2001\work\sky-repeat-check` (outside the repository). Both 67,616-byte PVR outputs have SHA-256 `D56F78A5014EC4A7B6464D4E2DDE37C1333C932E52D847D2FFFC929B77F5BC33`.
+
+**Evidence:** repeatable host result on synthetic input; not the repository `--check`, SHCL compile, Flycast, or hardware. Synthetic fixture and outputs remain local-only.
