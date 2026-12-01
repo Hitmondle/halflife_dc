@@ -260,6 +260,69 @@ void StudioIdentityMatrix( float matrix[4][4] )
 
 void StudioComputeBBox( vec3_t mins, vec3_t maxs, const vec3_t angles )
 {
+#if HLDC_PERF
+	float		matrix[4][4];
+	vec3_t		omin, omax;
+	int			i;
+
+	if (angles[0] == 0.0f && angles[1] == 0.0f && angles[2] == 0.0f)
+	{
+		for (i = 0; i < 3; i++)
+		{
+			if (mins[i] > maxs[i])
+			{
+				float t = mins[i];
+				mins[i] = maxs[i];
+				maxs[i] = t;
+			}
+		}
+		return;
+	}
+
+	if (angles[PITCH] == 0.0f && angles[ROLL] == 0.0f)
+	{
+		float rad = angles[YAW] * 0.017453292f;
+		float sy = (float)sin(rad);
+		float cy = (float)cos(rad);
+		float a0 = cy * mins[0], b0 = cy * maxs[0];
+		float a1 = -sy * mins[1], b1 = -sy * maxs[1];
+		float a2 = sy * mins[0], b2 = sy * maxs[0];
+		float a3 = cy * mins[1], b3 = cy * maxs[1];
+
+		mins[0] = (a0 < b0 ? a0 : b0) + (a1 < b1 ? a1 : b1);
+		maxs[0] = (a0 > b0 ? a0 : b0) + (a1 > b1 ? a1 : b1);
+		mins[1] = (a2 < b2 ? a2 : b2) + (a3 < b3 ? a3 : b3);
+		maxs[1] = (a2 > b2 ? a2 : b2) + (a3 > b3 ? a3 : b3);
+		if (mins[2] > maxs[2])
+		{
+			float t = mins[2];
+			mins[2] = maxs[2];
+			maxs[2] = t;
+		}
+		return;
+	}
+
+	omin[0] = mins[0]; omin[1] = mins[1]; omin[2] = mins[2];
+	omax[0] = maxs[0]; omax[1] = maxs[1]; omax[2] = maxs[2];
+
+	StudioIdentityMatrix(matrix);
+	if (angles[YAW] != 0.0f)
+		StudioRotateBonesZ(matrix, angles[YAW]);
+	if (angles[PITCH] != 0.0f)
+		StudioRotateBonesY(matrix, angles[PITCH]);
+	if (angles[ROLL] != 0.0f)
+		StudioRotateBonesX(matrix, angles[ROLL]);
+
+	for (i = 0; i < 3; i++)
+	{
+		float a0 = matrix[i][0] * omin[0], b0 = matrix[i][0] * omax[0];
+		float a1 = matrix[i][1] * omin[1], b1 = matrix[i][1] * omax[1];
+		float a2 = matrix[i][2] * omin[2], b2 = matrix[i][2] * omax[2];
+
+		mins[i] = (a0 < b0 ? a0 : b0) + (a1 < b1 ? a1 : b1) + (a2 < b2 ? a2 : b2);
+		maxs[i] = (a0 > b0 ? a0 : b0) + (a1 > b1 ? a1 : b1) + (a2 > b2 ? a2 : b2);
+	}
+#else
 	float		matrix[4][4];
 	float		axes[3][4];
 	vec3_t		points[8];
@@ -337,6 +400,7 @@ void StudioComputeBBox( vec3_t mins, vec3_t maxs, const vec3_t angles )
 				maxs[j] = transformed[i][j];
 		}
 	}
+#endif
 }
 
 
@@ -349,7 +413,9 @@ Checks if entity's bbox is in the view frustum
 */
 qboolean R_StudioCheckBBox( void )
 {
+#if !HLDC_PERF
 	mplane_t	plane;
+#endif
 	vec3_t		mins, maxs;
 	int			side;
 	mstudioseqdesc_t* pseqdesc;
@@ -368,12 +434,30 @@ qboolean R_StudioCheckBBox( void )
 	if (R_CullBox(mins, maxs))
 		return FALSE;
 
+#if HLDC_PERF
+	{
+		float nx = vpn[0], ny = vpn[1], nz = vpn[2];
+		float pdist = nx * r_origin[0] + ny * r_origin[1] + nz * r_origin[2];
+		float dist1 = (nx < 0.0f ? nx * mins[0] : nx * maxs[0])
+		            + (ny < 0.0f ? ny * mins[1] : ny * maxs[1])
+		            + (nz < 0.0f ? nz * mins[2] : nz * maxs[2]);
+		float dist2 = (nx < 0.0f ? nx * maxs[0] : nx * mins[0])
+		            + (ny < 0.0f ? ny * maxs[1] : ny * mins[1])
+		            + (nz < 0.0f ? nz * maxs[2] : nz * mins[2]);
+		side = 0;
+		if (dist1 >= pdist)
+			side = 1;
+		if (dist2 < pdist)
+			side |= 2;
+	}
+#else
 	VectorCopy(vpn, plane.normal);
 	plane.dist = DotProduct(plane.normal, r_origin);
 	plane.type = PLANE_ANYZ;
 	plane.signbits = SignbitsForPlane(&plane);
 
 	side = BoxOnPlaneSide(mins, maxs, &plane);
+#endif
 	if (side == 3)
 	{
 		DCV_SetClipRequired();
@@ -1862,7 +1946,9 @@ outputs:
 */
 void R_StudioSetupLighting( alight_t* plighting )
 {
+#if !HLDC_PERF
 	int			i;
+#endif
 	vec3_t		lightColor;
 	vec3_t		ambientColor;
 
@@ -1871,10 +1957,12 @@ void R_StudioSetupLighting( alight_t* plighting )
 
 	VectorCopy(plighting->plightvec, r_plightvec);
 
+#if !HLDC_PERF
 	for (i = 0; i < pstudiohdr->numbones; i++)
 	{
 		VectorIRotate(r_plightvec, lighttransform[i], r_blightvec[i]);
 	}
+#endif
 
 	// the colorVec accepts 0-FFFFF range of colors, scale it with 192 and 255 respectively (C0 and FF)
 	r_icolormix.r = (int)(plighting->color[0] * 0xC0FF) & 0xFF00;
@@ -2497,6 +2585,36 @@ void R_StudioDynamicLight( cl_entity_t* ent, alight_t* plight )
 
 		VectorSubtract(ent->origin, dl->origin, dist);
 
+#if HLDC_PERF
+		{
+			float dist2 = DotProduct(dist, dist);
+			float rad = dl->radius;
+			if (rad <= 0.0f || dist2 >= rad * rad)
+				continue;
+			r = sqrtf(dist2);
+			add = rad - r;
+			if (add > 0.0f)
+			{
+				float addScale = add * (1.0f / 256.0f);
+				floor += add;
+
+				if (r > 1.0f)
+				{
+					VectorScale(dist, add / r, dist);
+				}
+				else
+				{
+					VectorScale(dist, add, dist);
+				}
+
+				VectorAdd(light, dist, light);
+
+				color[0] += dl->color.r * addScale;
+				color[1] += dl->color.g * addScale;
+				color[2] += dl->color.b * addScale;
+			}
+		}
+#else
 		r = VectorLength(dist);
 		add = (dl->radius - r); // squared radius
 		if (add > 0.0f)
@@ -2518,6 +2636,7 @@ void R_StudioDynamicLight( cl_entity_t* ent, alight_t* plight )
 			color[1] += dl->color.g * (add * (1.0f / 256.0f));
 			color[2] += dl->color.b * (add * (1.0f / 256.0f));
 		}
+#endif
 	}
 
 	if (ent->model->flags & STUDIO_DYNAMIC_LIGHT)
@@ -2527,6 +2646,50 @@ void R_StudioDynamicLight( cl_entity_t* ent, alight_t* plight )
 
 	VectorScale(light, total, light);
 
+#if HLDC_PERF
+	{
+		float lightLen = VectorLength(light);
+
+		plight->shadelight = lightLen;
+		plight->ambientlight = (floor - plight->shadelight);
+
+		floor = max(max(color[0], color[1]), color[2]);
+		if (floor == 0.0f)
+		{
+			plight->color[0] = 1.0f;
+			plight->color[1] = 1.0f;
+			plight->color[2] = 1.0f;
+		}
+		else
+		{
+			float invFloor = 1.0f / floor;
+			plight->color[0] = color[0] * invFloor;
+			plight->color[1] = color[1] * invFloor;
+			plight->color[2] = color[2] * invFloor;
+		}
+
+		// clamp the lighting, so it doesn't "overbright" too much
+		if (plight->ambientlight > 128)
+			plight->ambientlight = 128;
+
+		if ((plight->ambientlight + plight->shadelight) > 255)
+			plight->shadelight = 255 - plight->ambientlight;
+
+		if (lightLen)
+		{
+			float ilen = 1.0f / lightLen;
+			plight->plightvec[0] = light[0] * ilen;
+			plight->plightvec[1] = light[1] * ilen;
+			plight->plightvec[2] = light[2] * ilen;
+		}
+		else
+		{
+			plight->plightvec[0] = 0.0f;
+			plight->plightvec[1] = 0.0f;
+			plight->plightvec[2] = 0.0f;
+		}
+	}
+#else
 	plight->shadelight = VectorLength(light);
 	plight->ambientlight = (floor - plight->shadelight);
 
@@ -2553,6 +2716,7 @@ void R_StudioDynamicLight( cl_entity_t* ent, alight_t* plight )
 
 	VectorNormalize(light);
 	VectorCopy(light, plight->plightvec);
+#endif
 }
 
 // Apply entity lighting
@@ -2603,10 +2767,21 @@ void R_StudioEntityLight( alight_t* plight )
 		f = DotProduct(mid, mid);
 		radius = el->radius * el->radius; // squared radius
 
+#if HLDC_PERF
+		if (f > radius)
+		{
+			if (radius <= f * 0.004f)
+				continue;
+			dist2 = (radius / f);
+		}
+		else
+			dist2 = 1.0f;
+#else
 		if (f > radius)
 			dist2 = (radius / f);
 		else
 			dist2 = 1.0f;
+#endif
 
 		if (dist2 > 0.004f)
 		{
