@@ -694,19 +694,12 @@ void DCV_MultiplyTransform( int state, const D3DMATRIX *matrix )
 		DCV_FlushInline();
 	g_pD3DDevice->lpVtbl->MultiplyTransform(g_pD3DDevice, state, (LPD3DMATRIX)matrix);
 	if (state == D3DTRANSFORMSTATE_WORLD)
-	{
 		g_pD3DDevice->lpVtbl->GetTransform(g_pD3DDevice, state, &g_matWorld);
-#if HLDC_PERF
-		DCV_SyncTransformShadow(state, &g_matWorld);
-#endif
-	}
 	else
-	{
 		g_pD3DDevice->lpVtbl->GetTransform(g_pD3DDevice, state, &g_matProjection);
 #if HLDC_PERF
-		DCV_SyncTransformShadow(state, &g_matProjection);
+	DCV_SyncTransformShadow(state, (state == D3DTRANSFORMSTATE_WORLD) ? &g_matWorld : &g_matProjection);
 #endif
-	}
 }
 
 void DCV_Perspective( float fovy, float aspect, float znear, float zfar )

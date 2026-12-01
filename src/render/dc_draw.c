@@ -2307,7 +2307,7 @@ void Draw_Init( void )
 	}
 
 #if !HLDC_PERF
-#line 2123
+#line 2122
 #endif
 	menu_wad = (cachewad_t *)MnemoAllocDbg(sizeof(cachewad_t), __FILE__, __LINE__);
 	memset(menu_wad, 0, sizeof(cachewad_t));
