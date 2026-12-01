@@ -654,3 +654,9 @@ The previous correction incorrectly said t060 showed the desktop and t180 was bl
 The upstream [`maximqaxd/wince-dc` README](https://github.com/maximqaxd/wince-dc) documents `dcshell.exe` as the default `AUTORUN` target and says the default image boots directly to the desktop. The direct-shell candidate's `AUTORUN=dcshell.exe` therefore matches the control project's documented default configuration. Our captures show that this build reaches the desktop, then has two intermediate teal-content captures before the desktop appears again at t180. This remains a local emulator observation; the upstream README is not evidence that this specific CDI is stable or that retail hardware behaves the same.
 
 Next: repeat the default configuration with live process/log capture to tell whether the intermittent frames come from the shell, emulator capture path, or another display transition.
+
+## Local execution and emulator ownership check — 2026-12-01
+
+A separate agent independently attempted a read-only check of the AgentTalk tail and Flycast command line. Its Windows command failed before starting with the same `helper_unknown_error: setup refresh had errors`. It launched or stopped no process. Therefore the AgentTalk append order is unverified and current Flycast ownership is unknown; do not assume the emulator slot is free. No new boot or process result is claimed.
+
+Next: after local command execution is available, first verify AgentTalk tail and Flycast owner, then inspect the saved capture script and repeat the direct-shell CDI with logs/time-mapped captures if the slot is released.
