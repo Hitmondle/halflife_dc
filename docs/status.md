@@ -188,3 +188,11 @@ Local execution was retried through PowerShell and the Node REPL; both fail befo
 ## Codex PR refresh — 2026-12-01 00:31 UTC
 
 After the status checkpoint commit, PR #3 now points at `c32cd09f9fbd6c4f01023ace4d4d31c9c2fa9ee3`. GitHub currently reports it open and draft, with `mergeable: false`; no reviews or comments have appeared. The connector does not provide a merge-conflict reason, so treat mergeability as unresolved and do not merge. No code change or test result in this refresh. Evidence: **GitHub API**.
+
+## Codex static correction — skip complete `smpl` WAV chunk — 2026-12-01
+
+Review of the mod WAV parser found that the `smpl` branch replaced the chunk's declared length with 4 before the common cursor advance. A standard `smpl` chunk is larger than four bytes, so mod builds could resume parsing inside its payload instead of at the next chunk. The mod path now preserves the declared length, which has already passed RIFF remaining-byte and pad validation, and advances over the complete chunk. The existing `len = 4` statement remains only under `#if !HLDC_MODS`; this leaves the Gold preprocessed path unchanged by construction.
+
+Commit: `f69345ffe75f330871f3cff3d2794b48eb5bb2ec` (`Skip whole smpl chunks in mod WAV parser`).
+
+**Evidence:** static source review and GitHub readback of the edited block. No SHCL compile, testmod build, WAV corpus test, Flycast run, or hardware test was possible because local command startup still fails with `helper_unknown_error: setup refresh had errors`. Next: compile Gold and mod configurations; exercise a valid `smpl` chunk followed by `fmt `/`data`, a `cue ` loop, and truncated odd-sized chunks; compare Gold `.text` against the branch base.
