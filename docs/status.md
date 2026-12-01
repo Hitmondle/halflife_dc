@@ -114,5 +114,14 @@ _Last updated: 2026-11-29_
 Branch: `codex/save-load-guard`
 Area: Gold stability - VMU save parsing
 Goal: Review the `ParseSaveTables` prototype-save crash and, if safe, add a narrowly scoped lightstyle-index bounds guard.
-Status: Isolated `HLDC_FIXES`-gated bounds checks are implemented; Claude is independently investigating the save-format/padding mismatch.
-Evidence: static source review; SHCL builds pending.
+Status: Isolated `HLDC_FIXES`-gated bounds checks are implemented and compiled; Claude is independently investigating the save-format/padding mismatch. Prototype save validation remains pending.
+Evidence: static + compiled.
+
+## Checkpoint - Codex save parser hardening - 2026-12-01
+
+- **Compiled (WCE300 SHCL):** default `HLDC_FIXES=0` clean build, 234/234 objects, zero failing steps. Output: `E:\hldc-gold-2001\work\save-load-guard-build-codex-20261201`.
+- **Compiled (WCE300 SHCL):** `HLDC_FIXES=1` clean build, 234/234 objects, zero failing steps. Output: `E:\hldc-gold-2001\work\save-load-guard-fixes-build-codex-20261201`.
+- **Gold default identity:** parent `531dfb4` and candidate `0525088` were built in the same source worktree path, same output path (`save-load-guard-build-codex-20261201`), and same `TEMP` (`C:\Users\Paul\AppData\Local\Temp`). All 234 candidate objects had a parent counterpart; `.text` sections matched in all 234. The combined `.text/.rdata/.data` comparator reported only `dc/host.obj` and `dc/host_cmd.obj`; these carry build-time `__TIME__` data. This supports Gold `HLDC_FIXES=0` code identity for this change.
+- The opt-in guard rejects `lightStyleCount` outside `0..MAX_LIGHTSTYLES` and invalid signed `light.index`; parser failure releases the save and returns failure (or skips an adjacent malformed save). On an invalid light index, prior `sv.lightstyles` pointers are restored.
+- **Not verified:** no `OFFICE COMPLEX 6/15` save bytes were available; no emulator replay, physical hardware run, or root-cause confirmation of ETABLE padding. The fix is opt-in under `HLDC_FIXES`; it is not evidence that the suspected prototype format mismatch is resolved.
+- **Next:** obtain/reuse Claude's permitted local save fixture or disassembly evidence; replay it in Flycast after an explicitly released exclusive slot and check the invalid-index diagnostic and successful valid-save load.
