@@ -126,7 +126,8 @@ void Draw_CacheWadInitFromFile( int *h, int len, char *name, int cacheMax, cache
 	}
 
 #if HLDC_MODS
-	if (header.numlumps < 0 || header.infotableofs < sizeof(header) ||
+	if (cacheMax < 0 || header.numlumps < 0 || header.numlumps > cacheMax ||
+		header.infotableofs < sizeof(header) ||
 		header.infotableofs > len ||
 		header.numlumps > (len - header.infotableofs) / sizeof(lumpinfo_t))
 	{
@@ -150,8 +151,8 @@ void Draw_CacheWadInitFromFile( int *h, int len, char *name, int cacheMax, cache
 	for (i = 0, lump_p = wad->lumps; i < header.numlumps; i++, lump_p++)
 	{
 #if HLDC_MODS
-		if (lump_p->filepos < 0 || lump_p->size < 0 || lump_p->filepos > len ||
-			lump_p->size > len - lump_p->filepos)
+		if (lump_p->filepos < 0 || lump_p->disksize < 0 || lump_p->size < 0 ||
+			lump_p->filepos > len || lump_p->disksize > len - lump_p->filepos)
 		{
 			Sys_Error("Invalid WAD lump %d in %s\n", i, name);
 			return;
@@ -390,6 +391,13 @@ void Decal_MergeInDecals( char *name, const char *pathID, cachewad_t *pwad )
 		Decal_ReplaceOrAppendLump(&lumplist, &pwad->lumps[i], TRUE);
 
 	lumpcount = Decal_CountLumps(lumplist);
+#if HLDC_MODS
+	if (lumpcount > decal_wad->cacheMax)
+	{
+		Sys_Error("Merged decal WAD exceeds %d lumps\n", decal_wad->cacheMax);
+		return;
+	}
+#endif
 
 	newwad->lumpCount = lumpcount;
 	newwad->cacheCount = 0;
@@ -576,10 +584,15 @@ qboolean Draw_CacheReload( cachewad_t* wad, int index, lumpinfo_t* pLump, cachee
 
 #if HLDC_MODS
 	if (index < 0 || index >= wad->lumpCount || pLump != &wad->lumps[index] ||
-		pLump->filepos < 0 || pLump->size < 0 || wad->cacheExtra < 0 ||
+		pLump->filepos < 0 || pLump->disksize < 0 || pLump->size < 0 || wad->cacheExtra < 0 ||
 		pLump->size > 0x7fffffff - wad->cacheExtra - 1)
 	{
 		Sys_Error("Invalid cached WAD lump %s in %s", path, wad->name);
+		return FALSE;
+	}
+	if (pLump->compression != CMP_NONE || pLump->disksize != pLump->size)
+	{
+		Sys_Error("Compressed WAD lump is unsupported: %s in %s", path, wad->name);
 		return FALSE;
 	}
 	if (wad->numpaths == 2 &&
@@ -611,7 +624,7 @@ qboolean Draw_CacheReload( cachewad_t* wad, int index, lumpinfo_t* pLump, cachee
 		return FALSE;
 
 #if HLDC_MODS
-	if (pLump->filepos > fileLen || pLump->size > fileLen - pLump->filepos)
+	if (pLump->filepos > fileLen || pLump->disksize > fileLen - pLump->filepos)
 	{
 		COM_CloseFile(h[0], h[1], h[2]);
 		Sys_Error("WAD lump exceeds %s in %s", path, wad->name);
@@ -684,10 +697,15 @@ qboolean Draw_CacheLoadFromCustom( char* clean, cachewad_t* wad, void* raw, cach
 #endif
 		pLump = &wad->lumps[idx];
 #if HLDC_MODS
-		if (pLump->filepos < 0 || pLump->size < 0 || wad->cacheExtra < 0 ||
+		if (pLump->filepos < 0 || pLump->disksize < 0 || pLump->size < 0 || wad->cacheExtra < 0 ||
 			pLump->size > 0x7fffffff - wad->cacheExtra - 1)
 		{
 			Sys_Error("Invalid custom WAD lump %s in %s", clean, wad->name);
+			return FALSE;
+		}
+		if (pLump->compression != CMP_NONE || pLump->disksize != pLump->size)
+		{
+			Sys_Error("Compressed custom WAD lump is unsupported: %s", clean);
 			return FALSE;
 		}
 #endif
@@ -887,7 +905,8 @@ void Draw_CustomCacheWadInit( int cacheMax, cachewad_t* wad, void* raw, int nFil
 	}
 
 #if HLDC_MODS
-	if (header.numlumps < 0 || header.infotableofs < sizeof(header) ||
+	if (cacheMax < 0 || header.numlumps < 0 || header.numlumps > cacheMax ||
+		header.infotableofs < sizeof(header) ||
 		header.infotableofs > nFileSize ||
 		header.numlumps > (nFileSize - header.infotableofs) / sizeof(lumpinfo_t))
 	{
@@ -904,8 +923,8 @@ void Draw_CustomCacheWadInit( int cacheMax, cachewad_t* wad, void* raw, int nFil
 	for (i = 0, lump_p = wad->lumps; i < header.numlumps; i++, lump_p++)
 	{
 #if HLDC_MODS
-		if (lump_p->filepos < 0 || lump_p->size < 0 || lump_p->filepos > fileSize ||
-			lump_p->size > fileSize - lump_p->filepos)
+		if (lump_p->filepos < 0 || lump_p->disksize < 0 || lump_p->size < 0 ||
+			lump_p->filepos > fileSize || lump_p->disksize > fileSize - lump_p->filepos)
 		{
 			Sys_Error("Invalid custom WAD lump %d\n", i);
 			return;
