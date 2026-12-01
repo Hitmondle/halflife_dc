@@ -52,6 +52,55 @@ static __int64	s_zoneFrame[PZ_COUNT];	/* during the current frame */
 static char		s_line5[96];
 static char		s_line6[96];
 
+/* render accumulator telemetry (Kalisto K5/K7/K8/K10) */
+static int		s_inProfDraw;
+static int		s_nextFlushCause;
+static int		s_fDips, s_fTris, s_fNoClip;
+static int		s_fFlush[PRF_COUNT];
+static int		s_wDips, s_wTris, s_wNoClip, s_wFrames;
+static int		s_wFlush[PRF_COUNT];
+static char		s_alignStr[32] = "?";
+static char		s_line7[96];
+static char		s_line8[96];
+
+void Prof_AccumAlign( const void *verts, const void *idx, const void *m0, const void *m1 )
+{
+	unsigned int mv = ((unsigned int)verts) & 31u;
+	unsigned int mi = ((unsigned int)idx) & 31u;
+	unsigned int m0m = ((unsigned int)m0) & 31u;
+	unsigned int m1m = ((unsigned int)m1) & 31u;
+
+	if ((mv | mi | m0m | m1m) == 0)
+		strcpy(s_alignStr, "OK");
+	else
+		sprintf(s_alignStr, "BAD %u/%u/%u/%u", mv, mi, m0m, m1m);
+}
+
+void Prof_FlushCause( int cause )
+{
+	if (!s_inProfDraw && g_nAccumVertCount != 0)
+		s_nextFlushCause = cause;
+}
+
+void Prof_Dip( int cause, int verts, int indices, unsigned int flags )
+{
+	(void)verts;
+	if (s_inProfDraw || s_loadStart)
+	{
+		s_nextFlushCause = PRF_OTHER;
+		return;
+	}
+	if (cause < 0)
+		cause = s_nextFlushCause;
+	s_nextFlushCause = PRF_OTHER;
+	if (cause >= 0 && cause < PRF_COUNT)
+		s_fFlush[cause]++;
+	s_fDips++;
+	s_fTris += indices / 3;
+	if (flags & D3DDP_DONOTCLIP)
+		s_fNoClip++;
+}
+
 static __int64 Prof_Now( void )
 {
 	LARGE_INTEGER t;
@@ -149,6 +198,11 @@ void Prof_LoadEnd( void )
 	}
 	Prof_ZoneText(s_line5, "  in", s_zoneLoad);
 	memset(s_zoneFrame, 0, sizeof(s_zoneFrame));
+	s_fDips = s_fTris = s_fNoClip = 0;
+	memset(s_fFlush, 0, sizeof(s_fFlush));
+	s_wDips = s_wTris = s_wNoClip = s_wFrames = 0;
+	memset(s_wFlush, 0, sizeof(s_wFlush));
+	s_nextFlushCause = PRF_OTHER;
 	s_loadStart = 0;
 	s_last = now;
 	s_count = 0;
@@ -180,18 +234,45 @@ static void Prof_Recompute( void )
 		sorted[n - 1] / 1000, (sorted[n - 1] % 1000) / 100);
 	sprintf(s_line2, "FPS %d  spikes>50ms %d  worst %d ms",
 		sum ? (int)((__int64)n * 1000000 / sum) : 0, s_spikes, s_worst / 1000);
+	if (s_wFrames > 0)
+	{
+		int dips = s_wDips / s_wFrames;
+		int tris = s_wTris / s_wFrames;
+		int noclip = s_wNoClip / s_wFrames;
+		int tpd = s_wDips ? (s_wTris / s_wDips) : 0;
+
+		sprintf(s_line7, "DIP %d (%d tri, %d/dip) noclip %d/%d  a32 %s",
+			dips, tris, tpd, noclip, dips, s_alignStr);
+		sprintf(s_line8, "  flush st %d mtx %d tex %d cap %d stu %d oth %d",
+			s_wFlush[PRF_STATE] / s_wFrames, s_wFlush[PRF_MATRIX] / s_wFrames,
+			s_wFlush[PRF_TEX] / s_wFrames, s_wFlush[PRF_CAP] / s_wFrames,
+			s_wFlush[PRF_STUDIO] / s_wFrames, s_wFlush[PRF_OTHER] / s_wFrames);
+		s_wDips = s_wTris = s_wNoClip = s_wFrames = 0;
+		memset(s_wFlush, 0, sizeof(s_wFlush));
+	}
 }
 
 void Prof_FrameMark( void )
 {
 	__int64	now = Prof_Now();
 	int		dt;
+	int		i;
 
 	if (s_loadStart)
 	{
 		s_last = now;		/* loading-screen flips are not gameplay frames */
+		s_fDips = s_fTris = s_fNoClip = 0;
+		memset(s_fFlush, 0, sizeof(s_fFlush));
+		s_nextFlushCause = PRF_OTHER;
 		return;
 	}
+
+	s_wDips += s_fDips;
+	s_wTris += s_fTris;
+	s_wNoClip += s_fNoClip;
+	for (i = 0; i < PRF_COUNT; i++)
+		s_wFlush[i] += s_fFlush[i];
+	s_wFrames++;
 
 	if (s_last)
 	{
@@ -214,6 +295,9 @@ void Prof_FrameMark( void )
 	s_ioCalls = s_ioBytes = 0;
 	s_ioTicks = 0;
 	memset(s_zoneFrame, 0, sizeof(s_zoneFrame));
+	s_fDips = s_fTris = s_fNoClip = 0;
+	memset(s_fFlush, 0, sizeof(s_fFlush));
+	s_nextFlushCause = PRF_OTHER;
 }
 
 /* Last console lines, shown on screen because the Dreamcast build has no console view. */
@@ -246,6 +330,8 @@ void Prof_Draw( void )
 {
 	int	i;
 
+	DCV_FlushInline();		/* count the game's final queued batch before overlay draws */
+	s_inProfDraw = 1;
 	DCV_TexState_Blend();
 	DCV_SetHudDepth(6.5f);
 	for (i = 1; i <= CON_LINES; i++)
@@ -262,6 +348,12 @@ void Prof_Draw( void )
 		Text_DrawString(0.5f, 0.5f, s_line5, 40, 78, 0, 255, 255);
 	if (s_line6[0])
 		Text_DrawString(0.5f, 0.5f, s_line6, 40, 90, 255, 128, 128);
+	if (s_line7[0])
+		Text_DrawString(0.5f, 0.5f, s_line7, 40, 102, 128, 255, 128);
+	if (s_line8[0])
+		Text_DrawString(0.5f, 0.5f, s_line8, 40, 114, 128, 255, 128);
+	DCV_FlushInline();		/* flush overlay quads while s_inProfDraw excludes them */
+	s_inProfDraw = 0;
 }
 
 #endif /* HLDC_PROFILE */

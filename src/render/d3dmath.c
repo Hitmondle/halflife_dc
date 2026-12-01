@@ -50,7 +50,7 @@ DCV_PopMatrix
 void DCV_PopMatrix( int state )
 {
 	if (g_nAccumVertCount)
-		DCV_FlushInline();
+		PROF_FLUSH_CALL(PRF_MATRIX, DCV_FlushInline());
 
 	if (state == D3DTRANSFORMSTATE_WORLD)
 	{
@@ -82,7 +82,7 @@ origin. The clip volume is the fixed (-1,1)..(1,-1) 2x2 square.
 void DCV_SetViewport( int x, int y, int width, int height )
 {
 	if (g_nAccumVertCount)
-		DCV_FlushInline();
+		PROF_FLUSH_CALL(PRF_MATRIX, DCV_FlushInline());
 
 	g_viewportDesc.dwSize = sizeof(D3DVIEWPORT2);
 	g_pViewport->lpVtbl->GetViewport2(g_pViewport, &g_viewportDesc);
@@ -108,7 +108,7 @@ Derive the viewport depth range from the projection near/far planes.
 void DCV_SetProjectionDepthRange( float znear, float zfar )
 {
 	if (g_nAccumVertCount)
-		DCV_FlushInline();
+		PROF_FLUSH_CALL(PRF_MATRIX, DCV_FlushInline());
 
 	g_viewportDesc.dwSize = sizeof(D3DVIEWPORT2);
 	g_pViewport->lpVtbl->GetViewport2(g_pViewport, &g_viewportDesc);
@@ -126,7 +126,7 @@ DCV_SetViewportDepthRange
 void DCV_SetViewportDepthRange( float minz, float maxz )
 {
 	if (g_nAccumVertCount)
-		DCV_FlushInline();
+		PROF_FLUSH_CALL(PRF_MATRIX, DCV_FlushInline());
 
 	g_viewportDesc.dwSize = sizeof(D3DVIEWPORT2);
 	g_pViewport->lpVtbl->GetViewport2(g_pViewport, &g_viewportDesc);
@@ -151,7 +151,7 @@ void DCV_FlushApplyRenderState( D3DRENDERSTATETYPE state, DWORD value )
 	if (current != value)
 	{
 		if (g_nAccumVertCount)
-			DCV_FlushInline();
+			PROF_FLUSH_CALL(PRF_STATE, DCV_FlushInline());
 		g_pD3DDevice->lpVtbl->SetRenderState(g_pD3DDevice, state, value);
 	}
 }
@@ -166,7 +166,7 @@ Set a device transform and keep the world/view/projection shadow copies.
 void DCV_SetTransform( int state, const D3DMATRIX* matrix )
 {
 	if (g_nAccumVertCount)
-		DCV_FlushInline();
+		PROF_FLUSH_CALL(PRF_MATRIX, DCV_FlushInline());
 
 	g_pD3DDevice->lpVtbl->SetTransform(g_pD3DDevice, state, (LPD3DMATRIX)matrix);
 
@@ -196,7 +196,7 @@ void DCV_Frustum( int state, float lf, float rt, float bt, float tp, float zn, f
 	float *m;
 
 	if (g_nAccumVertCount)
-		DCV_FlushInline();
+		PROF_FLUSH_CALL(PRF_MATRIX, DCV_FlushInline());
 
 	if (state == D3DTRANSFORMSTATE_PROJECTION)
 		m = (float *)&g_matProjection;
@@ -241,7 +241,7 @@ void DCV_Ortho( int state, float lf, float rt, float bt, float tp, float zn, flo
 	float *m;
 
 	if (g_nAccumVertCount)
-		DCV_FlushInline();
+		PROF_FLUSH_CALL(PRF_MATRIX, DCV_FlushInline());
 
 	if (state == D3DTRANSFORMSTATE_PROJECTION)
 		m = (float *)&g_matProjection;
@@ -289,7 +289,7 @@ void DCV_Translate( int state, float x, float y, float z )
 	float *m;
 
 	if (g_nAccumVertCount)
-		DCV_FlushInline();
+		PROF_FLUSH_CALL(PRF_MATRIX, DCV_FlushInline());
 
 	if (state == D3DTRANSFORMSTATE_PROJECTION)
 		m = (float *)&g_matProjection;
@@ -334,7 +334,7 @@ void DCV_Rotate( int state, float angle, float x, float y, float z )
 	float		rad, c, s;
 
 	if (g_nAccumVertCount)
-		DCV_FlushInline();
+		PROF_FLUSH_CALL(PRF_MATRIX, DCV_FlushInline());
 
 	rad = angle * 3.141592654f / 180.0f;
 	c = cos(rad);
@@ -404,7 +404,7 @@ void DCV_FlushApplyTextureStageState( DWORD stage, D3DTEXTURESTAGESTATETYPE stat
 	if (current != value)
 	{
 		if (g_nAccumVertCount)
-			DCV_FlushInline();
+			PROF_FLUSH_CALL(PRF_STATE, DCV_FlushInline());
 		g_pD3DDevice->lpVtbl->SetTextureStageState(g_pD3DDevice, stage, state, value);
 	}
 }
@@ -412,7 +412,7 @@ void DCV_FlushApplyTextureStageState( DWORD stage, D3DTEXTURESTAGESTATETYPE stat
 void DCV_MultiplyTransform( int state, const D3DMATRIX *matrix )
 {
 	if (g_nAccumVertCount)
-		DCV_FlushInline();
+		PROF_FLUSH_CALL(PRF_MATRIX, DCV_FlushInline());
 	g_pD3DDevice->lpVtbl->MultiplyTransform(g_pD3DDevice, state, (LPD3DMATRIX)matrix);
 	if (state == D3DTRANSFORMSTATE_WORLD)
 		g_pD3DDevice->lpVtbl->GetTransform(g_pD3DDevice, state, &g_matWorld);
@@ -425,7 +425,7 @@ void DCV_Perspective( float fovy, float aspect, float znear, float zfar )
 	float		f;
 	float *m;
 	if (g_nAccumVertCount)
-		DCV_FlushInline();
+		PROF_FLUSH_CALL(PRF_MATRIX, DCV_FlushInline());
 	f = tanf(3.1415927f - fovy * 3.1415927f / 360.0f);
 	m = (float *)&g_matProjection;
 	m[0] = f / aspect;
