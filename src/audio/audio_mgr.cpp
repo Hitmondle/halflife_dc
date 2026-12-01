@@ -503,6 +503,21 @@ sfx_t *S_PrecacheSound (CAudioMgr *mgr, char *name, qboolean fromserver)
 	return sfx;
 }
 
+#if HLDC_MODS
+static qboolean S_IsValidModWav( byte *data, int size )
+{
+	unsigned riffsize;
+
+	if (!data || size < 12 ||
+		((int *)data)[0] != MAKEFOURCC('R','I','F','F') ||
+		((int *)data)[2] != MAKEFOURCC('W','A','V','E'))
+		return false;
+
+	riffsize = (unsigned)((int *)data)[1];
+	return riffsize >= 4 && riffsize <= (unsigned)size - 8;
+}
+#endif
+
 /*
 ==================
 S_CacheSoundRecord
@@ -540,7 +555,10 @@ sfx_t *S_CacheSoundRecord (CAudioMgr *mgr, char *path, byte *data, int size)
 			strcpy (sfx->name, name);
 			sfx->servercount = (short)s_servercount;
 
-			S_LoadDSoundBuffer (mgr, sfx, data);
+			#if HLDC_MODS
+			if (S_IsValidModWav(data, size))
+			#endif
+				S_LoadDSoundBuffer (mgr, sfx, data);
 			return sfx;
 		}
 
@@ -600,12 +618,8 @@ void S_LoadSound (CAudioMgr *mgr, sfx_t *sfx)
 	if (data)
 	{
 #if HLDC_MODS
-		// the load is cut at MAX_SOUNDFILE; only a wav that arrived whole is safe to walk
-		if (size >= 12 &&
-		    ((int *)data)[0] == MAKEFOURCC('R','I','F','F') &&
-		    ((int *)data)[2] == MAKEFOURCC('W','A','V','E') &&
-		    (unsigned)((int *)data)[1] >= 4 &&
-		    (unsigned)((int *)data)[1] <= (unsigned)size - 8)	// RIFF size excludes the first 8 bytes
+		// The RIFF size excludes the first 8 bytes; reject truncated files before parsing.
+		if (S_IsValidModWav(data, size))
 #else
 		if (size > 0 && size <= MAX_SOUNDFILE)
 #endif
