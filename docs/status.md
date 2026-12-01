@@ -34,6 +34,12 @@ Flycast `v2.7-1-g44e4c7b50`, isolated reference profile/BIOS, `Sh4Clock=200`, Re
 
 **Next:** Compare the CDI session/boot-track presentation with a known-good self-booting CDI, ideally using the exact same Flycast profile and BIOS. Keep generated images local; no CD-R burn or hardware result is authorized by these emulator checks.
 
+**Independent positive CDI control — emulator + static track inspection:** Cold-booted an existing local Dreamcast indie CDI read-only in Flycast `v2.7-1-g44e4c7b50`, the same isolated profile and BIOS used for the WinCE runs (BIOS SHA-256 `88D6A666495AD14AB5988D8CB730533CFC94EC2CFD53A7EEDA14642AB0D4ABF9`; `Sh4Clock=200`, Reios off, enhancements off, Maple keyboard disabled, no input). Image size 3,079,750 bytes, SHA-256 `DDE185F3F2B060869239F860F1D6E315080331C5D5A950B52CB82CA61120AB96`. It showed its boot logos at 12 and 15 seconds, its game menu by 30 seconds, and remained at that menu at 75 seconds. This is a positive control for Flycast CDI boot in this setup; no hardware result.
+
+The existing local CDI parser reports the same Audio/Data TOC shape as the WinCE CDI: session 0 audio track, 2352-byte sectors, LBA 0, 150-sector pregap, 302 sectors; session 1 data track, mode 2 / 2336-byte sectors, LBA 11702, 150-sector pregap. The independent game data track is 713 sectors; the WinCE full control is 4253 sectors. The successful disc IP.BIN boot-file field is `1ST_READ.BIN`; WinCE uses `0WINCEOS.BIN`. The common track/session skeleton matching and positive boot weaken the general “Flycast cannot boot CDI” hypothesis. The failure is now specific to the WinCE boot-file/image path or a WinCE-specific assumption in that path; the exact cause remains unproven. The parser's reconstructed copy and all screenshots remain local under `C:\hldc-gold-2001\work\inspect-frog-feast-cdi\` and `E:\hldc-gold-2001\work\boot-independent-cdi-frog-feast-20261201\`; the source disc was not copied into Git or modified.
+
+**Next:** Trace the WinCE IP.BIN/file-load path against the confirmed ISO9660 extent and session-LBA values, then design one minimal WinCE boot test that preserves the working Audio/Data track layout. Do not burn CD-R or change Half-Life assets.
+
 
 ## Claim — Codex — 2026-11-30 23:24 UTC
 Branch: codex/pm-traceline
