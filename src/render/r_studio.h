@@ -85,6 +85,11 @@ void	R_StudioCalcBoneAdj( float dadt, float* adjustment,
 float	CL_StudioEstimateInterpolant( void );
 void	R_StudioSlerpBones( vec4_t* quaternion1, vec3_t* position1,
 	vec4_t* quaternion2, vec3_t* position2, float s );
+#if HLDC_PERF
+/* GCMTL Class C render-only studio bone slerp (never called by server hitboxes). */
+void	R_StudioSlerpBones_Render( vec4_t* quaternion1, vec3_t* position1,
+	vec4_t* quaternion2, vec3_t* position2, float s );
+#endif
 void	QuaternionMatrix( vec_t* quaternion, float (*matrix)[4] );
 void	VectorIRotate( vec_t* input, float (*matrix)[4], vec_t* output );
 void	R_StudioSetUpTransform( int trivialAccept );

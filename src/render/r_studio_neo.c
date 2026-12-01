@@ -986,6 +986,11 @@ void R_StudioSetupBones_Neo( void )
 	animation = R_GetAnim_Neo(r_studio_model, sequence);
 	R_StudioCalcRotations_Neo(position, quaternion, sequence, animation, frame);
 
+#if HLDC_PERF
+#define STUDIO_RENDER_SLERP_BONES R_StudioSlerpBones_Render
+#else
+#define STUDIO_RENDER_SLERP_BONES R_StudioSlerpBones
+#endif
 	if (sequence->numblends > 1)
 	{
 		float		s;
@@ -996,7 +1001,7 @@ void R_StudioSetupBones_Neo( void )
 		dadt = CL_StudioEstimateInterpolant();
 		s = (currententity->blending[0] * dadt +
 			currententity->prevblending[0] * (1.0f - dadt)) * (1.0f / 255.0f);
-		R_StudioSlerpBones(quaternion, position, quaternion2, position2, s);
+		STUDIO_RENDER_SLERP_BONES(quaternion, position, quaternion2, position2, s);
 
 		if (sequence->numblends == 4)
 		{
@@ -1007,10 +1012,10 @@ void R_StudioSetupBones_Neo( void )
 
 			s = (currententity->blending[0] * dadt +
 				currententity->prevblending[0] * (1.0f - dadt)) * (1.0f / 255.0f);
-			R_StudioSlerpBones(quaternion3, position3, quaternion4, position4, s);
+			STUDIO_RENDER_SLERP_BONES(quaternion3, position3, quaternion4, position4, s);
 			s = (currententity->blending[1] * dadt +
 				currententity->prevblending[1] * (1.0f - dadt)) * (1.0f / 255.0f);
-			R_StudioSlerpBones(quaternion, position, quaternion3, position3, s);
+			STUDIO_RENDER_SLERP_BONES(quaternion, position, quaternion3, position3, s);
 		}
 	}
 
@@ -1034,7 +1039,7 @@ void R_StudioSetupBones_Neo( void )
 			R_StudioCalcRotations_Neo(position2, quaternion2, sequence, animation,
 				frame);
 			s = currententity->prevseqblending[0] * (1.0f / 255.0f);
-			R_StudioSlerpBones(previousQuaternion, previousPosition,
+			STUDIO_RENDER_SLERP_BONES(previousQuaternion, previousPosition,
 				quaternion2, position2, s);
 
 			if (sequence->numblends == 4)
@@ -1046,17 +1051,18 @@ void R_StudioSetupBones_Neo( void )
 				R_StudioCalcRotations_Neo(position4, quaternion4, sequence,
 					animation, frame);
 				s = currententity->prevseqblending[0] * (1.0f / 255.0f);
-				R_StudioSlerpBones(quaternion3, position3, quaternion4, position4, s);
+				STUDIO_RENDER_SLERP_BONES(quaternion3, position3, quaternion4, position4, s);
 				s = currententity->prevseqblending[1] * (1.0f / 255.0f);
-				R_StudioSlerpBones(previousQuaternion, previousPosition,
+				STUDIO_RENDER_SLERP_BONES(previousQuaternion, previousPosition,
 					quaternion3, position3, s);
 			}
 		}
 
 		s = 1.0f - (cl.time - currententity->sequencetime) * 5.0f;
-		R_StudioSlerpBones(quaternion, position, previousQuaternion,
+		STUDIO_RENDER_SLERP_BONES(quaternion, position, previousQuaternion,
 			previousPosition, s);
 	}
+#undef STUDIO_RENDER_SLERP_BONES
 	else
 	{
 		currententity->prevframe = frame;

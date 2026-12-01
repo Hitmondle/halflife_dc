@@ -955,12 +955,16 @@ void Mod_LoadVertexes( lump_t* l )
 	loadmodel->vertexes = out;
 	loadmodel->numvertexes = count;
 
+#if HLDC_PERF
+	memcpy(out, in, count * sizeof(*out));
+#else
 	for (i = 0; i < count; i++, in++, out++)
 	{
 		out->position[0] = LittleFloat(in->point[0]);
 		out->position[1] = LittleFloat(in->point[1]);
 		out->position[2] = LittleFloat(in->point[2]);
 	}
+#endif
 }
 
 /*
@@ -1116,8 +1120,19 @@ void CalcSurfaceExtents( msurface_t* s )
 
 	for (i = 0; i < 2; i++)
 	{
+#if HLDC_PERF
+		float qmin = mins[i] * 0.0625f;
+		float qmax = maxs[i] * 0.0625f;
+		int bmi = (int)qmin;
+		int bma = (int)qmax;
+		if ((float)bmi > qmin) bmi--;
+		if ((float)bma < qmax) bma++;
+		bmins[i] = bmi;
+		bmaxs[i] = bma;
+#else
 		bmins[i] = floor(mins[i] / 16);
 		bmaxs[i] = ceil(maxs[i] / 16);
+#endif
 
 		s->texturemins[i] = bmins[i] * 16;
 		s->extents[i] = (bmaxs[i] - bmins[i]) * 16;
@@ -1184,6 +1199,34 @@ void Mod_LoadFaces( lump_t* l )
 		
 	// set the drawing flags flag
 		
+#if HLDC_PERF
+		{
+			char* tname = out->texinfo->texture->name;
+			char c0 = tname[0];
+
+			if (c0 == 's')
+			{
+				if (tname[1] == 'k' && tname[2] == 'y')	// sky
+				{
+					out->flags |= (SURF_DRAWSKY | SURF_DRAWTILED);
+					continue;
+				}
+				if (!Q_strncmp(tname, "scroll", 6))	// scroll
+				{
+					out->flags |= SURF_DRAWTILED;
+					continue;
+				}
+			}
+			else if (c0 == '!' ||
+				((c0 == 'l' || c0 == 'L') && !_strnicmp(tname, "laser", 5)) ||
+				((c0 == 'w' || c0 == 'W') && !_strnicmp(tname, "water", 5)))	// turbulent
+			{
+				out->flags |= SURF_DRAWTURB;
+				GL_SubdivideSurface(out);	// cut up polygon for warps
+				continue;
+			}
+		}
+#else
 		if (!Q_strncmp(out->texinfo->texture->name, "sky", 3))	// sky
 		{
 			out->flags |= (SURF_DRAWSKY | SURF_DRAWTILED);
@@ -1204,6 +1247,7 @@ void Mod_LoadFaces( lump_t* l )
 			GL_SubdivideSurface(out);	// cut up polygon for warps
 			continue;
 		}
+#endif
 		
 		if (out->texinfo->flags & TEX_SPECIAL)
 		{
@@ -1482,8 +1526,12 @@ void Mod_LoadSurfedges( lump_t* l )
 	loadmodel->surfedges = out;
 	loadmodel->numsurfedges = count;
 
+#if HLDC_PERF
+	memcpy(out, in, count * sizeof(*out));
+#else
 	for (i = 0; i < count; i++)
 		out[i] = LittleLong(in[i]);
+#endif
 }
 
 /*
