@@ -8,7 +8,7 @@ All branches use the `claude/` prefix and all PRs carry `[Claude]` in the title.
 ```
 master            = a2b7ad1  (all PRs #1-#9, #12-#18, #20-#28 merged; base new branches on master)
 gold-2001         = unchanged original Gold reconstruction (recoverable reference)
-launcher checkout = E:\hldc-gold-2001\hldc-launcher at 32a6a52 (integration/native-candidate), to move to master
+launcher checkout = E:\hldc-gold-2001\hldc-launcher = master (fast-forwarded 2026-12-01 23:05; untracked tools/hud_compat.h kept, owner unknown)
 Gold identity     = non-debug .obj sections identical to gold-2001 except host.obj/host_cmd.obj (__TIME__)
 build matrix      = COMPILED 0 failing: Gold, FIXES, PERF, PROFILE, OpFor alone, 8-mod set FIXES+PERF, 3-mod FIXES+PERF
 evidence levels   = STATIC < HOST < COMPILED < EMULATOR < HARDWARE  (nothing has reached HARDWARE)
