@@ -558,10 +558,7 @@ sfx_t *S_CacheSoundRecord (CAudioMgr *mgr, char *path, byte *data, int size)
 			#if HLDC_MODS
 			if (S_IsValidModWav(data, size))
 			#endif
-				#if HLDC_MODS
-		if (S_IsValidModWav(data, size))
-		#endif
-			S_LoadDSoundBuffer (mgr, sfx, data);
+				S_LoadDSoundBuffer (mgr, sfx, data);
 			return sfx;
 		}
 
@@ -571,7 +568,12 @@ sfx_t *S_CacheSoundRecord (CAudioMgr *mgr, char *path, byte *data, int size)
 	sfx->servercount = (short)s_servercount;
 
 	if (!sfx->buffer)
-		S_LoadDSoundBuffer (mgr, sfx, data);
+	{
+#if HLDC_MODS
+		if (S_IsValidModWav(data, size))
+#endif
+			S_LoadDSoundBuffer (mgr, sfx, data);
+	}
 
 	return sfx;
 }
