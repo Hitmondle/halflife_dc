@@ -109,3 +109,10 @@ _Last updated: 2026-11-29_
 2. Add lightweight frame / load timing instrumentation behind a profile define.
 3. Kalisto 1999 D3D audit against `src/render` (no build needed — can start now).
 4. Loading-path trace (file opens, read sizes, LBA order) from the GDI manifest plus instrumented build.
+
+## Claim - Codex - 2026-12-01 08:11 UTC
+Branch: `codex/save-load-guard`
+Area: Gold stability - VMU save parsing
+Goal: Review the `ParseSaveTables` prototype-save crash and, if safe, add a narrowly scoped lightstyle-index bounds guard.
+Status: Isolated `HLDC_FIXES`-gated bounds checks are implemented; Claude is independently investigating the save-format/padding mismatch.
+Evidence: static source review; SHCL builds pending.

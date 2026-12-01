@@ -2476,10 +2476,17 @@ ParseSaveTables
 
 ==================
 */
+#if HLDC_FIXES
+int ParseSaveTables( SAVERESTOREDATA* pSaveData, SAVE_HEADER* pHeader, int updateGlobals )
+#else
 void ParseSaveTables( SAVERESTOREDATA* pSaveData, SAVE_HEADER* pHeader, int updateGlobals )
+#endif
 {
 	int				i;
 	SAVELIGHTSTYLE	light;
+#if HLDC_FIXES
+	char			*savedLightstyles[MAX_LIGHTSTYLES];
+#endif
 
 	for (i = 0; i < pSaveData->tableCount; i++)
 	{
@@ -2495,6 +2502,13 @@ void ParseSaveTables( SAVERESTOREDATA* pSaveData, SAVE_HEADER* pHeader, int upda
 
 	// Process SAVE_HEADER
 	SaveReadFields(pSaveData, "Save Header", pHeader, gSaveHeaderDescription, Q_ARRAYSIZE(gSaveHeaderDescription));
+#if HLDC_FIXES
+	if (pHeader->lightStyleCount < 0 || pHeader->lightStyleCount > MAX_LIGHTSTYLES)
+	{
+		Con_Printf("ParseSaveTables: invalid lightstyle count %d\n", pHeader->lightStyleCount);
+		return 0;
+	}
+#endif
 
 	pSaveData->connectionCount = pHeader->connectionCount;
 	pSaveData->time = pHeader->time;
@@ -2507,18 +2521,33 @@ void ParseSaveTables( SAVERESTOREDATA* pSaveData, SAVE_HEADER* pHeader, int upda
 
 	if (updateGlobals)
 	{
+#if HLDC_FIXES
+		memcpy(savedLightstyles, sv.lightstyles, sizeof(savedLightstyles));
+#endif
 		for (i = 0; i < MAX_LIGHTSTYLES; i++)
 			sv.lightstyles[i] = NULL;
 	}
 	for (i = 0; i < pHeader->lightStyleCount; i++)
 	{
 		SaveReadFields(pSaveData, "lightstyles", &light, gLightstyleDescription, Q_ARRAYSIZE(gLightstyleDescription));
+#if HLDC_FIXES
+		if (light.index < 0 || light.index >= MAX_LIGHTSTYLES)
+		{
+			Con_Printf("ParseSaveTables: invalid lightstyle index %d\n", light.index);
+			if (updateGlobals)
+				memcpy(sv.lightstyles, savedLightstyles, sizeof(savedLightstyles));
+			return 0;
+		}
+#endif
 		if (updateGlobals)
 		{
 			sv.lightstyles[light.index] = (char*)Hunk_Alloc(strlen(light.style) + 1);
 			strcpy(sv.lightstyles[light.index], light.style);
 		}
 	}
+#if HLDC_FIXES
+	return 1;
+#endif
 }
 
 /*
@@ -2608,7 +2637,15 @@ int LoadGamestate( char* level, int createPlayers )
 	if (!pSaveData)		// Couldn't load the file
 		return 0;
 
+#if HLDC_FIXES
+	if (!ParseSaveTables(pSaveData, &header, TRUE))
+	{
+		SaveExit(pSaveData);
+		return 0;
+	}
+#else
 	ParseSaveTables(pSaveData, &header, TRUE);
+#endif
 	EntityPatchRead(pSaveData, level);
 	Cvar_SetValue("skill", header.skillLevel);
 	strcpy(sv.name, header.mapName);
@@ -2871,7 +2908,15 @@ void LoadAdjacentEntities( const char* pOldLevel, const char* pLandmarkName )
 
 		if (pSaveData)
 		{
+#if HLDC_FIXES
+			if (!ParseSaveTables(pSaveData, &header, FALSE))
+			{
+				SaveExit(pSaveData);
+				continue;
+			}
+#else
 			ParseSaveTables(pSaveData, &header, FALSE);
+#endif
 			EntityPatchRead(pSaveData, currentLevelData.levelList[i].mapName);
 			pSaveData->time = sv.time;// - header.time;
 			pSaveData->fUseLandmark = TRUE;
