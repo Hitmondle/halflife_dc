@@ -700,6 +700,7 @@ void S_LoadDSoundBuffer (CAudioMgr *mgr, sfx_t *sfx, byte *wav)
 	unsigned	datasize;
 #if HLDC_MODS
 	unsigned	riffsize, fmtlen;
+	unsigned short	formatTag, cbSize;
 	int		remaining;
 #endif
 	qboolean	looping;
@@ -799,6 +800,22 @@ void S_LoadDSoundBuffer (CAudioMgr *mgr, sfx_t *sfx, byte *wav)
 #if HLDC_MODS
 	if (!fmt || fmtlen < 16 || datasize == 0)
 		return;
+	memcpy(&formatTag, fmt, sizeof(formatTag));
+	if (fmtlen == 16)
+	{
+		/* The legacy 16-byte WAVEFORMAT layout is valid only for PCM. */
+		if (formatTag != WAVE_FORMAT_PCM)
+			return;
+	}
+	else
+	{
+		/* WAVEFORMATEX is 18 bytes; its extension must stay inside this fmt chunk. */
+		if (fmtlen < 18)
+			return;
+		memcpy(&cbSize, (byte *)fmt + 16, sizeof(cbSize));
+		if (cbSize > fmtlen - 18)
+			return;
+	}
 	if (!looping && datasize > (unsigned)MAX_SOUNDDATA)
 		return;
 #endif
