@@ -461,3 +461,9 @@ Parsed the public `binhack.hpp` initializer and counted 11,500 byte literals (bl
 ## Correction â€” BINHACK32 WinCE path does not take an LBA input â€” 2026-12-01
 
 The prior handoff described the IP.BIN patch as if it were parameterized by session LBA. The inspected BINHACK32 source takes an msinfo/LBA value only for Katana binaries. If its WinCE signature check succeeds, it skips the boot-file LBA hack and writes the self-boot bootstrap into IP.HAK; it leaves the WinCE boot executable unchanged. The `11702` value belongs to the separate multi-session ISO construction (`mkisofs -C 0,11702)), whose ISO extents must match that second-session layout. This correction supersedes the earlier wording. Test the two changes separately: IP.HAK generation, then ISO construction with the existing 11702 recipe.
+
+## Codex claim — BINHACK32 WinCE IP.HAK experiment — 2026-12-01
+
+The earlier no-Joliet/Rock-Ridge CDI experiment claim is superseded by the current branch's more specific BINHACK32 lead. No ISO-extension variant was built. **Claim — Codex — Track B:** On an isolated copy of the exact Audio/Data WinCE control inputs, build/use BINHACK32 to create IP.HAK from the SDK IP.BIN and unchanged 0WINCEOS.BIN; validate exact file diffs/hashes; then rebuild the same `-C 0,11702` CDI and cold-boot it in the reference Flycast profile. Outputs remain under `E:\hldc-gold-2001\work`; no prototype, Half-Life assets, original inputs, or Atomic checkout changes.
+
+Status: in progress. This experiment isolates the self-boot bootstrap patch hypothesis from boot-image conversion and session geometry. If the public utility or reliable build toolchain is unavailable, report static findings only and do not synthesize an unverified patch.
