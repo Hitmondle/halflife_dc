@@ -973,13 +973,63 @@ LPDIRECTDRAWSURFACE4 DCV_PrepSurfaceTrueColor(int w, int h, void *data, DDPIXELF
 	return pSurf;
 }
 
+#if HLDC_PERF
+/* PowerVR2-safe 16/32-bit VRAM copy: strictly 2-byte aligned MOV.W or 4-byte aligned MOV.L stores.
+   Never emits byte stores (PowerVR2 texture memory rejects 8-bit writes on retail hardware). */
+static void DCV_CopyVRAM16( unsigned short *dst, const unsigned short *src, int count )
+{
+	if (count <= 0)
+		return;
+
+	if ((unsigned int)dst & 2u)
+	{
+		*dst++ = *src++;
+		count--;
+	}
+
+	if (count >= 2)
+	{
+		unsigned int *d32 = (unsigned int *)dst;
+		int pairs = count >> 1;
+
+		if (((unsigned int)src & 3u) == 0u)
+		{
+			const unsigned int *s32 = (const unsigned int *)src;
+			do
+			{
+				*d32++ = *s32++;
+			} while (--pairs);
+			src = (const unsigned short *)s32;
+		}
+		else
+		{
+			do
+			{
+				unsigned int lo = src[0];
+				unsigned int hi = src[1];
+				*d32++ = lo | (hi << 16);
+				src += 2;
+			} while (--pairs);
+		}
+		dst = (unsigned short *)d32;
+	}
+
+	if (count & 1)
+		*dst = *src;
+}
+#endif
+
 /* DCV_UpdateTextureSubRect: copy 16-bit subrect into existing texture (lightmap updates). */
 int DCV_UpdateTextureSubRect( int texnum, int x, int y, int w, int h, const unsigned short* src, int src_pitch )
 {
 	DDSURFACEDESC2 ddsd;
 	LPDIRECTDRAWSURFACE4 surf;
 	dctexture_t *slot;
+#if HLDC_PERF
+	int			row;
+#else
 	int			row, col;
+#endif
 	unsigned short *dst;
 	const unsigned short *s;
 
@@ -996,6 +1046,17 @@ int DCV_UpdateTextureSubRect( int texnum, int x, int y, int w, int h, const unsi
 
 		if (!DCV_DDError(surf->lpVtbl->Lock(surf, NULL, &ddsd, DDLOCK_WAIT, NULL), TEXT("Lock texture")))
 		{
+#if HLDC_PERF
+			int dst_pitch = ddsd.lPitch >> 1;
+			s = src + (src_pitch * y + x);
+			dst = (unsigned short *)ddsd.lpSurface + (dst_pitch * y + x);
+			for (row = 0; row < h; row++)
+			{
+				DCV_CopyVRAM16(dst, s, w);
+				s += src_pitch;
+				dst += dst_pitch;
+			}
+#else
 			for (row = 0; row < h; row++)
 			{
 				s = src + (src_pitch * y + x);
@@ -1004,6 +1065,7 @@ int DCV_UpdateTextureSubRect( int texnum, int x, int y, int w, int h, const unsi
 					*dst++ = *s++;
 				y++;
 			}
+#endif
 			DCV_DDError(surf->lpVtbl->Unlock(surf, NULL), TEXT("Unlock texture"));
 		}
 	}
@@ -1033,6 +1095,9 @@ LPDIRECTDRAWSURFACE4 DCV_PrepSurface16(int w, int h, void *data, DDPIXELFORMAT *
 	dst = (unsigned short *)ddsd.lpSurface;
 	g_nLastUploadBytes = n * 2;
 
+#if HLDC_PERF
+	DCV_CopyVRAM16(dst, src, n);
+#else
 	for (; n != 0; n--)
 	{
 		unsigned short v = *src;
@@ -1040,6 +1105,7 @@ LPDIRECTDRAWSURFACE4 DCV_PrepSurface16(int w, int h, void *data, DDPIXELFORMAT *
 		*dst = v;
 		dst++;
 	}
+#endif
 
 	if (DCV_DDError(pSurf->lpVtbl->Unlock(pSurf, NULL), TEXT("Unlock texture")))
 	{
@@ -1500,7 +1566,11 @@ LPDIRECTDRAWSURFACE4 DCV_PrepSurfacePVR(int w, int h, int src_w, int src_h, void
 	DDSURFACEDESC2 ddsd;
 	LPDIRECTDRAWSURFACE4 pSurf;
 	unsigned short *src16, *dst;
+#if HLDC_PERF
+	int			texDataSize, payload, n;
+#else
 	int			texDataSize, payload, n, i;
+#endif
 	unsigned int fmtword;
 	int			lockFlags;
 
@@ -1600,8 +1670,12 @@ LPDIRECTDRAWSURFACE4 DCV_PrepSurfacePVR(int w, int h, int src_w, int src_h, void
 
 	dst = (unsigned short *)ddsd.lpSurface;
 	n = payload >> 1;
+#if HLDC_PERF
+	DCV_CopyVRAM16(dst, src16, n);
+#else
 	for (i = 0; i < n; i++)
 		dst[i] = src16[i];
+#endif
 
 	if (DCV_DDError(pSurf->lpVtbl->Unlock(pSurf, NULL), TEXT("Unlock texture")))
 	{
