@@ -6,6 +6,8 @@ Area: Track A — PM_TraceLine documentation
 Goal: Correct the client engine API count after PM_TraceLine landed.
 Status: completed; documentation-only; static evidence.
 
+**Branch hygiene:** codex/pm-traceline-doc-audit was created from the CDI audit branch and contains unrelated Track B history. It is superseded; do not merge it. This branch is based directly on codex/pm-traceline and contains only the PM_TraceLine documentation correction.
+
 ## Codex static checkpoint — PM_TraceLine interface count — 2026-12-01
 
 Inspected tools/interface_gap.py: it counts SDK member names found in the DC source. PM_TraceLine now appears in cl_enginefunc_t and is assigned in CL_FillEngineFuncs, under HLDC_MODS, so it increases the previously documented 86 client callbacks by one. Updated docs/mod-protocols.md to 87. The checker itself was not executed in this session. This does not add compile, emulator, or hardware evidence; the PM_TraceLine runtime check remains pending as stated below.
