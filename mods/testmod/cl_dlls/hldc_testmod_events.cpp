@@ -84,7 +84,7 @@ static void EV_HLDCTest( struct event_args_s *args )
 			&& nullStartTrace.ent == -1 && nullStartTrace.fraction == 1.0f
 			&& fabs( nullStartTrace.endpos[2] - end[2] ) < 0.01f;
 		traceLineOK = restored && anyTrace.ent >= 0 && anyTrace.fraction < 1.0f && physTrace.fraction < 1.0f
-			&& physTrace.ent >= 0 && ignoredTrace.ent != physTrace.ent
+			&& physTrace.ent > 0 && ignoredTrace.ent != physTrace.ent
 			&& ignoredTrace.fraction >= physTrace.fraction && invalidOK;
 		Con_Printf( "TESTMOD PM_TraceLine: %s any %.3f phys %.3f ignored %.3f restore %s invalid %s\n",
 			traceLineOK ? "PASS" : "FAIL", anyTrace.fraction, physTrace.fraction,
