@@ -1204,6 +1204,27 @@ void R_StudioSetupBones( void )
 		}
 	}
 
+#if HLDC_PERF
+	if (currententity->renderfx != kRenderFxDistort &&
+		currententity->renderfx != kRenderFxHologram)
+	{
+		for (i = 0; i < pstudiohdr->numbones; i++)
+		{
+			QuaternionMatrix(quaternion[i], boneMatrix);
+			boneMatrix[0][3] = position[i][0];
+			boneMatrix[1][3] = position[i][1];
+			boneMatrix[2][3] = position[i][2];
+
+			if (bones[i].parent == -1)
+				R_ConcatTransforms(rotationmatrix, boneMatrix, bonetransform[i]);
+			else
+				R_ConcatTransforms(bonetransform[bones[i].parent], boneMatrix,
+					bonetransform[i]);
+			memcpy(lighttransform[i], bonetransform[i], sizeof(lighttransform[i]));
+		}
+	}
+	else
+#endif
 	for (i = 0; i < pstudiohdr->numbones; i++)
 	{
 		QuaternionMatrix(quaternion[i], boneMatrix);
