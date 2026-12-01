@@ -187,7 +187,11 @@ void R_EntityParticles( cl_entity_t* ent )
 	int			i;
 	particle_t*	p;
 	float		angle;
+#if HLDC_PERF
+	float		sp, sy, cp, cy;
+#else
 	float		sr, sp, sy, cr, cp, cy;
+#endif
 	vec3_t		forward;
 	float		dist;
 
@@ -208,9 +212,11 @@ void R_EntityParticles( cl_entity_t* ent )
 		angle = cl.time * avelocities[i][1];
 		sp = sin(angle);
 		cp = cos(angle);
+#if !HLDC_PERF
 		angle = cl.time * avelocities[i][2];
 		sr = sin(angle);
 		cr = cos(angle);
+#endif
 
 		forward[0] = cp * cy;
 		forward[1] = cp * sy;
@@ -1304,6 +1310,183 @@ void R_DrawParticles( void )
 
 	R_FreeDeadParticles(&active_particles);
 
+#if HLDC_PERF
+	{
+		int boundTex = -1;
+		for (p = active_particles; p; p = p->next)
+		{
+			int wantTex = (p->type == pt_puff) ? particlepufftexture : particletexture;
+			if (wantTex != boundTex)
+			{
+				GL_Bind(wantTex, 0);
+				boundTex = wantTex;
+			}
+
+			if (p->type != pt_blob)
+			{
+				word*		pb;
+				byte		alpha;
+				float		ox = p->org[0], oy = p->org[1], oz = p->org[2];
+				float		rsx, rsy, rsz, usx, usy, usz;
+
+				// hack a scale up to keep particles from disapearing
+				scale = (ox - r_origin[0]) * vpn[0] + (oy - r_origin[1]) * vpn[1]
+					+ (oz - r_origin[2]) * vpn[2];
+
+				if (scale < 20.0f)
+					scale = 1.0f;
+				else
+					scale = 1.0f + scale * 0.004f;
+
+				if (p->type == pt_puff)
+					scale *= 24.0f - (p->die - cl.time) * 40.0f;
+
+				if (scale < 0.0f)
+					scale = 0.0f;
+
+				scale2 = scale * 3.0f;
+				pb = &host_basepal[4 * p->color];
+
+				if (p->type == pt_puff)
+				{
+					alpha = (byte)((p->die - cl.time) * 500.0f);
+					alpha = max(0, min(alpha, 255));
+				}
+				else
+				{
+					alpha = 255;
+				}
+
+				rsx = right[0] * scale; rsy = right[1] * scale; rsz = right[2] * scale;
+				usx = up[0] * scale;    usy = up[1] * scale;    usz = up[2] * scale;
+
+				DCV_SetColor(pb[2], pb[1], pb[0], alpha);
+				DCV_FlushIfLarge();
+				DCV_AddVertexIndexed(
+					ox - rsx - usx,
+					oy - rsy - usy,
+					oz - rsz - usz,
+					0.0f, 0.0f);
+				DCV_AddVertexIndexed(
+					ox + right[0] * scale2 - usx,
+					oy + right[1] * scale2 - usy,
+					oz + right[2] * scale2 - usz,
+					1.0f, 0.0f);
+				DCV_AddVertexIndexed(
+					ox + up[0] * scale2 - rsx,
+					oy + up[1] * scale2 - rsy,
+					oz + up[2] * scale2 - rsz,
+					0.0f, 1.0f);
+			}
+
+			p->org[0] += p->vel[0] * frametime;
+			p->org[1] += p->vel[1] * frametime;
+			p->org[2] += p->vel[2] * frametime;
+
+			switch (p->type)
+			{
+			case pt_static:
+			case pt_puff:
+				break;
+
+			case pt_grav:
+				p->vel[2] -= grav * 20;
+				break;
+
+			case pt_slowgrav:
+				p->vel[2] = grav;
+				break;
+
+			case pt_fire:
+				p->ramp += time1;
+
+				if (p->ramp >= 6)
+				{
+					p->die = -1;
+				}
+				else
+				{
+					p->color = ramp3[(int)p->ramp];
+					p->packedColor = 0;
+				}
+
+				p->vel[2] += grav;
+				break;
+
+			case pt_explode:
+				p->ramp += time2;
+
+				if (p->ramp >= 8)
+				{
+					p->die = -1;
+				}
+				else
+				{
+					p->color = ramp1[(int)p->ramp];
+					p->packedColor = 0;
+				}
+
+				for (i = 0; i < 3; i++)
+					p->vel[i] += p->vel[i] * dvel;
+
+				p->vel[2] -= grav;
+				break;
+
+			case pt_explode2:
+				p->ramp += time3;
+
+				if (p->ramp >= 8)
+				{
+					p->die = -1;
+				}
+				else
+				{
+					p->color = ramp2[(int)p->ramp];
+					p->packedColor = 0;
+				}
+
+				for (i = 0; i < 3; i++)
+					p->vel[i] -= p->vel[i] * frametime;
+
+				p->vel[2] -= grav;
+				break;
+
+			case pt_blob:
+			case pt_blob2:
+				p->ramp += time2;
+
+				if (p->ramp >= 9) // bounds check
+					p->ramp = 0;
+
+				// set spark color
+				p->color = gSparkRamp[(int)p->ramp];
+				p->packedColor = 0;
+
+				p->vel[0] -= p->vel[0] * 0.5f * frametime;
+				p->vel[1] -= p->vel[1] * 0.5f * frametime;
+				p->vel[2] -= grav * 5.0f;
+
+				if (RandomLong(0, 3))
+				{
+					p->type = pt_blob;
+				}
+				else
+				{
+					p->type = pt_blob2;
+				}
+				break;
+
+			case pt_vox_slowgrav:
+				p->vel[2] -= grav * 4;
+				break;
+
+			case pt_vox_grav:
+				p->vel[2] -= grav * 8;
+				break;
+			}
+		}
+	}
+#else
 	for (p = active_particles; p; p = p->next)
 	{
 		if (p->type == pt_puff)
@@ -1469,6 +1652,7 @@ void R_DrawParticles( void )
 			break;
 		}
 	}
+#endif
 	R_TracerDraw();
 	R_BeamDrawList();
 }

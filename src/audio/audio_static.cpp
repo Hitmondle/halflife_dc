@@ -75,6 +75,9 @@ qboolean CAudioStatic::Open (sfx_t *sfx)
 	{
 		m_pBuffer->Release ();
 		m_pBuffer = NULL;
+#if HLDC_PERF
+		m_cachedBuf = NULL;
+#endif
 	}
 
 	hr = lpDS->DuplicateSoundBuffer (sfx->buffer, &m_pBuffer);

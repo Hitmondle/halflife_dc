@@ -973,13 +973,63 @@ LPDIRECTDRAWSURFACE4 DCV_PrepSurfaceTrueColor(int w, int h, void *data, DDPIXELF
 	return pSurf;
 }
 
+#if HLDC_PERF
+/* PowerVR2-safe 16/32-bit VRAM copy: strictly 2-byte aligned MOV.W or 4-byte aligned MOV.L stores.
+   Never emits byte stores (PowerVR2 texture memory rejects 8-bit writes on retail hardware). */
+static void DCV_CopyVRAM16( unsigned short *dst, const unsigned short *src, int count )
+{
+	if (count <= 0)
+		return;
+
+	if ((unsigned int)dst & 2u)
+	{
+		*dst++ = *src++;
+		count--;
+	}
+
+	if (count >= 2)
+	{
+		unsigned int *d32 = (unsigned int *)dst;
+		int pairs = count >> 1;
+
+		if (((unsigned int)src & 3u) == 0u)
+		{
+			const unsigned int *s32 = (const unsigned int *)src;
+			do
+			{
+				*d32++ = *s32++;
+			} while (--pairs);
+			src = (const unsigned short *)s32;
+		}
+		else
+		{
+			do
+			{
+				unsigned int lo = src[0];
+				unsigned int hi = src[1];
+				*d32++ = lo | (hi << 16);
+				src += 2;
+			} while (--pairs);
+		}
+		dst = (unsigned short *)d32;
+	}
+
+	if (count & 1)
+		*dst = *src;
+}
+#endif
+
 /* DCV_UpdateTextureSubRect: copy 16-bit subrect into existing texture (lightmap updates). */
 int DCV_UpdateTextureSubRect( int texnum, int x, int y, int w, int h, const unsigned short* src, int src_pitch )
 {
 	DDSURFACEDESC2 ddsd;
 	LPDIRECTDRAWSURFACE4 surf;
 	dctexture_t *slot;
+#if HLDC_PERF
+	int			row;
+#else
 	int			row, col;
+#endif
 	unsigned short *dst;
 	const unsigned short *s;
 
@@ -996,6 +1046,17 @@ int DCV_UpdateTextureSubRect( int texnum, int x, int y, int w, int h, const unsi
 
 		if (!DCV_DDError(surf->lpVtbl->Lock(surf, NULL, &ddsd, DDLOCK_WAIT, NULL), TEXT("Lock texture")))
 		{
+#if HLDC_PERF
+			int dst_pitch = ddsd.lPitch >> 1;
+			s = src + (src_pitch * y + x);
+			dst = (unsigned short *)ddsd.lpSurface + (dst_pitch * y + x);
+			for (row = 0; row < h; row++)
+			{
+				DCV_CopyVRAM16(dst, s, w);
+				s += src_pitch;
+				dst += dst_pitch;
+			}
+#else
 			for (row = 0; row < h; row++)
 			{
 				s = src + (src_pitch * y + x);
@@ -1004,6 +1065,7 @@ int DCV_UpdateTextureSubRect( int texnum, int x, int y, int w, int h, const unsi
 					*dst++ = *s++;
 				y++;
 			}
+#endif
 			DCV_DDError(surf->lpVtbl->Unlock(surf, NULL), TEXT("Unlock texture"));
 		}
 	}
@@ -1033,6 +1095,9 @@ LPDIRECTDRAWSURFACE4 DCV_PrepSurface16(int w, int h, void *data, DDPIXELFORMAT *
 	dst = (unsigned short *)ddsd.lpSurface;
 	g_nLastUploadBytes = n * 2;
 
+#if HLDC_PERF
+	DCV_CopyVRAM16(dst, src, n);
+#else
 	for (; n != 0; n--)
 	{
 		unsigned short v = *src;
@@ -1040,6 +1105,7 @@ LPDIRECTDRAWSURFACE4 DCV_PrepSurface16(int w, int h, void *data, DDPIXELFORMAT *
 		*dst = v;
 		dst++;
 	}
+#endif
 
 	if (DCV_DDError(pSurf->lpVtbl->Unlock(pSurf, NULL), TEXT("Unlock texture")))
 	{
@@ -1074,6 +1140,24 @@ LPDIRECTDRAWSURFACE4 DCV_PrepSurfaceIndexed(int w, int h, void *data, unsigned s
 	dst = (unsigned short *)ddsd.lpSurface;
 	g_nLastUploadBytes = n * 2;
 
+#if HLDC_PERF
+	if ((((unsigned int)dst) & 3u) == 0 && n >= 2)
+	{
+		unsigned int *dst32 = (unsigned int *)dst;
+		int pairs = n >> 1;
+		while (pairs--)
+		{
+			unsigned int p0 = palette[idx[0]];
+			unsigned int p1 = palette[idx[1]];
+			idx += 2;
+			*dst32++ = p0 | (p1 << 16);
+		}
+		dst = (unsigned short *)dst32;
+		n &= 1;
+	}
+	while (n--)
+		*dst++ = palette[*idx++];
+#else
 	for (; n != 0; n--)
 	{
 		byte		b = *idx;
@@ -1081,6 +1165,7 @@ LPDIRECTDRAWSURFACE4 DCV_PrepSurfaceIndexed(int w, int h, void *data, unsigned s
 		*dst = palette[b];
 		dst++;
 	}
+#endif
 
 	if (DCV_DDError(pSurf->lpVtbl->Unlock(pSurf, NULL), TEXT("Unlock texture")))
 	{
@@ -1106,6 +1191,33 @@ static int	twiddle_active;
 
 void DCV_TwiddleBlit16Recurse( int x, int y, int size )
 {
+#if HLDC_PERF
+	while (size > 2)
+	{
+		size >>= 1;
+		DCV_TwiddleBlit16Recurse(x, y, size);
+		DCV_TwiddleBlit16Recurse(x, y + size, size);
+		x += size;
+		DCV_TwiddleBlit16Recurse(x, y, size);
+		y += size;
+	}
+
+	if (size == 2)
+	{
+		const byte *r0 = twiddle_src + y * twiddle_size + x;
+		const byte *r1 = r0 + twiddle_size;
+		unsigned int w0 = (unsigned int)twiddle_pal16[r0[0]] | ((unsigned int)twiddle_pal16[r1[0]] << 16);
+		unsigned int w1 = (unsigned int)twiddle_pal16[r0[1]] | ((unsigned int)twiddle_pal16[r1[1]] << 16);
+		unsigned int *d32 = (unsigned int *)twiddle_dst16;
+		d32[0] = w0;
+		d32[1] = w1;
+		twiddle_dst16 += 4;
+	}
+	else
+	{
+		*twiddle_dst16++ = twiddle_pal16[twiddle_src[y * twiddle_size + x]];
+	}
+#else
 	while (size != 1)
 	{
 		size /= 2;
@@ -1117,6 +1229,7 @@ void DCV_TwiddleBlit16Recurse( int x, int y, int size )
 	}
 
 	*twiddle_dst16++ = twiddle_pal16[twiddle_src[y * twiddle_size + x]];
+#endif
 }
 
 void DCV_TwiddleBlit16( int size, unsigned short *dst, byte *src, unsigned short *pal16 )
@@ -1178,6 +1291,18 @@ void DCV_TwiddleBlit8Recurse( int x, int y, int size )
 	}
 
 	/* Innermost 2x2 block, stored as two twiddled column pairs. */
+#if HLDC_PERF
+	{
+		const byte *r0 = twiddle_src + y * twiddle_size + x;
+		const byte *r1 = r0 + twiddle_size;
+		*(unsigned int *)twiddle_dst8 =
+			(unsigned int)twiddle_remap8[r0[0]] |
+			((unsigned int)twiddle_remap8[r1[0]] << 8) |
+			((unsigned int)twiddle_remap8[r0[1]] << 16) |
+			((unsigned int)twiddle_remap8[r1[1]] << 24);
+		twiddle_dst8 += 4;
+	}
+#else
 	*(unsigned short *)twiddle_dst8 =
 		(unsigned short)(twiddle_remap8[twiddle_src[y * twiddle_size + x]]
 		| (twiddle_remap8[twiddle_src[(y + 1) * twiddle_size + x]] << 8));
@@ -1186,6 +1311,7 @@ void DCV_TwiddleBlit8Recurse( int x, int y, int size )
 		(unsigned short)(twiddle_remap8[twiddle_src[y * twiddle_size + x + 1]]
 		| (twiddle_remap8[twiddle_src[(y + 1) * twiddle_size + x + 1]] << 8));
 	twiddle_dst8 += 2;
+#endif
 }
 
 static __inline void DCV_TwiddleBlit8( int size, byte *dst, byte *src, byte *remap )
@@ -1257,6 +1383,78 @@ int DCV_ResampleBlit( DDPIXELFORMAT *pf, LPDIRECTDRAWSURFACE4 surf, RECT *prc, b
 	xstep = (float)src_w / (float)prc->right;
 	ystep = (float)src_h / (float)prc->bottom;
 
+#if HLDC_PERF
+	{
+		DWORD rmask = pf->dwRBitMask;
+		DWORD gmask = pf->dwGBitMask;
+		DWORD bmask = pf->dwBBitMask;
+		DWORD amask = pf->dwRGBAlphaBitMask;
+		int out_w = prc->right;
+		int out_h = prc->bottom;
+
+		for (y = 0; y < out_h; y++)
+		{
+			int sy0 = (int)(ystep * (float)y);
+			int sy1 = (int)(ystep * (float)(y + 1));
+
+			dst = (unsigned short *)((byte *)ddsd.lpSurface + out_w * y * 2);
+
+			for (x = 0; x < out_w; x++)
+			{
+				int sx0 = (int)(xstep * (float)x);
+				int sx1 = (int)(xstep * (float)(x + 1));
+
+				count = 0;
+				accum_r = accum_g = accum_b = accum_a = 0;
+
+				sy = sy0;
+				do
+				{
+					sx = sx0;
+					srcp = src + sx0 + sy * src_w;
+					do
+					{
+						count++;
+						texel = pal16[*srcp++];
+						accum_r += (int)(texel & rmask);
+						accum_g += (int)(texel & gmask);
+						accum_b += (int)(texel & bmask);
+						accum_a += (int)(texel & amask);
+						sx++;
+					} while (sx < sx1);
+					sy++;
+				} while (sy < sy1);
+
+				if (count == 1)
+				{
+					*dst++ = (unsigned short)(
+						(accum_r & rmask) | (accum_g & gmask) |
+						(accum_b & bmask) | (accum_a & amask));
+				}
+				else if (count == 2)
+				{
+					*dst++ = (unsigned short)(
+						((accum_r >> 1) & rmask) | ((accum_g >> 1) & gmask) |
+						((accum_b >> 1) & bmask) | ((accum_a >> 1) & amask));
+				}
+				else if (count == 4)
+				{
+					*dst++ = (unsigned short)(
+						((accum_r >> 2) & rmask) | ((accum_g >> 2) & gmask) |
+						((accum_b >> 2) & bmask) | ((accum_a >> 2) & amask));
+				}
+				else
+				{
+					*dst++ = (unsigned short)(
+						((accum_r / count) & rmask) |
+						((accum_g / count) & gmask) |
+						((accum_b / count) & bmask) |
+						((accum_a / count) & amask));
+				}
+			}
+		}
+	}
+#else
 	for (y = 0; y < prc->bottom; y++)
 	{
 		fy = ystep * (float)y;
@@ -1303,6 +1501,7 @@ int DCV_ResampleBlit( DDPIXELFORMAT *pf, LPDIRECTDRAWSURFACE4 surf, RECT *prc, b
 			dst++;
 		}
 	}
+#endif
 
 	surf->lpVtbl->Unlock(surf, NULL);
 	return 1;
@@ -1372,7 +1571,11 @@ LPDIRECTDRAWSURFACE4 DCV_PrepSurfacePVR(int w, int h, int src_w, int src_h, void
 	DDSURFACEDESC2 ddsd;
 	LPDIRECTDRAWSURFACE4 pSurf;
 	unsigned short *src16, *dst;
+#if HLDC_PERF
+	int			texDataSize, payload, n;
+#else
 	int			texDataSize, payload, n, i;
+#endif
 	unsigned int fmtword;
 	int			lockFlags;
 
@@ -1472,8 +1675,12 @@ LPDIRECTDRAWSURFACE4 DCV_PrepSurfacePVR(int w, int h, int src_w, int src_h, void
 
 	dst = (unsigned short *)ddsd.lpSurface;
 	n = payload >> 1;
+#if HLDC_PERF
+	DCV_CopyVRAM16(dst, src16, n);
+#else
 	for (i = 0; i < n; i++)
 		dst[i] = src16[i];
+#endif
 
 	if (DCV_DDError(pSurf->lpVtbl->Unlock(pSurf, NULL), TEXT("Unlock texture")))
 	{
@@ -1572,12 +1779,42 @@ unsigned int DCV_ComputeTextureHash(int w, int h, byte *data, int mip_count, int
 		sample_bytes = 8000;
 
 	key = 0;
+#if HLDC_PERF
+	i = 0;
+	for (; i + 16 <= sample_bytes; i += 16)
+	{
+		const byte *p = data + i;
+		key ^= ((unsigned int)p[0])
+			^ (((unsigned int)p[1]) << 1)
+			^ (((unsigned int)p[2]) << 2)
+			^ (((unsigned int)p[3]) << 3)
+			^ (((unsigned int)p[4]) << 4)
+			^ (((unsigned int)p[5]) << 5)
+			^ (((unsigned int)p[6]) << 6)
+			^ (((unsigned int)p[7]) << 7)
+			^ (((unsigned int)p[8]) << 8)
+			^ (((unsigned int)p[9]) << 9)
+			^ (((unsigned int)p[10]) << 10)
+			^ (((unsigned int)p[11]) << 11)
+			^ (((unsigned int)p[12]) << 12)
+			^ (((unsigned int)p[13]) << 13)
+			^ (((unsigned int)p[14]) << 14)
+			^ (((unsigned int)p[15]) << 15);
+	}
+	shift = 0;
+	for (; i < sample_bytes; ++i)
+	{
+		key ^= ((unsigned int)data[i]) << shift;
+		shift = (shift + 1) & 0xF;
+	}
+#else
 	shift = 0;
 	for (i = 0; i < sample_bytes; ++i)
 	{
 		key ^= ((unsigned int)data[i]) << shift;
 		shift = (shift + 1) & 0xF;
 	}
+#endif
 
 	return key;
 }
@@ -2125,6 +2362,9 @@ void Draw_Init( void )
 		Cvar_RegisterVariable(&gl_palette_tex);
 	}
 
+#if !HLDC_PERF
+#line 2122
+#endif
 	menu_wad = (cachewad_t *)MnemoAllocDbg(sizeof(cachewad_t), __FILE__, __LINE__);
 	memset(menu_wad, 0, sizeof(cachewad_t));
 	Draw_CacheWadInit("cached.wad", 16, menu_wad);

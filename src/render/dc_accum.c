@@ -36,6 +36,22 @@ static D3DCOLOR g_studioLightTable[128];
 
 DWORD		g_dwAccumCurrentDiffuse = COLOR_OPAQUE_WHITE;
 
+#if HLDC_PERF
+DWORD g_dcvRsCache[DCV_RS_CACHE_SIZE];
+byte  g_dcvRsValid[DCV_RS_CACHE_SIZE];
+DWORD g_dcvTssCache[DCV_TSS_STAGES][DCV_TSS_CACHE_SIZE];
+byte  g_dcvTssValid[DCV_TSS_STAGES][DCV_TSS_CACHE_SIZE];
+static int s_studioTransformValid;
+
+void DCV_InvalidateStateCache( void )
+{
+	memset(g_dcvRsValid, 0, sizeof(g_dcvRsValid));
+	memset(g_dcvTssValid, 0, sizeof(g_dcvTssValid));
+	s_studioTransformValid = 0;
+	DCV_InvalidateMathCache();
+}
+#endif
+
 void DCV_AccumInit( void )
 {
 	int			row;
@@ -152,6 +168,40 @@ void DCV_SetupStudioLighting( const float (*boneMatrices)[4][4], int count )
 
 	if (count != 0)
 	{
+#if HLDC_PERF
+		static D3DMATRIX s_cachedProj;
+		static D3DMATRIX s_cachedView;
+		static D3DMATRIX s_cachedWorld;
+
+		DCV_GetTransform(D3DTRANSFORMSTATE_PROJECTION, &projection);
+		DCV_GetTransform(D3DTRANSFORMSTATE_VIEW, &view);
+		DCV_GetTransform(D3DTRANSFORMSTATE_WORLD, &world);
+
+		if (!s_studioTransformValid ||
+			memcmp(&projection, &s_cachedProj, sizeof(D3DMATRIX)) != 0 ||
+			memcmp(&view, &s_cachedView, sizeof(D3DMATRIX)) != 0 ||
+			memcmp(&world, &s_cachedWorld, sizeof(D3DMATRIX)) != 0)
+		{
+			clip = g_identityMatrix;
+			clip._11 = 0.5f;
+			clip._22 = 0.5f;
+			clip._41 = 0.5f;
+			clip._42 = 0.5f;
+
+			if (memcmp(&world, &g_identityMatrix, sizeof(D3DMATRIX)) == 0)
+				_Multiply4dM((float *)&worldViewProjection, (float *)&view, (float *)&projection);
+			else
+			{
+				_Multiply4dM((float *)&worldView, (float *)&world, (float *)&view);
+				_Multiply4dM((float *)&worldViewProjection, (float *)&worldView, (float *)&projection);
+			}
+			_Multiply4dM((float *)&studioTransform, (float *)&worldViewProjection, (float *)&clip);
+			s_cachedProj = projection;
+			s_cachedView = view;
+			s_cachedWorld = world;
+			s_studioTransformValid = 1;
+		}
+#else
 		g_pD3DDevice->lpVtbl->GetTransform(g_pD3DDevice,
 			D3DTRANSFORMSTATE_PROJECTION, &projection);
 		g_pD3DDevice->lpVtbl->GetTransform(g_pD3DDevice,
@@ -168,6 +218,7 @@ void DCV_SetupStudioLighting( const float (*boneMatrices)[4][4], int count )
 		_Multiply4dM((float *)&worldView, (float *)&world, (float *)&view);
 		_Multiply4dM((float *)&worldViewProjection, (float *)&worldView, (float *)&projection);
 		_Multiply4dM((float *)&studioTransform, (float *)&worldViewProjection, (float *)&clip);
+#endif
 
 		xOffset = 0;
 		for (i = 0; i < count; i++)
@@ -176,7 +227,9 @@ void DCV_SetupStudioLighting( const float (*boneMatrices)[4][4], int count )
 			const D3DMATRIX *source = (const D3DMATRIX *)&boneMatrices[i];
 			D3DMATRIX *matrix = &((D3DMATRIX *)g_pMultiMtx0)[i];
 
+#if !HLDC_PERF
 			boneMatrix = *source;
+#endif
 			boneMatrix._11 = source->_11;
 			boneMatrix._12 = source->_21;
 			boneMatrix._13 = source->_31;
@@ -197,6 +250,24 @@ void DCV_SetupStudioLighting( const float (*boneMatrices)[4][4], int count )
 			_Multiply4dM((float *)&transformedBone, (float *)&boneMatrix,
 				(float *)&studioTransform);
 
+#if HLDC_PERF
+			matrix->_11 = 0.0f;
+			matrix->_12 = transformedBone._11 * 640.0f;
+			matrix->_13 = __fmac(transformedBone._12, -480.0f, transformedBone._14 * 480.0f);
+			matrix->_14 = transformedBone._14;
+			matrix->_21 = 0.0f;
+			matrix->_22 = transformedBone._21 * 640.0f;
+			matrix->_23 = __fmac(transformedBone._22, -480.0f, transformedBone._24 * 480.0f);
+			matrix->_24 = transformedBone._24;
+			matrix->_31 = 0.0f;
+			matrix->_32 = transformedBone._31 * 640.0f;
+			matrix->_33 = __fmac(transformedBone._32, -480.0f, transformedBone._34 * 480.0f);
+			matrix->_34 = transformedBone._34;
+			matrix->_41 = *(float *)&matrixMarker;
+			matrix->_42 = transformedBone._41 * 640.0f;
+			matrix->_43 = __fmac(transformedBone._42, -480.0f, transformedBone._44 * 480.0f);
+			matrix->_44 = transformedBone._44;
+#else
 			matrix->_11 = *(float *)&xOffset;
 			matrix->_12 = transformedBone._11 * 640.0f + transformedBone._14 * *(float *)&xOffset;
 			matrix->_13 = transformedBone._12 * -480.0f + transformedBone._14 * 480.0f;
@@ -213,6 +284,7 @@ void DCV_SetupStudioLighting( const float (*boneMatrices)[4][4], int count )
 			matrix->_42 = transformedBone._41 * 640.0f + transformedBone._44 * *(float *)&xOffset;
 			matrix->_43 = transformedBone._42 * -480.0f + transformedBone._44 * 480.0f;
 			matrix->_44 = transformedBone._44;
+#endif
 
 			_LoadMatrix((float *)&boneMatrix);
 			_XDXform3dV((float *)&g_lightData[0].dvDirection,
@@ -425,7 +497,30 @@ void DCV_AccumSolidPoly( const void *poly )
 	const float *pVert;
 	D3DLVERTEX *pOut;
 	int			i;
+#if HLDC_PERF
+	int			baseVert = g_nAccumVertCount;
+	DWORD		diffuse = g_dwAccumCurrentDiffuse;
 
+	i = needed;
+	while (i--)
+		*pIdx++ = (WORD)(baseVert + *pSrc++);
+
+	pVert = DC_POLY_VERTS(poly);
+	pOut = &g_pAccumVerts[baseVert];
+	i = numverts;
+	while (i--)
+	{
+		__prefetch((unsigned long *)(pVert + 8));
+		pOut->x = pVert[0];
+		pOut->y = pVert[1];
+		pOut->z = pVert[2];
+		pOut->color = diffuse;
+		pOut->tu = pVert[4];
+		pOut->tv = pVert[5];
+		pVert += 8;
+		++pOut;
+	}
+#else
 	i = needed;
 	while (i--)
 		*pIdx++ = (WORD)(g_nAccumVertCount + *pSrc++);
@@ -445,6 +540,7 @@ void DCV_AccumSolidPoly( const void *poly )
 		pVert += 8;
 		++pOut;
 	}
+#endif
 
 	g_nAccumVertCount += numverts;
 	g_nAccumIndexCount += needed;
@@ -475,13 +571,23 @@ void DCV_AccumColoredPoly( const void *poly )
 	const float *pVert;
 	D3DLVERTEX *pOut;
 	int			i;
+#if HLDC_PERF
+	int			baseVert = g_nAccumVertCount;
 
+	i = needed;
+	while (i--)
+		*pIdx++ = (WORD)(baseVert + *pSrc++);
+
+	pVert = DC_POLY_VERTS(poly);
+	pOut = &g_pAccumVerts[baseVert];
+#else
 	i = needed;
 	while (i--)
 		*pIdx++ = (WORD)(g_nAccumVertCount + *pSrc++);
 
 	pVert = DC_POLY_VERTS(poly);
 	pOut = &g_pAccumVerts[g_nAccumVertCount];
+#endif
 	i = numverts;
 	while (i--)
 	{
@@ -525,7 +631,30 @@ void DCV_AccumLightmapBatch( const void *poly )
 	const float *pVert;
 	D3DLVERTEX *pOut;
 	int			i;
+#if HLDC_PERF
+	int			baseVert = g_nAccumVertCount;
+	DWORD		diffuse = g_dwAccumCurrentDiffuse;
 
+	i = needed;
+	while (i--)
+		*pIdx++ = (WORD)(baseVert + *pSrc++);
+
+	pVert = DC_POLY_VERTS(poly);
+	pOut = &g_pAccumVerts[baseVert];
+	i = numverts;
+	while (i--)
+	{
+		__prefetch((unsigned long *)(pVert + 8));
+		pOut->x = pVert[0];
+		pOut->y = pVert[1];
+		pOut->z = pVert[2];
+		pOut->color = diffuse;
+		pOut->tu = pVert[6];
+		pOut->tv = pVert[7];
+		pVert += 8;
+		++pOut;
+	}
+#else
 	i = needed;
 	while (i--)
 		*pIdx++ = (WORD)(g_nAccumVertCount + *pSrc++);
@@ -545,6 +674,7 @@ void DCV_AccumLightmapBatch( const void *poly )
 		pVert += 8;
 		++pOut;
 	}
+#endif
 
 	g_nAccumVertCount += numverts;
 	g_nAccumIndexCount += needed;
@@ -579,7 +709,31 @@ void DCV_AccumScrollPoly( const void *poly )
 	const float *pVert;
 	D3DLVERTEX *pOut;
 	int			i;
+#if HLDC_PERF
+	int			baseVert = g_nAccumVertCount;
+	DWORD		diffuse = g_dwAccumCurrentDiffuse;
+	float		scroll = g_flScrollOffset;
 
+	i = needed;
+	while (i--)
+		*pIdx++ = (WORD)(baseVert + *pSrc++);
+
+	pVert = DC_POLY_VERTS(poly);
+	pOut = &g_pAccumVerts[baseVert];
+	i = numverts;
+	while (i--)
+	{
+		__prefetch((unsigned long *)(pVert + 8));
+		pOut->x = pVert[0];
+		pOut->y = pVert[1];
+		pOut->z = pVert[2];
+		pOut->color = diffuse;
+		pOut->tu = pVert[4] + scroll;
+		pOut->tv = pVert[5];
+		pVert += 8;
+		++pOut;
+	}
+#else
 	i = needed;
 	while (i--)
 		*pIdx++ = (WORD)(g_nAccumVertCount + *pSrc++);
@@ -599,6 +753,7 @@ void DCV_AccumScrollPoly( const void *poly )
 		pVert += 8;
 		++pOut;
 	}
+#endif
 
 	g_nAccumVertCount += numverts;
 	g_nAccumIndexCount += needed;

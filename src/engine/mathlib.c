@@ -273,6 +273,25 @@ void AngleVectors( const vec_t* angles, vec_t* forward, vec_t* right, vec_t* up 
 	float		angle;
 	float		sr, sp, sy, cr, cp, cy;
 
+#if HLDC_PERF
+	angle = angles[YAW] * ((float)M_PI * 2 / 360);
+	sy = sin(angle);
+	cy = cos(angle);
+	angle = angles[PITCH] * ((float)M_PI * 2 / 360);
+	sp = sin(angle);
+	cp = cos(angle);
+	if (angles[ROLL] == 0.0f)
+	{
+		sr = 0.0f;
+		cr = 1.0f;
+	}
+	else
+	{
+		angle = angles[ROLL] * ((float)M_PI * 2 / 360);
+		sr = sin(angle);
+		cr = cos(angle);
+	}
+#else
 	angle = angles[YAW] * ((float)M_PI * 2 / 360);
 	sy = sin(angle);
 	cy = cos(angle);
@@ -282,6 +301,7 @@ void AngleVectors( const vec_t* angles, vec_t* forward, vec_t* right, vec_t* up 
 	angle = angles[ROLL] * ((float)M_PI * 2 / 360);
 	sr = sin(angle);
 	cr = cos(angle);
+#endif
 
 	if (forward)
 	{
@@ -308,6 +328,25 @@ void AngleVectorsTranspose( const vec_t* angles, vec_t* forward, vec_t* right, v
 	float		angle;
 	float		sr, sp, sy, cr, cp, cy;
 
+#if HLDC_PERF
+	angle = angles[YAW] * ((float)M_PI * 2 / 360);
+	sy = sin(angle);
+	cy = cos(angle);
+	angle = angles[PITCH] * ((float)M_PI * 2 / 360);
+	sp = sin(angle);
+	cp = cos(angle);
+	if (angles[ROLL] == 0.0f)
+	{
+		sr = 0.0f;
+		cr = 1.0f;
+	}
+	else
+	{
+		angle = angles[ROLL] * ((float)M_PI * 2 / 360);
+		sr = sin(angle);
+		cr = cos(angle);
+	}
+#else
 	angle = angles[YAW] * ((float)M_PI * 2 / 360);
 	sy = sin(angle);
 	cy = cos(angle);
@@ -317,6 +356,7 @@ void AngleVectorsTranspose( const vec_t* angles, vec_t* forward, vec_t* right, v
 	angle = angles[ROLL] * ((float)M_PI * 2 / 360);
 	sr = sin(angle);
 	cr = cos(angle);
+#endif
 
 	if (forward)
 	{
@@ -343,6 +383,25 @@ void AngleMatrix( const vec_t* angles, float(*matrix)[4] )
 	float		angle;
 	float		sr, sp, sy, cr, cp, cy;
 
+#if HLDC_PERF
+	angle = angles[YAW] * ((float)M_PI * 2 / 360);
+	sy = sin(angle);
+	cy = cos(angle);
+	angle = angles[PITCH] * ((float)M_PI * 2 / 360);
+	sp = sin(angle);
+	cp = cos(angle);
+	if (angles[ROLL] == 0.0f)
+	{
+		sr = 0.0f;
+		cr = 1.0f;
+	}
+	else
+	{
+		angle = angles[ROLL] * ((float)M_PI * 2 / 360);
+		sr = sin(angle);
+		cr = cos(angle);
+	}
+#else
 	angle = angles[YAW] * ((float)M_PI * 2 / 360);
 	sy = sin(angle);
 	cy = cos(angle);
@@ -352,6 +411,7 @@ void AngleMatrix( const vec_t* angles, float(*matrix)[4] )
 	angle = angles[ROLL] * ((float)M_PI * 2 / 360);
 	sr = sin(angle);
 	cr = cos(angle);
+#endif
 
 	// matrix = (YAW * PITCH) * ROLL
 	matrix[0][0] = cp * cy;
@@ -373,6 +433,25 @@ void AngleIMatrix( const vec_t* angles, float(*matrix)[4] )
 	float		angle;
 	float		sr, sp, sy, cr, cp, cy;
 
+#if HLDC_PERF
+	angle = angles[YAW] * ((float)M_PI * 2 / 360);
+	sy = sin(angle);
+	cy = cos(angle);
+	angle = angles[PITCH] * ((float)M_PI * 2 / 360);
+	sp = sin(angle);
+	cp = cos(angle);
+	if (angles[ROLL] == 0.0f)
+	{
+		sr = 0.0f;
+		cr = 1.0f;
+	}
+	else
+	{
+		angle = angles[ROLL] * ((float)M_PI * 2 / 360);
+		sr = sin(angle);
+		cr = cos(angle);
+	}
+#else
 	angle = angles[YAW] * ((float)M_PI * 2 / 360);
 	sy = sin(angle);
 	cy = cos(angle);
@@ -382,6 +461,7 @@ void AngleIMatrix( const vec_t* angles, float(*matrix)[4] )
 	angle = angles[ROLL] * ((float)M_PI * 2 / 360);
 	sr = sin(angle);
 	cr = cos(angle);
+#endif
 
 	// matrix = (YAW * PITCH) * ROLL
 	matrix[0][0] = cp * cy;
@@ -577,6 +657,23 @@ R_ConcatRotations
 */
 void R_ConcatRotations( float in1[3][3], float in2[3][3], float out[3][3] )
 {
+#if HLDC_PERF
+	int		r;
+	float	a0, a1, a2;
+	float	b00 = in2[0][0], b01 = in2[0][1], b02 = in2[0][2];
+	float	b10 = in2[1][0], b11 = in2[1][1], b12 = in2[1][2];
+	float	b20 = in2[2][0], b21 = in2[2][1], b22 = in2[2][2];
+
+	for (r = 0; r < 3; r++)
+	{
+		a0 = in1[r][0];
+		a1 = in1[r][1];
+		a2 = in1[r][2];
+		out[r][0] = __fmac(a2, b20, __fmac(a1, b10, a0 * b00));
+		out[r][1] = __fmac(a2, b21, __fmac(a1, b11, a0 * b01));
+		out[r][2] = __fmac(a2, b22, __fmac(a1, b12, a0 * b02));
+	}
+#else
 	out[0][0] = __fmac(in1[0][0], in2[0][0], 0.0f);
 	out[0][0] = __fmac(in1[0][1], in2[1][0], out[0][0]);
 	out[0][0] = __fmac(in1[0][2], in2[2][0], out[0][0]);
@@ -604,6 +701,7 @@ void R_ConcatRotations( float in1[3][3], float in2[3][3], float out[3][3] )
 	out[2][2] = __fmac(in1[2][0], in2[0][2], 0.0f);
 	out[2][2] = __fmac(in1[2][1], in2[1][2], out[2][2]);
 	out[2][2] = __fmac(in1[2][2], in2[2][2], out[2][2]);
+#endif
 }
 
 
@@ -614,6 +712,25 @@ R_ConcatTransforms
 */
 void R_ConcatTransforms( float in1[3][4], float in2[3][4], float out[3][4] )
 {
+#if HLDC_PERF
+	int		r;
+	float	a0, a1, a2, a3;
+	float	b00 = in2[0][0], b01 = in2[0][1], b02 = in2[0][2], b03 = in2[0][3];
+	float	b10 = in2[1][0], b11 = in2[1][1], b12 = in2[1][2], b13 = in2[1][3];
+	float	b20 = in2[2][0], b21 = in2[2][1], b22 = in2[2][2], b23 = in2[2][3];
+
+	for (r = 0; r < 3; r++)
+	{
+		a0 = in1[r][0];
+		a1 = in1[r][1];
+		a2 = in1[r][2];
+		a3 = in1[r][3];
+		out[r][0] = __fmac(a2, b20, __fmac(a1, b10, a0 * b00));
+		out[r][1] = __fmac(a2, b21, __fmac(a1, b11, a0 * b01));
+		out[r][2] = __fmac(a2, b22, __fmac(a1, b12, a0 * b02));
+		out[r][3] = __fmac(a2, b23, __fmac(a1, b13, __fmac(a0, b03, a3)));
+	}
+#else
 	out[0][0] = __fmac(in1[0][0], in2[0][0], 0.0f);
 	out[0][0] = __fmac(in1[0][1], in2[1][0], out[0][0]);
 	out[0][0] = __fmac(in1[0][2], in2[2][0], out[0][0]);
@@ -653,6 +770,7 @@ void R_ConcatTransforms( float in1[3][4], float in2[3][4], float out[3][4] )
 	out[2][3] = __fmac(in1[2][1], in2[1][3], out[2][3]);
 	out[2][3] = __fmac(in1[2][2], in2[2][3], out[2][3]);
 	out[2][3] = out[2][3] + in1[2][3];
+#endif
 }
 
 

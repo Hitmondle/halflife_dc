@@ -340,6 +340,17 @@ void R_StudioRenderModel_Neo( void )
 
 void R_StudioTransformVerts_Neo( vec3_t* output, const char* normalIndices, int count )
 {
+#if HLDC_PERF
+	while (count--)
+	{
+		const float*	n = r_avertexnormals[(int)(*normalIndices++)];
+
+		(*output)[0] = n[0];
+		(*output)[1] = n[1];
+		(*output)[2] = n[2];
+		output++;
+	}
+#else
 	while (count--)
 	{
 		(*output)[0] = r_avertexnormals[*normalIndices][0];
@@ -348,6 +359,7 @@ void R_StudioTransformVerts_Neo( vec3_t* output, const char* normalIndices, int 
 		output++;
 		normalIndices++;
 	}
+#endif
 }
 
 void R_StudioTransformVertsMatrix_Neo( vec3_t* output, const char* bones,
@@ -384,6 +396,134 @@ int StudioReadSignedBits_Neo( int bitCount );
 void R_StudioReadAnimQuaternion_Neo( int startFrame, int endFrame, int span,
 	const byte* data )
 {
+#if HLDC_PERF
+	int			frameCount;
+	int			bufferOffset;
+	const byte*	src;
+	unsigned int	bitBuf;
+	int			bitsInBuf;
+
+	frameCount = 0;
+	bufferOffset = 0;
+	while (frameCount < span)
+	{
+		byte		valid = *data++;
+		byte		total = *data++;
+
+		g_StudioAnimBuffer[bufferOffset] = valid;
+		g_StudioAnimBuffer[bufferOffset + 1] = total;
+		bufferOffset += valid * 2 + 2;
+		frameCount += total;
+	}
+
+	src = data;
+	bitBuf = 0;
+	bitsInBuf = 0;
+	frameCount = 0;
+	bufferOffset = 0;
+	while (frameCount < endFrame)
+	{
+		int			bits;
+		int			valid = g_StudioAnimBuffer[bufferOffset];
+
+		if (bitsInBuf < 4)
+		{
+			bitBuf |= (unsigned int)(*src++) << bitsInBuf;
+			bitsInBuf += 8;
+		}
+		bits = (int)(bitBuf & 0xFu);
+		bitBuf >>= 4;
+		bitsInBuf -= 4;
+
+		frameCount += g_StudioAnimBuffer[bufferOffset + 1];
+		if (frameCount >= startFrame)
+		{
+			mstudioanimvalue_t* run = (mstudioanimvalue_t*)(g_StudioAnimBuffer + bufferOffset);
+			short		val;
+			int			i;
+
+			while (bitsInBuf < 12)
+			{
+				bitBuf |= (unsigned int)(*src++) << bitsInBuf;
+				bitsInBuf += 8;
+			}
+			val = (short)((bitBuf & 0xFFFu) << 4);
+			bitBuf >>= 12;
+			bitsInBuf -= 12;
+			run[1].value = val;
+
+			if (bits == 0)
+			{
+				for (i = 1; i < valid; i++)
+					run[i + 1].value = val;
+			}
+			else
+			{
+				unsigned int	mask = (1u << bits) - 1u;
+				unsigned int	signBit = 1u << (bits - 1);
+				unsigned int	signExt = ~0u << bits;
+
+				for (i = 1; i < valid; i++)
+				{
+					unsigned int	raw;
+					int			delta;
+
+					while (bitsInBuf < bits)
+					{
+						bitBuf |= (unsigned int)(*src++) << bitsInBuf;
+						bitsInBuf += 8;
+					}
+					raw = bitBuf & mask;
+					bitBuf >>= bits;
+					bitsInBuf -= bits;
+					if (raw & signBit)
+						raw |= signExt;
+					delta = (int)(short)raw;
+					val = (short)(val + (delta << 4));
+					run[i + 1].value = val;
+				}
+			}
+		}
+		else
+		{
+			int			skip = (valid - 1) * bits + 12;
+
+			if (skip <= bitsInBuf)
+			{
+				bitBuf >>= skip;
+				bitsInBuf -= skip;
+			}
+			else
+			{
+				skip -= bitsInBuf;
+				src += (skip >> 3);
+				skip &= 7;
+				if (skip)
+				{
+					bitBuf = (unsigned int)(*src++) >> skip;
+					bitsInBuf = 8 - skip;
+				}
+				else
+				{
+					bitBuf = 0;
+					bitsInBuf = 0;
+				}
+			}
+		}
+		bufferOffset += valid * 2 + 2;
+	}
+
+	if (bitsInBuf)
+	{
+		g_pStudioBitStream = (byte*)(src - 1);
+		g_StudioBitsRemaining = bitsInBuf;
+	}
+	else
+	{
+		g_pStudioBitStream = (byte*)src;
+		g_StudioBitsRemaining = 8;
+	}
+#else
 	int			frameCount;
 	int			frameSpan;
 	int			bufferOffset;
@@ -440,11 +580,138 @@ void R_StudioReadAnimQuaternion_Neo( int startFrame, int endFrame, int span,
 		}
 		bufferOffset += g_StudioAnimBuffer[bufferOffset] * 2 + 2;
 	}
+#endif
 }
 
 void R_StudioReadAnimPosition_Neo( int startFrame, int endFrame, int span,
 	const byte* data )
 {
+#if HLDC_PERF
+	int			frameCount;
+	int			bufferOffset;
+	const byte*	src;
+	unsigned int	bitBuf;
+	int			bitsInBuf;
+
+	frameCount = 0;
+	bufferOffset = 0;
+	while (frameCount < span)
+	{
+		byte		valid = *data++;
+		byte		total = *data++;
+
+		g_StudioAnimBuffer[bufferOffset] = valid;
+		g_StudioAnimBuffer[bufferOffset + 1] = total;
+		bufferOffset += valid * 2 + 2;
+		frameCount += total;
+	}
+
+	src = data;
+	bitBuf = 0;
+	bitsInBuf = 0;
+	frameCount = 0;
+	bufferOffset = 0;
+	while (frameCount < endFrame)
+	{
+		int			bits;
+		int			valid = g_StudioAnimBuffer[bufferOffset];
+
+		if (bitsInBuf < 4)
+		{
+			bitBuf |= (unsigned int)(*src++) << bitsInBuf;
+			bitsInBuf += 8;
+		}
+		bits = (int)(bitBuf & 0xFu);
+		bitBuf >>= 4;
+		bitsInBuf -= 4;
+
+		frameCount += g_StudioAnimBuffer[bufferOffset + 1];
+		if (frameCount >= startFrame)
+		{
+			mstudioanimvalue_t* run = (mstudioanimvalue_t*)(g_StudioAnimBuffer + bufferOffset);
+			short		val;
+			int			i;
+
+			while (bitsInBuf < 16)
+			{
+				bitBuf |= (unsigned int)(*src++) << bitsInBuf;
+				bitsInBuf += 8;
+			}
+			val = (short)(bitBuf & 0xFFFFu);
+			bitBuf >>= 16;
+			bitsInBuf -= 16;
+			run[1].value = val;
+
+			if (bits == 0)
+			{
+				for (i = 1; i < valid; i++)
+					run[i + 1].value = val;
+			}
+			else
+			{
+				unsigned int	mask = (1u << bits) - 1u;
+				unsigned int	signBit = 1u << (bits - 1);
+				unsigned int	signExt = ~0u << bits;
+
+				for (i = 1; i < valid; i++)
+				{
+					unsigned int	raw;
+
+					while (bitsInBuf < bits)
+					{
+						bitBuf |= (unsigned int)(*src++) << bitsInBuf;
+						bitsInBuf += 8;
+					}
+					raw = bitBuf & mask;
+					bitBuf >>= bits;
+					bitsInBuf -= bits;
+					if (raw & signBit)
+						raw |= signExt;
+					val = (short)(val + (short)raw);
+					run[i + 1].value = val;
+				}
+			}
+		}
+		else
+		{
+			int			skip = (valid - 1) * bits + 16;
+
+			if (skip <= bitsInBuf)
+			{
+				bitBuf >>= skip;
+				bitsInBuf -= skip;
+			}
+			else
+			{
+				skip -= bitsInBuf;
+				src += (skip >> 3);
+				skip &= 7;
+				if (skip)
+				{
+					bitBuf = (unsigned int)(*src++) >> skip;
+					bitsInBuf = 8 - skip;
+				}
+				else
+				{
+					bitBuf = 0;
+					bitsInBuf = 0;
+				}
+			}
+		}
+		bufferOffset += valid * 2 + 2;
+	}
+
+	if (bitsInBuf)
+	{
+		g_pStudioBitStream = (byte*)(src - 1);
+		g_StudioBitsRemaining = bitsInBuf;
+	}
+	else
+	{
+		g_pStudioBitStream = (byte*)src;
+		g_StudioBitsRemaining = 8;
+	}
+#else
 	int			frameCount;
 	int			frameSpan;
 	int			bufferOffset;
@@ -503,6 +770,7 @@ void R_StudioReadAnimPosition_Neo( int startFrame, int endFrame, int span,
 		}
 		bufferOffset += g_StudioAnimBuffer[bufferOffset] * 2 + 2;
 	}
+#endif
 }
 
 void R_StudioCalcBoneQuaternion_Neo( int frame, float s, mstudiobone_t* bone,
@@ -680,6 +948,7 @@ void R_StudioCalcRotations_Neo( vec3_t* position, vec4_t* quaternion,
 	if (sequence->motiontype & STUDIO_Z)
 		position[sequence->motionbone][2] = 0.0f;
 
+#if !HLDC_PERF
 	s = 0.0f * ((1.0f - (f - (int)f)) / sequence->numframes) *
 		ShortToFloat(currententity->framerate);
 	if (sequence->motiontype & STUDIO_LX)
@@ -688,6 +957,7 @@ void R_StudioCalcRotations_Neo( vec3_t* position, vec4_t* quaternion,
 		position[sequence->motionbone][1] += s * sequence->linearmovement[1];
 	if (sequence->motiontype & STUDIO_LZ)
 		position[sequence->motionbone][2] += s * sequence->linearmovement[2];
+#endif
 }
 
 void R_StudioSetupBones_Neo( void )
@@ -810,6 +1080,27 @@ void R_StudioSetupBones_Neo( void )
 		}
 	}
 
+#if HLDC_PERF
+	if (currententity->renderfx != kRenderFxDistort &&
+		currententity->renderfx != kRenderFxHologram)
+	{
+		for (i = 0; i < pstudiohdr->numbones; i++)
+		{
+			QuaternionMatrix(quaternion[i], boneMatrix);
+			boneMatrix[0][3] = position[i][0];
+			boneMatrix[1][3] = position[i][1];
+			boneMatrix[2][3] = position[i][2];
+
+			if (bones[i].parent == -1)
+				R_ConcatTransforms(rotationmatrix, boneMatrix, bonetransform[i]);
+			else
+				R_ConcatTransforms(bonetransform[bones[i].parent], boneMatrix,
+					bonetransform[i]);
+			memcpy(lighttransform[i], bonetransform[i], sizeof(lighttransform[i]));
+		}
+	}
+	else
+#endif
 	for (i = 0; i < pstudiohdr->numbones; i++)
 	{
 		QuaternionMatrix(quaternion[i], boneMatrix);

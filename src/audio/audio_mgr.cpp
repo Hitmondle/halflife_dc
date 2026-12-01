@@ -24,6 +24,50 @@ int		s_servercount;
 static byte		s_registered = true;
 static float	s_laststereo;
 
+#if HLDC_PERF
+#define SFX_HASH_SIZE	1024
+#define SFX_HASH_MASK	(SFX_HASH_SIZE - 1)
+static unsigned short	s_sfxHash[SFX_HASH_SIZE];
+
+static unsigned int S_SfxHashKey (const char *name)
+{
+	unsigned int h = 2166136261u;
+	const unsigned char *s = (const unsigned char *)name;
+
+	while (*s == '*')
+		s++;
+	for ( ; *s ; s++)
+	{
+		unsigned char c = *s;
+		if (c >= 'A' && c <= 'Z')
+			c += 'a' - 'A';
+		h = (h ^ c) * 16777619u;
+	}
+	return h;
+}
+
+static void S_SfxHashInsert (int idx)
+{
+	unsigned int slot = S_SfxHashKey (known_sfx[idx]->name) & SFX_HASH_MASK;
+
+	while (s_sfxHash[slot] != 0)
+		slot = (slot + 1) & SFX_HASH_MASK;
+	s_sfxHash[slot] = (unsigned short)(idx + 1);
+}
+
+static void S_SfxHashRebuild (void)
+{
+	int i;
+
+	memset (s_sfxHash, 0, sizeof(s_sfxHash));
+	for (i = 0 ; i < MAX_SFX ; i++)
+	{
+		if (known_sfx[i])
+			S_SfxHashInsert (i);
+	}
+}
+#endif
+
 cvar_t	volume		= {"volume", "0.7", FCVAR_ARCHIVE};
 cvar_t	suitvolume	= {"suitvolume", "0.75", FCVAR_ARCHIVE};
 cvar_t	nosound		= {"nosound", "0"};
@@ -64,6 +108,9 @@ CAudioMgr::CAudioMgr ()
 
 		for (i = 0 ; i < MAX_SFX ; i++)
 			known_sfx[i] = NULL;
+#if HLDC_PERF
+		memset (s_sfxHash, 0, sizeof(s_sfxHash));
+#endif
 
 		AFile_Init ();
 
@@ -389,6 +436,21 @@ S_FindNameNoCreate
 */
 sfx_t *S_FindNameNoCreate (char *name)
 {
+#if HLDC_PERF
+	unsigned int	slot;
+	int		best = MAX_SFX;
+
+	slot = S_SfxHashKey (name) & SFX_HASH_MASK;
+	while (s_sfxHash[slot] != 0)
+	{
+		int idx = s_sfxHash[slot] - 1;
+		if (idx < best && !Q_stricmp (name, known_sfx[idx]->name))
+			best = idx;
+		slot = (slot + 1) & SFX_HASH_MASK;
+	}
+
+	return best < MAX_SFX ? known_sfx[best] : NULL;
+#else
 	int	i;
 
 	for (i = 0 ; i < MAX_SFX ; i++)
@@ -400,6 +462,7 @@ sfx_t *S_FindNameNoCreate (char *name)
 	}
 
 	return NULL;
+#endif
 }
 
 /*
@@ -418,6 +481,35 @@ int S_AllocSfx (char *name)
 
 	free = -1;
 
+#if HLDC_PERF
+	{
+		unsigned int	slot = S_SfxHashKey (name) & SFX_HASH_MASK;
+		int		best = MAX_SFX;
+
+		while (s_sfxHash[slot] != 0)
+		{
+			int idx = s_sfxHash[slot] - 1;
+			if (idx < best)
+			{
+				const char *kname = known_sfx[idx]->name;
+				if (!Q_stricmp (name, kname) || (kname[0] == '*' && !Q_stricmp (name, kname + 1)))
+					best = idx;
+			}
+			slot = (slot + 1) & SFX_HASH_MASK;
+		}
+		if (best < MAX_SFX)
+			return best;
+	}
+
+	for (i = 0 ; i < MAX_SFX ; i++)
+	{
+		if (!known_sfx[i])
+		{
+			free = i;
+			break;
+		}
+	}
+#else
 	for (i = 0 ; i < MAX_SFX ; i++)
 	{
 		if (!known_sfx[i])
@@ -433,6 +525,7 @@ int S_AllocSfx (char *name)
 		if (known_sfx[i]->name[0] == '*' && !Q_stricmp (name, known_sfx[i]->name + 1))
 			return i;
 	}
+#endif
 
 	if (free == -1)
 		return free;			// out of sfx_t slots
@@ -446,6 +539,9 @@ int S_AllocSfx (char *name)
 	sfx->buffer = NULL;
 	sfx->flags = 0;
 	sfx->servercount = (short)s_servercount;
+#if HLDC_PERF
+	S_SfxHashInsert (free);
+#endif
 
 	return free;
 }
@@ -479,6 +575,9 @@ sfx_t *S_PrecacheSound (CAudioMgr *mgr, char *name, qboolean fromserver)
 			memset (sfx, 0, sizeof(sfx_t));
 			strcpy (sfx->name, name);
 			sfx->servercount = (short)s_servercount;
+#if HLDC_PERF
+			S_SfxHashInsert (i);
+#endif
 
 			if (fromserver)
 				sfx->flags |= SFX_KEEP;
@@ -554,6 +653,9 @@ sfx_t *S_CacheSoundRecord (CAudioMgr *mgr, char *path, byte *data, int size)
 			memset (sfx, 0, sizeof(sfx_t));
 			strcpy (sfx->name, name);
 			sfx->servercount = (short)s_servercount;
+#if HLDC_PERF
+			S_SfxHashInsert (i);
+#endif
 
 			#if HLDC_MODS
 			if (S_IsValidModWav(data, size))
@@ -658,6 +760,9 @@ Anything the current server did not ask for goes away.
 void S_FreeUnusedSounds (void)
 {
 	int	i;
+#if HLDC_PERF
+	int	freed = 0;
+#endif
 
 	if (!lpDS)
 		return;
@@ -679,7 +784,14 @@ void S_FreeUnusedSounds (void)
 
 		MnemoFree (known_sfx[i]);
 		known_sfx[i] = NULL;
+#if HLDC_PERF
+		freed = 1;
+#endif
 	}
+#if HLDC_PERF
+	if (freed)
+		S_SfxHashRebuild ();
+#endif
 }
 
 /*

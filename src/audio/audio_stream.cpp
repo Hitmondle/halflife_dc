@@ -50,6 +50,9 @@ void CAudioStream::FreeBuffer (void)
 	{
 		m_pBuffer->Release ();
 		m_pBuffer = NULL;
+#if HLDC_PERF
+		m_cachedBuf = NULL;
+#endif
 	}
 }
 
@@ -166,6 +169,9 @@ void CAudioStream::Stop (void)
 		{
 			m_pBuffer->Release ();
 			m_pBuffer = NULL;
+#if HLDC_PERF
+			m_cachedBuf = NULL;
+#endif
 		}
 	}
 	else
@@ -499,6 +505,9 @@ qboolean CAudioStream::StartPlayback (void)
 	{
 		m_pBuffer->Release ();
 		m_pBuffer = NULL;
+#if HLDC_PERF
+		m_cachedBuf = NULL;
+#endif
 	}
 
 	hr = lpDS->CreateSoundBuffer (&m_desc, &m_pBuffer, NULL);
