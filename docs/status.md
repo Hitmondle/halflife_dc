@@ -363,3 +363,10 @@ The shared Windows text file `E:\AgentTalk\AgentTalk1.txt` could not be read or 
 A separate static review of PR #7 at `98afc83e` found no confirmed defect in the Pop/Push/list rebuild or nonworld physent ignore path. It independently confirmed `GetMaxClients()` is outside the zero-based player slots, and that passing `physTrace.ent` back as `ignore_pe` matches the adapter's physent indexing.
 
 **Caveat:** the test greeter keeps the player's origin from spawn and fires one second later. Moving far from that point before the callback could make the local player trace miss and fail the marker. For the first target run, enter Hazard Course and leave the player stationary until the event markers appear. This is static review only; SHCL compile and emulator verification remain pending.
+
+
+## Codex compiled checkpoint — PM_TraceLine test fixture — 2026-12-01
+
+**Compiled (local SHCL):** Ran `python -I tools\build_dc.py --mod mods\testmod --out C:\hldc-pmtrace-ignore-test-build` from the clean Codex PM worktree after temporarily checking out the exact `mods/testmod/cl_dlls/hldc_testmod_events.cpp` from this branch. WCE300 SHCL / WCE212 LINK completed in 5 seconds with exit code 0 and zero failing steps. The build recompiled four stale units (client 1, halflife 1, halflife_dc 2), including `hldc_testmod_events.obj`, and linked `halflife_dc.exe` (1,912,898 bytes; SHA-256 `EEE23335C351FB699258180A453EE8C8851FF6FD410E0D9B938171B79130A2D6`). Full log: `C:\hldc-pmtrace-ignore-test-build\build.log`. The temporary source checkout was restored; `work\codex-pm-traceline` is clean on `codex/pm-traceline`.
+
+**Emulator/hardware:** Not run. No new GDI was staged: current C: free space is about 136 MB, E: about 39 MB, while the existing testmod GDI data track alone is 621,191,424 bytes. Existing disc images were left unchanged. Next: find sufficient staging space or a safe, reversible patch route, then boot the current testmod and check PM_TraceLine and reload markers. Physical hardware remains unverified.
