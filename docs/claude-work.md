@@ -46,7 +46,7 @@ Same result on the 29 Nov Gold profile disc and on #11. Likely cause: the recons
 
 **Open: texture corruption in Poke646.** Some world surfaces in `po_aud01` show a yellow/black block pattern. The PC WAD data is correct (all 136 textures render correctly from the WADs on the host; no missing textures; only 1 non-power-of-two texture; only `clip`/`origin` name clashes), so the fault is on the DC side: palette-to-RGB565 upload (`DCV_PrepSurfaceTwiddled` / `DCV_PrepSurfaceIndexed`), or texture-slot reuse. Not yet diagnosed.
 
-**Open: `t0a0` run under the Poke646 game directory** stops with `COM_LoadFileLimit: invalid seek position for soundmbienceorklift.wav` (the mod's copy of the file is well formed). This is an unsupported combination, but the same stream path may be reachable from Poke646 maps.
+**Open: `t0a0` run under the Poke646 game directory** stops with `COM_LoadFileLimit: invalid seek position for sound/ambience/forklift.wav` (the mod's copy of the file is well formed). This is an unsupported combination, but the same stream path may be reachable from Poke646 maps.
 
 Codex has `codex/save-load-guard` in progress for the ParseSaveTables crash above.
 
