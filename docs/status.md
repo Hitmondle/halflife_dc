@@ -12,7 +12,7 @@ The previous test accepted physTrace.ent == 0, which is the world physent. It co
 
 **Static:** The 1999–2000 WON PM trace contract uses a physent-list index for trace.ent / ignore_pe; world is slot 0. No production source changed. **Compiled/emulator/hardware:** not verified. Next: clean testmod build, boot Hazard Course, inspect the marker; if it fails due no nonworld hit, add a deterministic test fixture before treating ignore coverage as complete.
 
-Source commit: 4295dd20b66267ae7b321c03bff6e8397c078357.
+Source commit: 4295dd20b66267ae7b321c03bff6e8397c078357. Draft PR [#7](https://github.com/Hitmondle/halflife_dc/pull/7) targets codex/pm-traceline and remains pending target verification.
 ## Claim — Codex — 2026-11-30 23:24 UTC
 Branch: codex/pm-traceline
 Area: Track A — GoldSrc client API
