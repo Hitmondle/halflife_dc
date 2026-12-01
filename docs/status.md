@@ -327,7 +327,7 @@ Status: clean Gold/testmod builds passed; per-object Gold `.text` matched. Emula
 
 Branch: `codex/pm-traceline-test-fixture` (based on `codex/pm-traceline` at `2cfd8a4`).
 
-**Static review finding:** The existing ignore-target test accepted physent 0, which represents the world. That allowed the fixture to pass while never demonstrating that a non-world target could be ignored. The test now requires `physTrace.ent > 0` before issuing the ignore call and in its pass predicate. The before/after state check now compares trace flags, entity, hitgroup, plane, end position, fraction and delta velocity.
+**Static review finding:** The existing ignore-target test accepted physent 0, which represents the world. That allowed the fixture to pass while never demonstrating that a non-world target could be ignored. The test now requires `physTrace.ent > 0` before issuing the ignore call and in its pass predicate. The state-restoration check now compares trace flags, entity, hitgroup, fraction, end position, and plane data only when both planes are valid.
 
 **Evidence:** static diff review only. The local execution host still fails before commands start, so this patch has not been compiled or run in Flycast. It is isolated to testmod coverage; engine implementation is unchanged. Next: clean-build testmod with WCE300 SHCL, then require a real non-world trace hit and confirm the strengthened marker in Hazard Course. The project still needs emulator evidence for PM_TraceLine and hardware remains unverified.
 
