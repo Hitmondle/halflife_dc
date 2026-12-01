@@ -145,3 +145,8 @@ Evidence: **static arithmetic**. No target build, memory measurement, or asset c
 A source-reference scan found two additional `S_LoadDSoundBuffer` calls in `S_CacheSoundRecord`, which receives an explicit byte count and bypasses `S_LoadSound`. The shared mod-only `S_IsValidModWav(data, size)` now guards both cache paths as well as `S_LoadSound`; the Gold `#else` branches preserve their original conditions/calls. Commits `2edd5e2`, `8575b75`, and `1268ca3` refine the initial RIFF-bounds commit. The branch remains a candidate based on Claude's WAV-loop work and does not modify that branch.
 
 Evidence: **static source inspection** only. The local SHCL build and `.text` identity comparison are still required; no target or hardware result.
+
+
+## Codex environment checkpoint — 2026-12-01 00:22 UTC
+
+Local execution remains unavailable: `exec_command` fails before PowerShell startup with `helper_unknown_error: setup refresh had errors`, including when explicitly targeting the known repository path. The managed worktree operation also failed because this task's cwd is `E:\` (not a Git checkout): `fatal: not a git repository`. No worktree was created; do not retry that operation from this task. GitHub API access remains available. Local SHCL build, Gold identity check, and Flycast boot remain pending.
