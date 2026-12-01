@@ -1789,7 +1789,7 @@ void GL_BindStage( int texnum, int stage )
 	if (texnum == s_nD3dCurrentTexnum)
 		return;
 
-	DCV_Flush();
+	PROF_FLUSH_CALL(PRF_TEX, DCV_Flush());
 
 	slot = &s_texSlots[texnum & 0xFFFF];
 	if (slot->nServerCount == -1)

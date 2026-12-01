@@ -314,8 +314,11 @@ void Chase_Update( void );
 #if HLDC_PROFILE
 #include "hldc_prof.h"
 #else
-#define PROF_ZONE( z, call )	(call)
-#define PROF_ZONEV( z, call )	(call)
+#define PROF_ZONE( z, call )				(call)
+#define PROF_ZONEV( z, call )				(call)
+#define PROF_ACCUM_ALIGN( v, i, m0, m1 )
+#define PROF_FLUSH_CALL( c, call )			(call)
+#define PROF_DIP( c, v, i, f )
 #endif
 
 #endif // QUAKEDEF_H

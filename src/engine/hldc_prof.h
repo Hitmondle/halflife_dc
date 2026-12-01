@@ -9,6 +9,15 @@
 #define PZ_ZIP		4	/* save / transition (de)compression */
 #define PZ_COUNT	5
 
+/* Render accumulator flush causes (Kalisto K5/K7/K8/K10 telemetry). */
+#define PRF_OTHER	0	/* explicit DCV_Flush / DCV_FlushInline */
+#define PRF_STATE	1	/* render state / texture stage state change */
+#define PRF_MATRIX	2	/* transform / viewport / depth-range change */
+#define PRF_TEX		3	/* texture bind (GL_BindStage) */
+#define PRF_CAP		4	/* accumulator FLUSH_THRESHOLD capacity flush */
+#define PRF_STUDIO	5	/* studio SubmitBatchCopy / SubmitBatchGuarded */
+#define PRF_COUNT	6
+
 #if HLDC_PROFILE
 #ifdef __cplusplus
 extern "C" {
@@ -22,12 +31,18 @@ void Prof_ConsoleText( const char *msg );
 void Prof_ZoneEnter( void );
 void Prof_ZoneLeave( int zone );
 int Prof_ZoneLeaveV( int zone, int value );
+void Prof_AccumAlign( const void *verts, const void *idx, const void *m0, const void *m1 );
+void Prof_FlushCause( int cause );
+void Prof_Dip( int cause, int verts, int indices, unsigned int flags );
 #ifdef __cplusplus
 }
 #endif
 /* Wrap a call on its existing line: Gold builds must keep every __LINE__ (it reaches the code). */
-#define PROF_ZONE( z, call )	( Prof_ZoneEnter(), (call), Prof_ZoneLeave( z ) )
-#define PROF_ZONEV( z, call )	( Prof_ZoneEnter(), Prof_ZoneLeaveV( (z), (int)(call) ) )
-#endif	/* the Gold no-op PROF_ZONE / PROF_ZONEV live in quakedef.h */
+#define PROF_ZONE( z, call )				( Prof_ZoneEnter(), (call), Prof_ZoneLeave( z ) )
+#define PROF_ZONEV( z, call )				( Prof_ZoneEnter(), Prof_ZoneLeaveV( (z), (int)(call) ) )
+#define PROF_ACCUM_ALIGN( v, i, m0, m1 )	Prof_AccumAlign( (v), (i), (m0), (m1) );
+#define PROF_FLUSH_CALL( c, call )			( Prof_FlushCause( (c) ), (call) )
+#define PROF_DIP( c, v, i, f )				Prof_Dip( (c), (v), (i), (unsigned int)(f) );
+#endif	/* the Gold no-op PROF_* macros live in quakedef.h */
 
 #endif /* HLDC_PROF_H */

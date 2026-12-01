@@ -115,7 +115,7 @@ static __inline void DCV_FlushInline( void )
 			g_pAccumVerts, g_nAccumVertCount,
 			g_pAccumIndex, g_nAccumIndexCount,
 			g_dwAccumFlushFlags | D3DDP_DONOTLIGHT);
-		g_nAccumVertCount = 0;
+		PROF_DIP(-1, g_nAccumVertCount, g_nAccumIndexCount, g_dwAccumFlushFlags | D3DDP_DONOTLIGHT) g_nAccumVertCount = 0;
 		g_nAccumIndexCount = 0;
 	}
 }
@@ -127,7 +127,7 @@ static __inline void DCV_SetRenderState( D3DRENDERSTATETYPE state, DWORD value )
 	if (current != value)
 	{
 		if (g_nAccumVertCount)
-			DCV_FlushInline();
+			PROF_FLUSH_CALL(PRF_STATE, DCV_FlushInline());
 		g_pD3DDevice->lpVtbl->SetRenderState(g_pD3DDevice, state, value);
 	}
 }
@@ -139,7 +139,7 @@ static __inline void DCV_SetTextureStageState( DWORD stage, D3DTEXTURESTAGESTATE
 	if (current != value)
 	{
 		if (g_nAccumVertCount)
-			DCV_FlushInline();
+			PROF_FLUSH_CALL(PRF_STATE, DCV_FlushInline());
 		g_pD3DDevice->lpVtbl->SetTextureStageState(g_pD3DDevice, stage, type, value);
 	}
 }

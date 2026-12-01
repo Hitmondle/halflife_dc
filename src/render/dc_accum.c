@@ -73,7 +73,7 @@ void DCV_AccumInit( void )
 
 	/* Reserve the matrix and lighting data used by studio rendering. */
 	g_pMultiMtx0 = MnemoAlloc(MULTI_MTX_0_SIZE, MNEMO_FLAG_MALLOC, 0, "MultiMtx");
-	g_pMultiMtx1 = MnemoAlloc(MULTI_MTX_1_SIZE, MNEMO_FLAG_MALLOC, 0, "MultiMtx");
+	g_pMultiMtx1 = MnemoAlloc(MULTI_MTX_1_SIZE, MNEMO_FLAG_MALLOC, 0, "MultiMtx"); PROF_ACCUM_ALIGN(g_pAccumVerts, g_pAccumIndex, g_pMultiMtx0, g_pMultiMtx1)
 }
 
 void DCV_Flush( void )
@@ -89,7 +89,7 @@ void DCV_Flush( void )
 			g_pAccumVerts, g_nAccumVertCount,
 			g_pAccumIndex, g_nAccumIndexCount,
 			g_dwAccumFlushFlags | D3DDP_DONOTLIGHT);
-		g_nAccumVertCount = 0;
+		PROF_DIP(-1, g_nAccumVertCount, g_nAccumIndexCount, g_dwAccumFlushFlags | D3DDP_DONOTLIGHT) g_nAccumVertCount = 0;
 		g_nAccumIndexCount = 0;
 	}
 }
@@ -106,7 +106,7 @@ void DCV_SubmitBatchCopy( void )
 			g_pAccumVerts, g_nAccumVertCount,
 			g_pAccumIndex, g_nAccumIndexCount,
 			g_dwAccumFlushFlags);
-		g_nAccumVertCount = 0;
+		PROF_DIP(PRF_STUDIO, g_nAccumVertCount, g_nAccumIndexCount, g_dwAccumFlushFlags) g_nAccumVertCount = 0;
 		g_nAccumIndexCount = 0;
 	}
 }
@@ -130,7 +130,7 @@ void DCV_SubmitBatchGuarded( void )
 			&mm, g_nAccumVertCount,
 			g_pAccumIndex, g_nAccumIndexCount,
 			D3DDP_MULTIMATRIX);
-		g_nAccumVertCount = 0;
+		PROF_DIP(PRF_STUDIO, g_nAccumVertCount, g_nAccumIndexCount, D3DDP_MULTIMATRIX) g_nAccumVertCount = 0;
 		g_nAccumIndexCount = 0;
 	}
 }
@@ -268,7 +268,7 @@ void DCV_SetColorFloat( float r, float g, float b, float a )
 void DCV_FlushIfLarge( void )
 {
 	if (g_nAccumVertCount > FLUSH_THRESHOLD)
-		DCV_FlushInline();
+		PROF_FLUSH_CALL(PRF_CAP, DCV_FlushInline());
 }
 
 /* ---------------------------------------------------------------------------
@@ -460,7 +460,7 @@ void DCV_AccumSolidPoly( const void *poly )
 			g_pAccumVerts, g_nAccumVertCount,
 			g_pAccumIndex, g_nAccumIndexCount,
 			g_dwAccumFlushFlags | D3DDP_DONOTLIGHT);
-		g_nAccumVertCount = 0;
+		PROF_DIP(PRF_CAP, g_nAccumVertCount, g_nAccumIndexCount, g_dwAccumFlushFlags | D3DDP_DONOTLIGHT) g_nAccumVertCount = 0;
 		g_nAccumIndexCount = 0;
 	}
 }
@@ -510,7 +510,7 @@ void DCV_AccumColoredPoly( const void *poly )
 			g_pAccumVerts, g_nAccumVertCount,
 			g_pAccumIndex, g_nAccumIndexCount,
 			g_dwAccumFlushFlags | D3DDP_DONOTLIGHT);
-		g_nAccumVertCount = 0;
+		PROF_DIP(PRF_CAP, g_nAccumVertCount, g_nAccumIndexCount, g_dwAccumFlushFlags | D3DDP_DONOTLIGHT) g_nAccumVertCount = 0;
 		g_nAccumIndexCount = 0;
 	}
 }
@@ -560,7 +560,7 @@ void DCV_AccumLightmapBatch( const void *poly )
 			g_pAccumVerts, g_nAccumVertCount,
 			g_pAccumIndex, g_nAccumIndexCount,
 			g_dwAccumFlushFlags | D3DDP_DONOTLIGHT);
-		g_nAccumVertCount = 0;
+		PROF_DIP(PRF_CAP, g_nAccumVertCount, g_nAccumIndexCount, g_dwAccumFlushFlags | D3DDP_DONOTLIGHT) g_nAccumVertCount = 0;
 		g_nAccumIndexCount = 0;
 	}
 }
@@ -614,7 +614,7 @@ void DCV_AccumScrollPoly( const void *poly )
 			g_pAccumVerts, g_nAccumVertCount,
 			g_pAccumIndex, g_nAccumIndexCount,
 			g_dwAccumFlushFlags | D3DDP_DONOTLIGHT);
-		g_nAccumVertCount = 0;
+		PROF_DIP(PRF_CAP, g_nAccumVertCount, g_nAccumIndexCount, g_dwAccumFlushFlags | D3DDP_DONOTLIGHT) g_nAccumVertCount = 0;
 		g_nAccumIndexCount = 0;
 	}
 }
