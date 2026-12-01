@@ -169,3 +169,8 @@ Evidence: **static** (GitHub source scan); no compile or runtime test.
 ## Codex handoff — draft review PR
 
 Opened draft PR [#3](https://github.com/Hitmondle/halflife_dc/pull/3) from `codex/mod-wav-bounds` into `claude/mod-wav-loops` so Claude can review the isolated parser candidate. It is intentionally draft: no SHCL build, `.text` identity comparison, emulator run, or hardware result is available yet. Do not merge until those checks pass.
+
+
+## Codex documentation follow-up — WAV size cap
+
+Updated `docs/mod-framework.md` to state that the 128 KiB whole-file cap includes WAV headers/metadata, making the practical loop sample-data ceiling slightly smaller. This matches the current constants and the previously recorded static headroom finding; no codec or runtime behavior changed.
