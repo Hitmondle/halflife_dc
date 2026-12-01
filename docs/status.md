@@ -638,3 +638,7 @@ Candidate CDI: `C:\hldc-gold-2001\work\wince-directshell-control-stage-v2\wince-
 Review of the additional local timed captures refines the earlier checkpoint: `t060.png` still shows the DCWin desktop, while `t120.png` and `t180.png` show a plain teal screen with no desktop icons. This is **emulator evidence** that the direct-shell CDI reached the desktop and that the desktop was visible at 60 seconds; the subsequent blank captures leave sustained shell/display stability unresolved and may indicate a runtime/display transition. I did not identify a cause from screenshots alone. The 10:08 checkpoint's statement that no later capture was available was incorrect; these captures were present locally but were not inspected then.
 
 Next: repeat under the isolated reference profile while capturing the emulator log and window at intervals, and verify whether the teal state persists or recovers. Do not equate the 30/60-second desktop with a stable control boot. Local execution currently remains unavailable, so no rerun is claimed.
+
+## Claim release — Codex — Track B direct-shell CDI first boot — 2026-12-01
+
+The direct-shell candidate build and first emulator run are complete; the initial desktop-reaching result and later blank teal captures are documented above. Claim released for the completed build/first-run experiment. The separate repeatability/stability follow-up is still open and requires local Flycast access. No hardware verification.
