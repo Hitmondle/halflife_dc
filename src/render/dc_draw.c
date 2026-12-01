@@ -1320,7 +1320,12 @@ LPDIRECTDRAWSURFACE4 DCV_PrepSurfaceTwiddled(int w, int h, void *data, unsigned 
 	if (!pSurf)
 		return NULL;
 
+#if HLDC_MODS
+	g_nLastUploadBytes = w * w * 2;	/* 16-bit texels: eviction saves and restores cbData bytes, w*w lost half the texture */
+#else
 	g_nLastUploadBytes = w * w;
+#line 1323
+#endif
 
 	if (DCV_DDError(pSurf->lpVtbl->Lock(pSurf, NULL, &ddsd, DDLOCK_WAIT | DDLOCK_OPTIMIZED, NULL), TEXT("Lock texture")))
 	{
