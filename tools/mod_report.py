@@ -34,16 +34,21 @@ def check_bsp(b):
     return None
 
 
+def check_versioned(b, magic, want, outcome):
+    if b[:4] != magic:
+        return None
+    if len(b) < 8:  # the loaders read the version without a size check
+        return "error", "truncated %s header (%d bytes): engine reads past the end of the file" % (magic.decode(), len(b))
+    ver = struct.unpack_from("<i", b, 4)[0]
+    return ("error", "version %d: %s" % (ver, outcome)) if ver != want else None
+
+
 def check_mdl(b):
-    if b[:4] == b"IDST" and len(b) >= 8 and struct.unpack_from("<i", b, 4)[0] != STUDIO:
-        return "error", "studio version %d: engine replaces the model with an empty one" % struct.unpack_from("<i", b, 4)[0]
-    return None
+    return check_versioned(b, b"IDST", STUDIO, "engine replaces the studio model with an empty one")
 
 
 def check_spr(b):
-    if b[:4] == b"IDSP" and len(b) >= 8 and struct.unpack_from("<i", b, 4)[0] != SPRITE:
-        return "error", "sprite version %d: engine stops with Sys_Error" % struct.unpack_from("<i", b, 4)[0]
-    return None
+    return check_versioned(b, b"IDSP", SPRITE, "engine stops with Sys_Error loading the sprite")
 
 
 def check_wav(b):
@@ -102,6 +107,8 @@ def selftest():
     assert check_bsp(struct.pack("<i", 30) + b"\0" * 120) is None
     assert check_bsp(struct.pack("<i", 31) + b"\0" * 120)[0] == "error"
     assert check_mdl(b"IDST" + struct.pack("<i", 6))[0] == "error" and check_mdl(b"IDST" + struct.pack("<i", STUDIO)) is None
+    assert "truncated" in check_mdl(b"IDST")[1] and "truncated" in check_spr(b"IDSP\x02")[1]
+    assert check_spr(b"IDSP" + struct.pack("<i", SPRITE)) is None and check_spr(b"IDSP" + struct.pack("<i", 1))[0] == "error"
     with tempfile.TemporaryDirectory() as t:
         open(os.path.join(t, "liblist.gam"), "w").write('game "T"\ngamedll "..\\valve\\dlls\\hl.dll"\n')
         os.makedirs(os.path.join(t, "maps"))
