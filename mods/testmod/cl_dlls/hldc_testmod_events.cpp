@@ -53,27 +53,12 @@ static void EV_HLDCTest( struct event_args_s *args )
 		pmtrace_t before, after, anyTrace, physTrace, ignoredTrace;
 		pmtrace_t badFlagsTrace, badHullTrace, nullStartTrace;
 		pmtrace_t *trace;
-		struct cl_entity_s *player;
-		float physStart[3], physEnd[3];
 		int restored, invalidOK, traceLineOK;
 
-		/* Reset the event physent list, then include the local player for an explicit hit. */
+		/* Reset the list, then include the local player for the event-origin trace. */
 		ev->EV_PopPMStates();
 		ev->EV_PushPMStates();
 		ev->EV_SetSolidPlayers( gEngfuncs.GetMaxClients() );
-		player = gEngfuncs.GetLocalPlayer();
-		if ( player )
-		{
-			VectorCopy( player->origin, physStart );
-			VectorCopy( player->origin, physEnd );
-			physStart[2] += 64;
-			physEnd[2] -= 64;
-		}
-		else
-		{
-			VectorCopy( start, physStart );
-			VectorCopy( end, physEnd );
-		}
 
 		ev->EV_SetTraceHull( 1 );
 		ev->EV_PlayerTrace( start, end, PM_STUDIO_BOX, -1, &before );
@@ -87,11 +72,11 @@ static void EV_HLDCTest( struct event_args_s *args )
 			&& fabs( before.endpos[2] - after.endpos[2] ) < 0.01f;
 
 		ev->EV_SetTraceHull( 2 );
-		trace = (gEngfuncs.PM_TraceLine && player)
-			? gEngfuncs.PM_TraceLine( physStart, physEnd, PM_TRACELINE_PHYSENTSONLY, 2, -1 ) : NULL;
+		trace = gEngfuncs.PM_TraceLine
+			? gEngfuncs.PM_TraceLine( start, end, PM_TRACELINE_PHYSENTSONLY, 2, -1 ) : NULL;
 		if ( trace ) physTrace = *trace; else memset( &physTrace, 0, sizeof(physTrace) );
-		trace = (gEngfuncs.PM_TraceLine && player && physTrace.ent > 0)
-			? gEngfuncs.PM_TraceLine( physStart, physEnd, PM_TRACELINE_PHYSENTSONLY, 2, physTrace.ent ) : NULL;
+		trace = (gEngfuncs.PM_TraceLine && physTrace.ent > 0)
+			? gEngfuncs.PM_TraceLine( start, end, PM_TRACELINE_PHYSENTSONLY, 2, physTrace.ent ) : NULL;
 		if ( trace ) ignoredTrace = *trace; else memset( &ignoredTrace, 0, sizeof(ignoredTrace) );
 
 		trace = gEngfuncs.PM_TraceLine ? gEngfuncs.PM_TraceLine( start, end, 99, 2, -1 ) : NULL;
