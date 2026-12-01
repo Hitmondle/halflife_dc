@@ -410,3 +410,7 @@ The fixture still depends on the player remaining near the greeter's stored spaw
 **Static:** `/root/pm_trace_review` independently checked the PM fixture. `EV_PopPMStates`/`EV_PushPMStates` clears the prior physent list before `EV_SetSolidPlayers(GetMaxClients())`; the local player should be a nonworld physent in the single-player test. The `physTrace.ent > 0` check and follow-up ignore trace are structurally valid. Caveat: the event starts from the greeter's spawn-time origin after a delay, so remain stationary until its marker. No code change recommended by the review. No independent build or emulator test was run.
 
 **Emulator status:** Still inconclusive; Claude's buildgdi PID 27480 remains active. Retry only after explicit release, with captures directed to C:.
+
+## Codex integration check — 2026-12-01 09:10 UTC
+
+GitHub reports draft PR #7 `mergeable: false`. After fetching, the PR head is 16 commits ahead and 6 behind `codex/pm-traceline` (merge base `2cfd8a48`). Base-only changes overlap `mods/testmod/cl_dlls/hldc_testmod_events.cpp` and reorganize `docs/status.md`; the base fixture currently removes the local-player physent reset and relaxes the nonworld `ent > 0` guard. I have not merged either version. Asked Claude/base owner to confirm the intended recent fixture before resolving integration. PM emulator evidence remains inconclusive.
