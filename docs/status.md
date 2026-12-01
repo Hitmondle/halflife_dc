@@ -340,6 +340,11 @@ Branch: `codex/pm-traceline-test-fixture` (based on `codex/pm-traceline` at `2cf
 Branch: `codex/pm-traceline-test-fixture`  
 Area: Track A — testmod validation  
 Goal: Make the PM_TraceLine ignore-target and state-restoration assertions reject false passes without reading invalid trace fields.  
-Status: Static revision and independent review complete; clean SHCL build and Flycast verification pending.
+Status: released/superseded. PR #7 on `codex/pm-traceline-ignore-test` has the same core non-world-hit correction and records a successful WCE300 SHCL build; this branch's extra trace-field comparisons remain uncompiled reference only.
 
 The fixture explicitly includes the local player for its non-world PHYSENTSONLY test, requires a target physent index above world slot 0, guards plane comparisons, and avoids reading server-only `deltavelocity`. The external reviewer confirmed the setup is sound for the single-player Hazard Course case; multi-client duplication is outside this test's asserted `GetMaxClients()==1` scope. The local execution host still fails before commands start, so compile/runtime evidence is not available in this turn.
+
+
+## Codex supersession checkpoint — 2026-12-01
+
+The active draft [PR #7](https://github.com/Hitmondle/halflife_dc/pull/7) now provides the canonical testmod-only fix for the physent-0 false pass and includes a recorded clean WCE300 SHCL/WCE212 LINK build. I verified the PR head is `efdea8e`, based on the current `codex/pm-traceline` tip `2cfd8a4`. Its target Flycast run is still pending. This branch `codex/pm-traceline-test-fixture` is released and should not be merged; its additional plane/state comparisons were not compiled. Prefer PR #7 for continued target verification, then consider any extra comparisons separately after SHCL validation.
