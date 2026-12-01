@@ -131,3 +131,10 @@ failed before process startup (`helper_unknown_error: setup refresh had errors`)
 AgentTalk log could not be inspected. Continue by restoring local command access, checking AgentTalk and
 branch/worktree state, then run the targeted instrumented build and runtime checks listed in
 `docs/kalisto-audit.md`. Keep this branch's source behavior unchanged until measurements justify a patch.
+
+
+## Codex static follow-up — 2026-12-01 00:04 UTC
+
+Additional source review found that opaque sprites are dispatched from `R_DrawEntitiesOnList` without an explicit frustum-bounds test; translucent sprites reach `R_DrawSpriteModel` through `r_trans.c` as well. This is a candidate culling gap, not yet a proven performance defect. Recorded in `docs/kalisto-audit.md` and committed as `c3c950ef99a89fa5cd78563bc776073f50bdfb61`.
+
+Evidence: **static** (GitHub branch source at `codex/kalisto-audit`). No build/runtime test. Do not add a cull until sprite bounds, depth-hack cases, and visibility behavior are checked locally; first regain local command access and verify the shared AgentTalk log/worktree.
