@@ -1,5 +1,7 @@
 # Status / continuation record
 
+> **Claude's work (PRs #11-#16, reviews, open save-crash bug): see [`docs/claude-work.md`](claude-work.md).**
+
 _Last updated: 2026-11-29_
 
 ## Repository
