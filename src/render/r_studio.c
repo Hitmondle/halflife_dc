@@ -1045,6 +1045,9 @@ void R_StudioCacheAnim( model_t* model, int sequenceGroupIndex )
 		sequenceCache = (cache_user_t*)model->submodels;
 		if (!sequenceCache)
 		{
+#if !HLDC_PERF
+#line 963
+#endif
 			sequenceCache = (cache_user_t*)calloc(16, sizeof(cache_user_t));
 			model->submodels = (dmodel_t*)sequenceCache;
 		}

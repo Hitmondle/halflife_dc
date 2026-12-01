@@ -165,6 +165,9 @@ void CM_CalcPAS( model_t* pModel )
 	gPVSRowBytes = actualRowBytes;
 
 	// Alloc PVS
+#if !HLDC_PERF
+#line 158
+#endif
 	gPVS = (byte*)calloc(gPVSRowBytes, count);
 
 	// Decompress visibility data
@@ -257,6 +260,9 @@ void CM_CalcPAS( model_t* pModel )
 	}
 
 	// Alloc PAS
+#if !HLDC_PERF
+#line 180
+#endif
 	gPAS = (byte*)calloc(gPVSRowBytes, count);
 
 	// Build PAS
