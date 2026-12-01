@@ -4853,7 +4853,7 @@ int SV_SpawnServer( qboolean bIsDemo, char* server, char* startspot )
 
 void SV_LoadEntities( void )
 {
-	ED_LoadFromFile(sv.worldmodel->entities);
+	PROF_ZONE(PZ_ENTS, ED_LoadFromFile(sv.worldmodel->entities));
 }
 
 // Clears all entities

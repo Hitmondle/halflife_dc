@@ -43,6 +43,15 @@ static __int64	s_ioTicks;
 static int		s_ldCalls, s_ldBytes;	/* totals during the current load */
 static __int64	s_ldTicks;
 
+/* load-phase zones (hldc_prof.h); inclusive: entity spawn also contains the precaches it triggers */
+#define PROF_ZONE_DEPTH	8
+static __int64	s_zoneStart[PROF_ZONE_DEPTH];
+static int		s_zoneDepth;
+static __int64	s_zoneLoad[PZ_COUNT];	/* during the current load */
+static __int64	s_zoneFrame[PZ_COUNT];	/* during the current frame */
+static char		s_line5[96];
+static char		s_line6[96];
+
 static __int64 Prof_Now( void )
 {
 	LARGE_INTEGER t;
@@ -79,8 +88,43 @@ BOOL Prof_ReadFile( HANDLE h, LPVOID buf, DWORD n, LPDWORD got, LPOVERLAPPED ov 
 	return ok;
 }
 
+void Prof_ZoneEnter( void )
+{
+	if (s_zoneDepth < PROF_ZONE_DEPTH)
+		s_zoneStart[s_zoneDepth] = Prof_Now();
+	s_zoneDepth++;
+}
+
+void Prof_ZoneLeave( int zone )
+{
+	__int64	t;
+
+	if (--s_zoneDepth >= PROF_ZONE_DEPTH)
+		return;		/* deeper than tracked: dropped, but the stack stays balanced */
+	t = Prof_Now() - s_zoneStart[s_zoneDepth];
+	s_zoneFrame[zone] += t;
+	if (s_loadStart)
+		s_zoneLoad[zone] += t;
+}
+
+int Prof_ZoneLeaveV( int zone, int value )
+{
+	Prof_ZoneLeave(zone);
+	return value;
+}
+
+/* "world W model M ents E snd S zip Z ms" */
+static void Prof_ZoneText( char *out, const char *label, const __int64 *z )
+{
+	sprintf(out, "%s world %d model %d ents %d snd %d zip %d ms", label,
+		Prof_Micro(z[PZ_WORLD]) / 1000, Prof_Micro(z[PZ_MODEL]) / 1000, Prof_Micro(z[PZ_ENTS]) / 1000,
+		Prof_Micro(z[PZ_SOUND]) / 1000, Prof_Micro(z[PZ_ZIP]) / 1000);
+}
+
 void Prof_LoadBegin( const char *map )
 {
+	/* keep this frame's zones: a changelevel compresses the outgoing save just before the spawn */
+	memcpy(s_zoneLoad, s_zoneFrame, sizeof(s_zoneLoad));
 	s_ldCalls = s_ldBytes = 0;
 	s_ldTicks = 0;
 	s_loadStart = Prof_Now();
@@ -103,6 +147,8 @@ void Prof_LoadEnd( void )
 			dt / 1000000, (dt % 1000000) / 10000, io / 1000000, (io % 1000000) / 10000,
 			s_ldCalls, s_ldBytes >> 10);
 	}
+	Prof_ZoneText(s_line5, "  in", s_zoneLoad);
+	memset(s_zoneFrame, 0, sizeof(s_zoneFrame));
 	s_loadStart = 0;
 	s_last = now;
 	s_count = 0;
@@ -157,6 +203,7 @@ void Prof_FrameMark( void )
 			s_spikes++;
 			sprintf(s_line4, "last spike %d ms: io %d ms, %d reads %d KB",
 				dt / 1000, Prof_Micro(s_ioTicks) / 1000, s_ioCalls, s_ioBytes >> 10);
+			Prof_ZoneText(s_line6, "  spike", s_zoneFrame);
 		}
 		if (dt > s_worst)
 			s_worst = dt;
@@ -166,6 +213,7 @@ void Prof_FrameMark( void )
 	s_last = now;
 	s_ioCalls = s_ioBytes = 0;
 	s_ioTicks = 0;
+	memset(s_zoneFrame, 0, sizeof(s_zoneFrame));
 }
 
 /* Last console lines, shown on screen because the Dreamcast build has no console view. */
@@ -210,6 +258,10 @@ void Prof_Draw( void )
 		Text_DrawString(0.5f, 0.5f, s_line3, 40, 54, 0, 255, 255);
 	if (s_line4[0])
 		Text_DrawString(0.5f, 0.5f, s_line4, 40, 66, 255, 128, 128);
+	if (s_line5[0])
+		Text_DrawString(0.5f, 0.5f, s_line5, 40, 78, 0, 255, 255);
+	if (s_line6[0])
+		Text_DrawString(0.5f, 0.5f, s_line6, 40, 90, 255, 128, 128);
 }
 
 #endif /* HLDC_PROFILE */

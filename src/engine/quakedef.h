@@ -310,4 +310,12 @@ void Chase_Init( void );
 void Chase_Reset( void );
 void Chase_Update( void );
 
+// Gold must not gain an include: SHCL code generation shifts with the files in the include chain
+#if HLDC_PROFILE
+#include "hldc_prof.h"
+#else
+#define PROF_ZONE( z, call )	(call)
+#define PROF_ZONEV( z, call )	(call)
+#endif
+
 #endif // QUAKEDEF_H

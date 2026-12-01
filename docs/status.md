@@ -183,6 +183,20 @@ Prototype verification in a separate workspace: the May 15 GDI manifest contains
 
 **Next:** when Flycast is free (Codex Track A owns it now), boot the gearbox GDI past the intro to the first level change. Then clear the matching uncommitted copy in the main checkout.
 
+## Claude checkpoint - load-phase profile zones - 2026-11-30
+
+**Agent:** Claude. **Branch:** `claude/load-zones` (from `019e8b7`). **Area:** Gold 2001 spec 11/26-28, attributing map-load time.
+
+`HLDC_PROFILE` overlay gains two lines. One gives inclusive ms per load phase for the last map load: world BSP, model loaders, entity spawn, sound loads, and save/transition zlib. The other gives the same split for the last >50 ms gameplay spike. Entity spawn includes the precaches it triggers. zip includes the outgoing changelevel save, which is compressed just before the spawn.
+
+**Compiled:** profile build 0 failing steps, no new warnings (`work/claude-zones-prof.exe`). Gold `.text`/`.pdata` byte-identical to `019e8b7` (`.text` sha256 prefix `4c663a769cf866a1`), same path, clean builds.
+
+**Findings (affect every Gold-neutral change):**
+- SHCL 12.01 code generation changes when a new header joins the include chain, even an empty one: preprocessed source was identical apart from `#line` markers, yet `.text` moved. Gold-neutral instrumentation must not add includes to Gold; `quakedef.h` defines the no-op `PROF_ZONE` itself and includes `hldc_prof.h` only under `HLDC_PROFILE`.
+- `build_dc.py` does not track `--define` changes. Switching between Gold and `--define HLDC_PROFILE=1` needs `--clean`, or the old objects are relinked.
+
+**Next:** boot the profile build (needs a GDI, about 1.1 GB, so it is blocked on disk space) and record per-phase load times for c0a0-c0a0e in `docs/benchmark-results.md`. Then pick the first optimisation from the largest measured phase.
+
 ## Repository
 - Local clone: `E:\hldc-gold-2001\halflife_dc`, branch `gold-2001`.
 - Upstream: https://github.com/maximqaxd/halflife_dc, default branch `master`,

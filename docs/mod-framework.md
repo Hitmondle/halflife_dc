@@ -50,4 +50,8 @@ spawned from mod code, its think function ran (console overlay).
 - **Known issue:** HUD text from `UTIL_HudMessage` / `game_text` (TE_TEXTMESSAGE) did not appear on screen
   in the test; the client receives it. Not yet investigated (may affect the base game too).
 - Not built yet: asset converters (PC WAD/MDL/BSP → Dreamcast formats; `utils/` has the original tools),
-  a compatibility analyser, raised engine limits, Xash3D extensions.
+  raised engine limits, Xash3D extensions.
+- Compatibility report: `python -I tools\mod_report.py <PC mod folder>` prints JSON. It gives the game-code class
+  (same rules as the build) and the asset findings the engine enforces: BSP/sprite/studio versions, and sounds
+  that stream (data > `MAX_SOUNDDATA`) or lose their loop (PC `cue ` loops; Gold loops only on `smpl`).
+  `--selftest` checks the parsers. Host-only static checks; they say nothing about RAM/VRAM fit.
