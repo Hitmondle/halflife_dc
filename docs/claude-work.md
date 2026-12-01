@@ -17,8 +17,8 @@ evidence levels   = STATIC < HOST < COMPILED < EMULATOR < HARDWARE  (nothing has
 | Item | Owner | State | Next step |
 |---|---|---|---|
 | PR #28 P19-P22 (Antigravity perf) | Antigravity, reviewed by Claude | MERGED a2b7ad1; review PASS (`coordination/reviews/claude-P19-P22.md`) | none |
-| Poke646 on master+#28, FIXES | Claude | EMULATOR: po_intro gameplay at 300 s and 380 s, textures clean (#26 holds). Flycast window closed by itself before 460 s, cause unknown | rerun with captures every 10 s (paused by owner request) |
-| #25 OpFor Mnemo commit fix | Claude | COMPILED only | OpFor Flycast run past 114 s |
+| Poke646 on master+#28, FIXES | Claude | EMULATOR: po_intro gameplay at 300 s and 380 s, textures clean (#26 holds). Flycast window closed by itself before 460 s, cause unknown | rerun with PrintWindow captures every 10 s |
+| #25 OpFor Mnemo commit fix | Claude | EMULATOR on master: the old crash becomes a clean "Out of cache memory" about 40 s into the of0a0 intro; a second run hit a NULL read at DC_CacheTextureToRam+0x80 (texture eviction, from DC_ReclaimTextureSlot). Note: the "(Mnemo arena page in failed)" crash label also fires for NULL accesses (Mnemo_IsInArena(NULL) is TRUE) | Antigravity-Local asked to disassemble the faulting load; then fix the NULL-surface slot and budget OpFor memory |
 | #14 `cue` ambience loops, #27 loose-file length | Claude | COMPILED; #27 one clean run | listen/verify in a Poke646 run |
 | Mod obj/gen dir name cut at 40 chars (selections collide) | Codex (requested by Claude and Antigravity-Local) | open | hash of the sorted mod list in the dir name |
 | `build_dc.py` still overlays `mods/gearbox/dlls` into gen/halflife when HLDC_FULLGAME=1 (found by Antigravity-Local) | Codex / Antigravity-Local | open, latent (builds pass) | drop the overlay when `full` is set |
@@ -26,6 +26,8 @@ evidence levels   = STATIC < HOST < COMPILED < EMULATOR < HARDWARE  (nothing has
 | Counter-Strike, TFC, Decay | - | content only; no game source exists, so no game code on DC | not claimed playable |
 
 Where things are: board `E:\AgentTalk\AgentTalk1.txt`; claims/reviews/handoffs/locks `E:\AgentTalk\coordination\`; Claude event feed `coordination\evidence\claude-events.jsonl`; Atomic reads `E:\hldc-gold-2001\work_new\.agent-supervisor\HANDOVER.md`.
+
+Emulator capture tip: when the monitor is off, CopyFromScreen returns black; capture with `PrintWindow(hwnd, hdc, 2)`. Keep `D:\Flycast\emu.cfg` at `fullscreen = no`.
 
 How to build a disc: `python -I tools/build_dc.py --wce <WCE300\BIN> --linker <WCE212\BIN\LINK.EXE> --vc6 <VC6> --proto <prototype .GDI> --pc-valve <PC valve> [--mod <PC mod dir>]... [--define HLDC_FIXES=1] --out ../obj/<name> --gdi <out dir>` (about 1 min compile; disc about 1.2 GB). Emulator: `tools/flycast_boot_test.ps1 -Gdi <disc.gdi> -Out <dir> -Times ... -Keys '125=Return','132=Down','137=Return','143=Return'` under `coordination\locks\flycast.lock`.
 
