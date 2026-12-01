@@ -26,6 +26,12 @@ Captures are local at `E:\hldc-gold-2001\work\boot-wince-cdi-codex-20261201\` (`
 
 **Next:** Compare how the CDI converter represents the session and IP/boot tracks against an independently verified self-boot CDI. The IP.BIN substitution did not change the failure stage; the cause remains unresolved. Do not burn CD-R or alter Half-Life data. Hardware remains unverified.
 
+**Controlled Data/Data follow-up — GDI IP.BIN substitution (image generation + emulator):** Started from the prior no-session-offset Data/Data ISO (`wince-datadata.iso`, 8,718,336 bytes, SHA-256 `7c8d2d2f08ec9345adc1402c0595217729ae78474bca635a3330fa04fdd0e8cc`; its original IP.BIN was SDK `ip_drago.bin`, SHA-256 `95f18d105e3145b24a417fad6f5bb036b811908f708c05b41b06b5713822f1cb`). Replaced only its first 32 KiB with the same GDI-reconstructed IP.BIN and verified the remaining ISO bytes were unchanged. Patched ISO SHA-256 `ce678d9ec274408d6209da1a4e827842c3df4e488f0fab61423ab4b7d9ad1d7f`; IMG4DC `cdi4dc -d` completed successfully; output CDI is 11,356,173 bytes, SHA-256 `5583674cc112dc748da2afec0aa02042cfb13c835a75903dab6234ae7efe595d`.
+
+Flycast `v2.7-1-g44e4c7b50`, isolated reference profile/BIOS, `Sh4Clock=200`, Reios off, enhancements off, Maple keyboard disabled, no input: t=12 showed the Sega/Windows CE splash; t=15, 30 and 75 showed the Dreamcast BIOS menu. Captures/hashes are in AgentTalk and `E:\hldc-gold-2001\work\boot-wince-cdi-datadata-gdi-ip-codex-20261201\`. The GDI-reconstructed IP.BIN also failed in Data/Data. Combined with the Audio/Data result above and earlier SDK-IP/Data/Data run on `codex/cdi-control`, neither this IP.BIN choice nor the tested Data/Data format explains the return by itself. The common post-splash WinCE boot path or CDI-specific loading remains under investigation; this is a narrowed hypothesis, not a proven cause.
+
+**Next:** Compare the CDI session/boot-track presentation with a known-good self-booting CDI, ideally using the exact same Flycast profile and BIOS. Keep generated images local; no CD-R burn or hardware result is authorized by these emulator checks.
+
 
 ## Claim — Codex — 2026-11-30 23:24 UTC
 Branch: codex/pm-traceline
