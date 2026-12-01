@@ -12,15 +12,40 @@
 #include "pmove.h"
 #include "text_draw.h"
 
-extern int		CVAR_CREATE( char *szName, char *szValue, int flags );
 extern float	RandomFloat( float flLow, float flHigh );
 extern int		RandomLong( long lLow, long lHigh );
 extern int		Draw_String( int x, int y, char *str );
 extern int		Draw_StringLen( char *psz );
+extern struct model_s *SPR_GetModel( HSPRITE_t hSprite );
 extern void		Draw_FillRGBA( int x, int y, int w, int h, int r, int g, int b, int a );
 extern int		TextMessageDrawCharacter( int x, int y, int number, int r, int g, int b );
 
 /* ---------------------------------------------------------------- members the DC table already had */
+
+static cvar_t *CLAPI_RegisterVariable( char *name, char *value, int flags )
+{
+	cvar_t *var;
+
+	if (!name || !*name || !value || Cmd_Exists(name))
+		return NULL;
+	var = Cvar_FindVar(name);
+	if (var)
+		return var;
+
+	/* Keep the name with the record so callers may reuse their input buffer. */
+	var = Z_Malloc(sizeof(*var) + strlen(name) + 1);
+	var->name = (char *)(var + 1);
+	strcpy(var->name, name);
+	var->string = value;
+	var->flags = flags | FCVAR_CLIENTDLL;
+	Cvar_RegisterVariable(var);
+	return var;
+}
+
+static cvar_t *CLAPI_GetFirstCvarPtr( void )
+{
+	return cvar_vars;
+}
 
 static float CLAPI_GetCvarFloat( char *szName )
 {
@@ -303,10 +328,10 @@ void CL_FillEngineFuncs( cl_enginefunc_t *t )
 	t->pfnFillRGBA = Draw_FillRGBA;
 	t->pfnGetScreenInfo = GetScreenInfo;
 	t->pfnSetCrosshair = SetCrosshair;
-	t->pfnRegisterVariable = CVAR_CREATE;
+	t->pfnRegisterVariable = CLAPI_RegisterVariable;
 	t->pfnGetCvarFloat = CLAPI_GetCvarFloat;
 	t->pfnGetCvarString = CLAPI_GetCvarString;
-	t->pfnAddCommand = Cmd_AddCommand;
+	t->pfnAddCommand = Cmd_AddClientCommand;
 	t->pfnHookUserMsg = (void *)CL_HookUserMsg;
 	t->pfnServerCmd = ServerCmd;
 	t->pfnClientCmd = ClientCmd;
@@ -358,4 +383,10 @@ void CL_FillEngineFuncs( cl_enginefunc_t *t )
 	t->COM_FreeFile = COM_FreeFile;
 	t->pfnRandomFloat = RandomFloat;
 	t->pfnRandomLong = CLAPI_RandomLong;
+	t->Cmd_Argc = Cmd_Argc;
+	t->Cmd_Argv = Cmd_Argv;
+	t->Cvar_Set = Cvar_Set;
+	t->Cvar_SetValue = Cvar_SetValue;
+	t->GetFirstCvarPtr = CLAPI_GetFirstCvarPtr;
+	t->GetSpritePointer = SPR_GetModel;
 }

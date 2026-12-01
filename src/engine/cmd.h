@@ -71,6 +71,9 @@ DLL_EXPORT void	Cmd_AddCommand( char* cmd_name, xcommand_t function );
 // register commands and functions to call for them.
 // The cmd_name is referenced later, so it should not be in temp memory
 
+#if HLDC_MODS
+int Cmd_AddClientCommand( char *name, xcommand_t function );
+#endif
 void	Cmd_AddHUDCommand( char* cmd_name, xcommand_t function );
 
 qboolean Cmd_Exists( char* cmd_name );

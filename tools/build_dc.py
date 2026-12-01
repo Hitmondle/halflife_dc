@@ -681,7 +681,7 @@ def stage_mod(m, stage, pc_valve, dc_have):
     root, dst_root = m["data"], os.path.join(stage, m["name"])
     if not os.path.isdir(root):
         return 0
-    total, have = 0, set()
+    total, loose = 0, {}
     for dirpath, dirs, files in os.walk(root):
         rel = os.path.relpath(dirpath, root)
         if m["kind"] == "content":
@@ -691,45 +691,53 @@ def stage_mod(m, stage, pc_valve, dc_have):
         for fn in files:
             if os.path.splitext(fn)[1].lower() in SKIP_EXT:
                 continue
+            src = os.path.join(dirpath, fn)
+            loose[os.path.relpath(src, root).replace(os.sep, "/").lower()] = src
             if fn.lower().endswith(".tga") and rel.replace("\\", "/").lower() == "gfx/env":
-                # R_LoadSkys reads only VQ .pvr faces (faces inside the mod's .pak are converted below)
+                # R_LoadSkys reads only VQ .pvr faces (faces inside the mod's packs are converted below)
                 out = os.path.join(dst, fn[:-4].upper() + ".PVR")
-                sky_pvr.convert(os.path.join(dirpath, fn), out)
+                sky_pvr.convert(src, out)
                 total += os.path.getsize(out)
                 print("  %s: sky %s -> %s" % (m["name"], fn, os.path.basename(out)))
                 continue
-            shutil.copy2(os.path.join(dirpath, fn), os.path.join(dst, fn.upper()))
-            total += os.path.getsize(os.path.join(dirpath, fn))
-            have.add(fn.lower())
-    # Files the mod's maps expect from PC Half-Life that are neither in the mod nor on the DC disc
-    # (the DC valve/ has per-map WAD pieces and only the assets the DC campaigns use).
-    wads, files, bsps = set(), set(), []
-    mod_have = {os.path.relpath(os.path.join(d, f), root).replace("\\", "/").lower()
-                for d, _, fs in os.walk(root) for f in fs}
-    for rel in sorted(mod_have):
-        if rel.endswith(".bsp"):
-            bsps.append(open(os.path.join(root, rel), "rb").read())
-        elif rel.endswith(".pak") and "/" not in rel:
-            with open(os.path.join(root, rel), "rb") as pf:
-                for name, ofs, ln in pak_entries(os.path.join(root, rel)):
-                    mod_have.add(name)
-                    if name.endswith(".bsp"):
-                        pf.seek(ofs)
-                        bsps.append(pf.read(ln))
-                    elif name.startswith("gfx/env/") and name.endswith(".tga"):
-                        # loose files are searched before the pak, so a converted face replaces the TGA
-                        out = os.path.join(dst_root, "GFX", "ENV", os.path.basename(name)[:-4].upper() + ".PVR")
-                        if not os.path.exists(out):
-                            os.makedirs(os.path.dirname(out), exist_ok=True)
-                            pf.seek(ofs)
-                            sky_pvr.convert(pf.read(ln), out)
-                            total += os.path.getsize(out)
-                            print("  %s: sky %s (pak) -> %s" % (m["name"], name, os.path.basename(out)))
-    for data in bsps:
-        w, f = bsp_resources(data)
-        wads |= w
-        files |= f
-    want = {w for w in wads if w not in have}
+            shutil.copy2(src, os.path.join(dst, fn.upper()))
+            total += os.path.getsize(src)
+    # Match COM_AddGameDirectory: only consecutive numbered packs are mounted.
+    # Later packs override earlier ones, and loose files override every pack.
+    packed = {}
+    index = 0
+    while "pak%d.pak" % index in loose:
+        pak = loose["pak%d.pak" % index]
+        for name, ofs, length in pak_entries(pak):
+            packed[name] = (pak, ofs, length)
+        index += 1
+    for name, (pak, ofs, length) in sorted(packed.items()):
+        if name.startswith("gfx/env/") and name.endswith(".tga") and name not in loose:
+            # loose files are searched before packs, so a converted face replaces the packed TGA
+            out = os.path.join(dst_root, "GFX", "ENV", os.path.basename(name)[:-4].upper() + ".PVR")
+            os.makedirs(os.path.dirname(out), exist_ok=True)
+            with open(pak, "rb") as source:
+                source.seek(ofs)
+                sky_pvr.convert(source.read(length), out)
+            total += os.path.getsize(out)
+            print("  %s: sky %s (pak) -> %s" % (m["name"], name, os.path.basename(out)))
+
+    mod_have = loose.keys() | packed.keys()
+    wads, files = set(), set()
+    for name in sorted(mod_have):
+        if not name.endswith(".bsp"):
+            continue
+        if name in loose:
+            with open(loose[name], "rb") as source:
+                w, f = bsp_resources(source.read())
+        else:
+            pak, ofs, length = packed[name]
+            with open(pak, "rb") as source:
+                source.seek(ofs)
+                w, f = bsp_resources(source.read(length))
+        wads.update(w)
+        files.update(f)
+    want = wads - mod_have
     for f in files:
         if f not in mod_have and f not in dc_have:
             want.add(f)
@@ -744,7 +752,7 @@ def stage_mod(m, stage, pc_valve, dc_have):
     for f in list(want):
         if f.endswith(".mdl"):  # companions inside the PC pak
             want |= {n for n in pc_pak if n.startswith(f[:-4]) and re.match(r"^(t|\d\d)\.mdl$", n[len(f) - 4:])}
-    for f in sorted(want):
+    for f in sorted(want - mod_have):
         src = os.path.join(pc_valve, f)
         dst = os.path.join(dst_root, *f.upper().split("/"))
         if os.path.exists(src):
