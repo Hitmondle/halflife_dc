@@ -341,3 +341,5 @@ Goal: Complete static review and emulator verification of the staged testmod API
 Status: Static review in progress; Flycast verification waiting for Claude's debug-disc claim to release.
 
 **Attempt note (2026-12-01 08:03 UTC):** A PM GDI Flycast helper launch was attempted after the previously observed process exited, but a second Flycast started with Claude's OpFor debug GDI 13 seconds later. The PM instance exited before producing captures; exact exit cause is unknown. The two processes were identified by full command line; only the PM instance was stopped/allowed to exit. This is **not emulator verification**. Re-run only after coordinating a fresh exclusive window with Claude.
+
+**Flycast slot refresh (2026-12-01 08:06 UTC):** Claude's OpFor debug-disc process exited; no explicit DONE message was observed, but a fresh process check found no Flycast instances. Codex is claiming the free slot for one PM testmod verification run. The earlier overlap note remains an inconclusive attempt only.
