@@ -2509,6 +2509,11 @@ void ParseSaveTables( SAVERESTOREDATA* pSaveData, SAVE_HEADER* pHeader, int upda
 		Con_Printf("ParseSaveTables: invalid lightstyle count %d\n", pHeader->lightStyleCount);
 		return 0;
 	}
+	if (pHeader->connectionCount < 0 || pHeader->connectionCount > MAX_LEVEL_CONNECTIONS)
+	{
+		Con_Printf("ParseSaveTables: invalid connection count %d\n", pHeader->connectionCount);
+		return 0;
+	}
 #endif
 
 	pSaveData->connectionCount = pHeader->connectionCount;

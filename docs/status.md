@@ -2,7 +2,7 @@
 
 > **Claude's work (PRs #11-#16, reviews, open save-crash bug): see [`docs/claude-work.md`](claude-work.md).**
 
-_Last updated: 2026-11-29_
+_Last updated: 2026-12-01_
 
 ## Repository
 - Local clone: `E:\hldc-gold-2001\halflife_dc`, branch `gold-2001`.
@@ -113,8 +113,8 @@ _Last updated: 2026-11-29_
 ## Claim - Codex - 2026-12-01 08:11 UTC
 Branch: `codex/save-load-guard`
 Area: Gold stability - VMU save parsing
-Goal: Review the `ParseSaveTables` prototype-save crash and, if safe, add a narrowly scoped lightstyle-index bounds guard.
-Status: Isolated `HLDC_FIXES`-gated bounds checks are implemented and compiled; Claude is independently investigating the save-format/padding mismatch. Prototype save validation remains pending.
+Goal: Investigate the `ParseSaveTables` prototype-save crash and add narrowly justified bounds guards without changing Gold defaults.
+Status: `HLDC_FIXES` guards now validate lightstyle count/index and the fixed 16-entry adjacency list. Both compiler configurations pass; fixes-off object `.text` matches the pre-adjacency-guard candidate. Prototype save/root-cause validation remains pending.
 Evidence: static + compiled.
 
 ## Checkpoint - Codex save parser hardening - 2026-12-01
@@ -134,3 +134,15 @@ Evidence: static + compiled.
 - **Gold default identity:** rebuilt candidate objects were compared against the `origin/gold-2001` parent build from the same source/output paths. All 234 objects had counterparts and all 234 `.text` sections matched (0 missing, 0 differing). The broader `.text/.rdata/.data` comparison still differed only for `dc/host.obj` and `dc/host_cmd.obj`, which contain build-time `__TIME__` data. This supports code-section identity, not full PE identity.
 - **Compiled (WCE300 SHCL):** a clean `HLDC_FIXES=1` build after the rollback change also completed all 234/234 objects with zero failed steps. Output: `E:\hldc-gold-2001\work\save-load-guard-fixes-build-codex-20261201`.
 - **Runtime:** no Flycast replay or hardware run was performed for this checkpoint. The save-format root cause and Office Complex fixture remain outstanding.
+
+## Claim refresh — serialized adjacency count guard — 2026-12-01 08:50 UTC
+
+Static inspection found `SAVE_HEADER.connectionCount` is copied into `SAVERESTOREDATA.connectionCount` and controls a loop writing `levelList[i]`, whose fixed capacity is `MAX_LEVEL_CONNECTIONS` (16). Both existing `HLDC_FIXES` failure paths call `SaveExit`. I am adding only the `0..MAX_LEVEL_CONNECTIONS` validation before assigning/iterating the count. This is general malformed-save hardening; the Office Complex format mismatch remains unproven.
+
+## Checkpoint — serialized adjacency count guard — 2026-12-01 08:53 UTC
+
+- **Static:** `SAVE_HEADER.connectionCount` is read from the save and controls writes into `SAVERESTOREDATA.levelList`, whose capacity is `MAX_LEVEL_CONNECTIONS` = 16. The `HLDC_FIXES` guard now rejects values below 0 or above 16 before assigning the count or reading adjacency entries. Primary and adjacent-save callers already handle parse failure by calling `SaveExit`.
+- **Compiled (WCE300 SHCL):** clean fixes-off build (`HLDC_FIXES=0`) passed 234/234 steps with zero failures; log `E:\hldc-gold-2001\work\save-load-guard-connection-default-codex-20261201\build.log`. Clean fixes-on build (`HLDC_FIXES=1`) passed 234/234 with zero failures; log `E:\hldc-gold-2001\work\save-load-guard-connection-fixes-codex-20261201\build.log`.
+- **Gold compile-out check:** the fixes-off output was compared with the pre-guard candidate using the existing read-only object `.text` comparator: 234 objects, 0 missing, 0 differing. That earlier candidate had already matched all parent `.text` sections. This confirms the new guarded code did not change default object code; no full executable identity claim is made here.
+- **Not verified:** no `OFFICE COMPLEX 6/15` save was available, so no parser replay or root-cause confirmation. This guard protects only the adjacency array; serialized table/token counts and the prototype layout hypothesis remain outside this change. No emulator or hardware test was run.
+- **Next:** obtain the actual prototype save or disassembly evidence, then test valid and malformed cases. Separately, PM_TraceLine Flycast verification is waiting on Claude's active emulator run.
