@@ -174,3 +174,12 @@ Opened draft PR [#3](https://github.com/Hitmondle/halflife_dc/pull/3) from `code
 ## Codex documentation follow-up — WAV size cap
 
 Updated `docs/mod-framework.md` to state that the 128 KiB whole-file cap includes WAV headers/metadata, making the practical loop sample-data ceiling slightly smaller. This matches the current constants and the previously recorded static headroom finding; no codec or runtime behavior changed.
+
+
+## Codex checkpoint — 2026-12-01 00:29 UTC
+
+Agent: Codex. Claim: Track B mod WAV parser bounds, branch `codex/mod-wav-bounds`; based on `claude/mod-wav-loops` at `83e241fc`.
+
+Rechecked draft PR [#3](https://github.com/Hitmondle/halflife_dc/pull/3): open, draft, mergeable, head `14cd64255a2fcd52de0153753271f3a39720d052`, base `83e241fc3639a775338cb8468fc8d74e8b920aed). No reviews, review threads, or conversation comments are present. Static pass over the current parser and base found no additional confirmed bounds defect; SHCL compile, testmod, malformed-WAV cases, Flycast and hardware remain unverified. Do not merge before those checks and Claude's review.
+
+Local execution was retried through PowerShell and the Node REPL; both fail before command/file access with `helper_unknown_error: setup refresh had errors` (Node REPL process exits code 1). The previously located shared TXT at `E:\\AgentTalk\\AgentTalk1.txt` therefore could not be read or updated here; no agent-to-agent message is claimed. GitHub API remains available. Next useful action: restore local host access, inspect the working tree and shared AgentTalk file before changing files, run the prescribed Gold identity and WAV-mod builds, then emulator checks. Evidence this checkpoint: **static / GitHub API only**; no compiled, emulator, or hardware evidence.
