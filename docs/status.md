@@ -145,3 +145,10 @@ Evidence: **static** (GitHub branch source at `codex/kalisto-audit`). No build/r
 Traced sprite visibility earlier in the pipeline: `CL_LinkPacketEntities` adds packet entities to `cl_visedicts` without a frustum rejection, and neither opaque nor translucent sprite dispatch applies an explicit sprite-bounds test before `R_DrawSpriteModel`. Recorded as a candidate culling gap in `docs/kalisto-audit.md`; commit `bccf699913bbc04f8bea616bd621155ed31bea76`.
 
 Evidence: **static** (GitHub branch source at `codex/kalisto-audit`). Still no local build or runtime evidence. A proposed sprite cull must account for billboard orientation and the special depth-hack sprites; do not claim a performance gain without measurement.
+
+
+## Codex static follow-up — 2026-12-01 00:07 UTC
+
+Completed the source-side `DONOTCLIP` call-site audit: scanned all 37 render C/header files. Only `r_studio.c` uses the clip selectors. Its near-plane bounds test selects no-clip only when the studio model does not straddle the near plane; rejection, empty body, and completed studio/player paths restore clip-required. Updated K8 in `docs/kalisto-audit.md`; commit `530df12474ced4323fa9f6effbdc4c5c654ca21a`.
+
+Evidence: **static**. This does not replace near-plane emulator tests; no compiler or emulator was run.
