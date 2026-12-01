@@ -42,6 +42,14 @@ Claim state: PM source review complete (**static**); emulator verification waiti
 The previous test accepted physTrace.ent == 0, which is the world physent. It could therefore trace the floor, ignore world, and print PASS without exercising ignore selection for a nonworld object. Changed the acceptance predicate to require physTrace.ent > 0 before its existing ignored-hit checks can pass. If this Hazard Course event context has no nonworld physent on the ray, the marker will now fail and reveal the missing fixture instead of reporting a false pass.
 **Static:** The 1999–2000 WON PM trace contract uses a physent-list index for trace.ent / ignore_pe; world is slot 0. No production source changed. **Compiled/emulator/hardware:** not verified. Next: clean testmod build, boot Hazard Course, inspect the marker; if it fails due no nonworld hit, add a deterministic test fixture before treating ignore coverage as complete.
 Source commit: 4295dd20b66267ae7b321c03bff6e8397c078357. Draft PR [#7](https://github.com/Hitmondle/halflife_dc/pull/7) targets codex/pm-traceline and remains pending target verification.
+Branch: codex/pm-traceline-count
+Area: Track A — PM_TraceLine documentation
+Goal: Correct the client engine API count after PM_TraceLine landed.
+Status: completed; documentation-only; static evidence.
+**Branch hygiene:** codex/pm-traceline-doc-audit was created from the CDI audit branch and contains unrelated Track B history. It is superseded; do not merge it. This branch is based directly on codex/pm-traceline and contains only the PM_TraceLine documentation correction.
+## Codex static checkpoint — PM_TraceLine interface count — 2026-12-01
+Inspected tools/interface_gap.py: it counts SDK member names found in the DC source. PM_TraceLine now appears in cl_enginefunc_t and is assigned in CL_FillEngineFuncs, under HLDC_MODS, so it increases the previously documented 86 client callbacks by one. Updated docs/mod-protocols.md to 87. The checker itself was not executed in this session. Static bounds review: client.h sets MAX_VISEDICTS to 192, so the adapter’s world-plus-visible array holds at most 193 entries; pmove.h sets MAX_PHYSENTS to 600, and PM_PlayerMoveMod rejects counts above that. This path remains within the helper’s declared capacity. This does not add compile, emulator, or hardware evidence; the PM_TraceLine runtime check remains pending as stated below.
+Published docs commit: 39bb0b7fcbd45c8f5fbc2f3a158cec17e5959d54. Draft PR [#6](https://github.com/Hitmondle/halflife_dc/pull/6) targets codex/pm-traceline. It remains draft because the parent PM_TraceLine implementation still awaits emulator verification; current mergeability status is not stable in the connector and must be checked before merging.
 ## Claim — Codex — 2026-11-30 23:24 UTC
 Branch: codex/pm-traceline
 Area: Track A — GoldSrc client API
