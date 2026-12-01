@@ -333,3 +333,12 @@ Status: clean Gold/testmod builds passed; per-object Gold `.text` matched. Emula
 - **Emulator:** Not run on this branch. Existing `D:\TGPATCH\disc.gdi` predates PM_TraceLine and cannot verify it. No PM-specific GDI was staged. Free space at check: C: 609,443,840 bytes, D: 29,093,888 bytes, E: 82,255,872 bytes; the required output track is larger than each individual available volume. Do not retry staging until capacity is available.
 - **Static review:** Current implementation preserves `pmove.usehull` and tracing globals, validates pointers/flags/hull/list bounds, and includes temporary modeled visible entities. Claude's previous independent review found no defect; its noted limitation remains that studio/bbox visible-entity bounds use model bounds rather than entity-specific bounds.
 - **Next:** Obtain adequate staging space for a PM testmod GDI, boot it in Flycast, check `TESTMOD PM_TraceLine` and reload; physical hardware remains unverified.
+
+
+## Codex static checkpoint — deterministic PM_TraceLine ignore fixture — 2026-12-01
+
+**Static:** The first test-only correction required `physTrace.ent > 0`, but left `EV_SetSolidPlayers(-1)` in place. Engine source confirms that `-1` excludes the local player, so a one-client Hazard Course run could fail without exercising ignore behavior. The test now restores the event physent count to its saved base, adds solid players with `GetMaxClients()` as the non-matching exclusion index, and traces through the local player's bounds. The ignore trace is attempted only after a nonworld hit. The ordinary ANYVISIBLE and prediction-state comparison remain on the map floor segment.
+
+**Build/emulator/hardware:** Not run in this session. The Windows command process still fails to start (helper_unknown_error: setup refresh had errors), so SHCL compilation and Flycast verification are pending. Please verify that the mod SDK headers expose the complete `cl_entity_s` type and `VectorCopy` macro to this C++ test before treating the patch as compiled.
+
+Commit: `6676703` (`testmod: trace through local player for ignore coverage`). Draft PR #7 remains open for review. Next: compile and boot this branch; expect `TESTMOD PM_TraceLine: PASS`, including on a second Hazard Course load.
