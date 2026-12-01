@@ -234,18 +234,21 @@ int COM_OpenFileAsync( char* path, int* phFile, struct _OVERLAPPED* pov );
 byte* COM_LoadStackFile( char* path, void* buffer, int bufsize );
 // Studio model loads (dc_model.c, l_studio.c). Wrapped on their existing lines: __LINE__ reaches the code.
 #if HLDC_MODS
-byte* Mod_LoadStudioHead( char* path, void* buffer, int bufsize );
+byte* Mod_LoadStudioHead( char* path, struct cache_user_s* cache, void* buffer, int bufsize );
+void Mod_StudioCacheAlloc( struct cache_user_s* cache, int size, char* name );
 byte* Mod_StudioTexData( byte* pin, int texofs, int width, int height, const char* name );
-void Mod_StudioTexDone( void );
-#define MOD_LOADFILE( path, buffer, bufsize )			Mod_LoadStudioHead( (path), (buffer), (bufsize) )
+void Mod_StudioFinish( struct cache_user_s* cache, byte* pin, int total );
+#define MOD_LOADFILE( mod, buffer, bufsize )			Mod_LoadStudioHead( (mod)->name, &(mod)->cache, (buffer), (bufsize) )
+#define STUDIO_CACHE_ALLOC( mod, total )				Mod_StudioCacheAlloc( &(mod)->cache, (total), (mod)->name )
 #define STUDIO_TEXDATA( pin, texofs, ptexture )			Mod_StudioTexData( (pin), (texofs), (ptexture)->width, (ptexture)->height, (ptexture)->name )
 #define STUDIO_TEXPAL( pin, texofs, pData, texBytes )	( (pData) + (texBytes) )
-#define STUDIO_TEXDONE()								Mod_StudioTexDone()
+#define STUDIO_FINISH( mod, pin, total )				Mod_StudioFinish( &(mod)->cache, (pin), (total) )
 #else
-#define MOD_LOADFILE( path, buffer, bufsize )			COM_LoadStackFile( (path), (buffer), (bufsize) )
+#define MOD_LOADFILE( mod, buffer, bufsize )			COM_LoadStackFile( (mod)->name, (buffer), (bufsize) )
+#define STUDIO_CACHE_ALLOC( mod, total )				Cache_Alloc( &(mod)->cache, (total), (mod)->name )
 #define STUDIO_TEXDATA( pin, texofs, ptexture )			( (pin) + (texofs) )
 #define STUDIO_TEXPAL( pin, texofs, pData, texBytes )	( (pin) + (texofs) + (texBytes) )
-#define STUDIO_TEXDONE()
+#define STUDIO_FINISH( mod, pin, total )				memcpy( (mod)->cache.data, (pin), (total) )
 #endif
 byte* COM_LoadTempFile( char* path, int* pLength );
 byte* COM_LoadHunkFile( char* path );

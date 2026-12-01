@@ -52,7 +52,7 @@ void Mod_LoadStudioModel( model_t* mod, void* buffer )
 	if (phdr->textureindex != 0)
 		total -= (phdr->length - phdr->texturedataindex);
 
-	Cache_Alloc(&mod->cache, total, mod->name);
+	STUDIO_CACHE_ALLOC(mod, total);
 	if (!mod->cache.data)
 		return;
 
@@ -95,7 +95,7 @@ void Mod_LoadStudioModel( model_t* mod, void* buffer )
 		}
 	}
 
-	STUDIO_TEXDONE(); memcpy(mod->cache.data, pin, total);
+	STUDIO_FINISH(mod, pin, total);
 }
 
 int Mod_IsStudioNeoModel( const studiohdr_t* phdr )
@@ -187,7 +187,7 @@ void Mod_LoadStudioNeoModel( model_t* mod, void* buffer )
 	if (phdr->textureindex != 0)
 		total -= phdr->length - phdr->texturedataindex;
 
-	Cache_Alloc(&mod->cache, total, mod->name);
+	STUDIO_CACHE_ALLOC(mod, total);
 	if (!mod->cache.data)
 		return;
 
@@ -227,7 +227,7 @@ void Mod_LoadStudioNeoModel( model_t* mod, void* buffer )
 		}
 	}
 
-	STUDIO_TEXDONE(); memcpy(mod->cache.data, pin, total);
+	STUDIO_FINISH(mod, pin, total);
 }
 
 /*
@@ -256,66 +256,194 @@ void Mod_TouchStudioNeoTextures( void* buffer )
 /*
  * Mod builds stream studio-model textures. PC models carry up to ~400 KB of texture data, which the
  * whole-file load needed in one contiguous temp block together with the rest of the file (OpFor of1a1:
- * "not enough space for models/hgrunt_opfor.mdl"). Only the part before texturedataindex is loaded
- * (it is all the cache keeps); each texture is read on its own into a short-lived block and uploaded.
+ * "not enough space for models/hgrunt_opfor.mdl"). Only bytes 0..texturedataindex-1 are loaded directly into
+ * a locked mod->cache block (avoiding both the duplicate temp copy and g_mnemo.last_temp / LRU eviction
+ * while uploading), and each texture is read from the single open handle into a short-lived block.
  */
-static int		s_streamTex;
-static char		s_streamName[MAX_QPATH];
-static byte*	s_texTemp;
+static int			s_streamTex;
+static int			s_streamOpen;
+static int			s_streamHnd[3];
+static int			s_streamFileLen;
+static int			s_streamHeadSize;
+static cache_user_t* s_streamCache;
+static char			s_streamName[MAX_QPATH];
+static byte*		s_texTemp;
 
-byte* Mod_LoadStudioHead( char* path, void* buffer, int bufsize )
-{
-	studiohdr_t	hdr;
-	byte*		buf;
-
-	s_streamTex = 0;
-	memset(&hdr, 0, sizeof(hdr));
-	if (strstr(path, ".mdl") && strlen(path) < sizeof(s_streamName))
-		COM_LoadFileChunk(path, (byte*)&hdr, 0, sizeof(hdr));	/* short or missing file: stays zero */
-
-	if (hdr.id != IDSTUDIOHEADER || hdr.version != STUDIO_VERSION || hdr.numtextures <= 0 || !hdr.textureindex ||
-		hdr.texturedataindex <= hdr.textureindex || hdr.texturedataindex >= hdr.length)
-		return COM_LoadStackFile(path, buffer, bufsize);
-
-	buf = (byte*)Hunk_TempAlloc(hdr.texturedataindex + 1);
-	if (!buf)
-		return COM_LoadStackFile(path, buffer, bufsize);
-	COM_LoadFileChunk(path, buf, 0, hdr.texturedataindex);
-	buf[hdr.texturedataindex] = 0;
-	strcpy(s_streamName, path);
-	s_streamTex = 1;
-	return buf;
-}
-
-byte* Mod_StudioTexData( byte* pin, int texofs, int width, int height, const char* name )
-{
-	byte	head[0x18];
-	int		size;
-
-	if (!s_streamTex)
-		return pin + texofs;
-
-	Mod_StudioTexDone();
-	s_streamTex = 1;
-	memset(head, 0, sizeof(head));
-	COM_LoadFileChunk(s_streamName, head, texofs, sizeof(head));
-	if (*(int*)head == 0x58494247)	/* "GBIX": 16-byte GBIX chunk, then PVRT tag + data length */
-		size = 0x18 + *(int*)(head + 0x14);
-	else
-		size = width * height + 256 * 3;	/* 8-bit indices + palette */
-
-	s_texTemp = (byte*)MnemoAlloc(size, MNEMO_FLAG_MALLOC, 0, "studio texture");
-	if (!s_texTemp)
-		Sys_Error("Mod_StudioTexData: no room for %s in %s", name, s_streamName);
-	COM_LoadFileChunk(s_streamName, s_texTemp, texofs, size);
-	return s_texTemp;
-}
-
-void Mod_StudioTexDone( void )
+static void Mod_StudioCleanup( void )
 {
 	if (s_texTemp)
 		MnemoFree(s_texTemp);
 	s_texTemp = NULL;
+	if (s_streamOpen)
+		COM_CloseFile(s_streamHnd[0], s_streamHnd[1], s_streamHnd[2]);
+	s_streamOpen = 0;
+	if (s_streamCache)
+		Cache_Unlock(s_streamCache);
+	s_streamCache = NULL;
 	s_streamTex = 0;
+	s_streamFileLen = 0;
+	s_streamHeadSize = 0;
+}
+
+byte* Mod_LoadStudioHead( char* path, struct cache_user_s* cache, void* buffer, int bufsize )
+{
+	studiohdr_t	hdr;
+	int			hnd[3];
+	int			len;
+	int			rem;
+	byte*		buf;
+
+	Mod_StudioCleanup();
+	if (!path || !cache || !strstr(path, ".mdl"))
+		return COM_LoadStackFile(path, buffer, bufsize);
+
+	hnd[0] = 0;
+	hnd[1] = 0;
+	hnd[2] = -1;
+	len = COM_FindFile(path, hnd, NULL);
+	if (hnd[2] == -1 || len < (int)sizeof(studiohdr_t))
+	{
+		if (hnd[2] != -1)
+			COM_CloseFile(hnd[0], hnd[1], hnd[2]);
+		return COM_LoadStackFile(path, buffer, bufsize);
+	}
+
+	if (Sys_FileRead(hnd[2], &hdr, (int)sizeof(hdr)) != (int)sizeof(hdr) ||
+		hdr.id != IDSTUDIOHEADER || hdr.version != STUDIO_VERSION ||
+		hdr.numbones > MAXSTUDIOBONES || hdr.numtextures <= 0 ||
+		hdr.textureindex < (int)sizeof(studiohdr_t) ||
+		hdr.texturedataindex <= hdr.textureindex ||
+		hdr.texturedataindex > len || hdr.texturedataindex >= hdr.length ||
+		hdr.numtextures > (hdr.texturedataindex - hdr.textureindex) / (int)sizeof(mstudiotexture_t))
+	{
+		COM_CloseFile(hnd[0], hnd[1], hnd[2]);
+		return COM_LoadStackFile(path, buffer, bufsize);
+	}
+
+	buf = (byte*)Cache_Alloc(cache, hdr.texturedataindex, path);
+	if (!buf)
+	{
+		COM_CloseFile(hnd[0], hnd[1], hnd[2]);
+		return COM_LoadStackFile(path, buffer, bufsize);
+	}
+
+	Cache_Lock(cache);
+	memcpy(buf, &hdr, sizeof(hdr));
+	rem = hdr.texturedataindex - (int)sizeof(hdr);
+	Sys_FileSeek(hnd[2], hnd[0] + (int)sizeof(hdr));
+	if (Sys_FileRead(hnd[2], buf + sizeof(hdr), rem) != rem)
+	{
+		Cache_Unlock(cache);
+		Cache_Free(cache, 0);
+		COM_CloseFile(hnd[0], hnd[1], hnd[2]);
+		return NULL;
+	}
+
+	s_streamHnd[0] = hnd[0];
+	s_streamHnd[1] = hnd[1];
+	s_streamHnd[2] = hnd[2];
+	s_streamOpen = 1;
+	s_streamFileLen = len;
+	s_streamHeadSize = hdr.texturedataindex;
+	s_streamCache = cache;
+	strncpy(s_streamName, path, sizeof(s_streamName) - 1);
+	s_streamName[sizeof(s_streamName) - 1] = 0;
+	s_streamTex = 1;
+	return buf;
+}
+
+void Mod_StudioCacheAlloc( struct cache_user_s* cache, int size, char* name )
+{
+	if (s_streamTex && s_streamCache == cache && size == s_streamHeadSize)
+		return;
+	Cache_Alloc(cache, size, name);
+}
+
+byte* Mod_StudioTexData( byte* pin, int texofs, int width, int height, const char* name )
+{
+	unsigned int	head[6];
+	unsigned int	pvrtLen;
+	int				avail;
+	int				size;
+	int				allocSize;
+	int				rem;
+
+	if (!s_streamTex)
+		return pin + texofs;
+
+	if (s_texTemp)
+	{
+		MnemoFree(s_texTemp);
+		s_texTemp = NULL;
+	}
+
+	if (texofs < s_streamHeadSize || texofs >= s_streamFileLen)
+	{
+		Mod_StudioCleanup();
+		Sys_Error("Mod_StudioTexData: out-of-range offset for %s in %s", name, s_streamName);
+	}
+
+	avail = s_streamFileLen - texofs;
+	if (avail < 0x20)
+	{
+		Mod_StudioCleanup();
+		Sys_Error("Mod_StudioTexData: truncated header for %s in %s", name, s_streamName);
+	}
+
+	Sys_FileSeek(s_streamHnd[2], s_streamHnd[0] + texofs);
+	if (Sys_FileRead(s_streamHnd[2], head, (int)sizeof(head)) != (int)sizeof(head))
+	{
+		Mod_StudioCleanup();
+		Sys_Error("Mod_StudioTexData: short header read for %s in %s", name, s_streamName);
+	}
+
+	if (head[0] == 0x58494247u)	/* "GBIX": 16-byte GBIX chunk, then PVRT tag + data length */
+	{
+		pvrtLen = head[5];
+		if (head[4] != 0x54525650u || pvrtLen < 8u || pvrtLen > (unsigned int)(avail - 0x18) || pvrtLen > 0x7FFFFFE0u)
+		{
+			Mod_StudioCleanup();
+			Sys_Error("Mod_StudioTexData: corrupt PVR texture %s in %s", name, s_streamName);
+		}
+		size = 0x18 + (int)pvrtLen;
+		/* dc_draw.c hashes dataSize bytes past sizeof(pvrheader_t) for small PVR textures; pad 8 zero bytes. */
+		allocSize = size + 8;
+	}
+	else
+	{
+		if (width <= 0 || height <= 0 || avail <= 768 || width > (avail - 768) / height)
+		{
+			Mod_StudioCleanup();
+			Sys_Error("Mod_StudioTexData: corrupt 8-bit texture %s in %s", name, s_streamName);
+		}
+		size = width * height + 768;	/* 8-bit indices + palette */
+		allocSize = size;
+	}
+
+	s_texTemp = (byte*)MnemoAlloc(allocSize, MNEMO_FLAG_MALLOC, 0, "studio texture");
+	if (!s_texTemp)
+	{
+		Mod_StudioCleanup();
+		Sys_Error("Mod_StudioTexData: no room for %s in %s", name, s_streamName);
+	}
+
+	memcpy(s_texTemp, head, sizeof(head));
+	rem = size - (int)sizeof(head);
+	Sys_FileSeek(s_streamHnd[2], s_streamHnd[0] + texofs + (int)sizeof(head));
+	if (Sys_FileRead(s_streamHnd[2], s_texTemp + sizeof(head), rem) != rem)
+	{
+		Mod_StudioCleanup();
+		Sys_Error("Mod_StudioTexData: short texture read for %s in %s", name, s_streamName);
+	}
+	if (allocSize > size)
+		memset(s_texTemp + size, 0, allocSize - size);
+	return s_texTemp;
+}
+
+void Mod_StudioFinish( struct cache_user_s* cache, byte* pin, int total )
+{
+	if (!s_streamTex || s_streamCache != cache)
+		memcpy(cache->data, pin, total);
+	Mod_StudioCleanup();
 }
 #endif
