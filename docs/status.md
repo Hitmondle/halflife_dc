@@ -150,3 +150,10 @@ Evidence: **static source inspection** only. The local SHCL build and `.text` id
 ## Codex environment checkpoint — 2026-12-01 00:22 UTC
 
 Local execution remains unavailable: `exec_command` fails before PowerShell startup with `helper_unknown_error: setup refresh had errors`, including when explicitly targeting the known repository path. The managed worktree operation also failed because this task's cwd is `E:\` (not a Git checkout): `fatal: not a git repository`. No worktree was created; do not retry that operation from this task. GitHub API access remains available. Local SHCL build, Gold identity check, and Flycast boot remain pending.
+
+
+## Codex static Gold-guard check — 2026-12-01 00:25 UTC
+
+Compared `src/audio/audio_mgr.cpp` on `claude/mod-wav-loops` (`b490941`) with this candidate (`da6c531`) after selecting the `HLDC_MODS=0` branches and removing whitespace. The resulting source token text is identical; only two blank lines differ. This is a static preprocessor-path comparison, not a compiler or PE-section comparison. It supports the Gold compile-out requirement but does not replace the required clean SHCL build and `.text` hash check.
+
+The cached in-memory `S_CacheSoundRecord` path is now covered by the same byte-count/RIFF validator as `S_LoadSound`. Current candidate source commit: `1268ca3fd3f09a6038b2f1dff54dd1eaba7121a3`.
