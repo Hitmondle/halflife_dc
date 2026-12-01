@@ -7,7 +7,14 @@
 
 // Largest wav we will read off the disc in one go, and the largest data chunk
 // we will hand to a hardware buffer.
+#if HLDC_MODS
+// a loop only loops as a static buffer (streams cannot see the cue chunk after the data), and PC
+// ambience loops run to ~110 KB, so mod builds load files and loop data up to 128 KB
+#define MAX_SOUNDFILE		131072
+#define HLDC_MAX_LOOPDATA	131072
+#else
 #define MAX_SOUNDFILE		98304
+#endif
 #define MAX_SOUNDDATA		65536
 
 extern sfx_t	*known_sfx[MAX_SFX];

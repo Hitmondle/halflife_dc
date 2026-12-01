@@ -43,6 +43,9 @@ spawned from mod code, its think function ran (console overlay).
 
 - Source mods only. PC x86 DLLs cannot run on the SH-4; port the source into `dlls/` / `cl_dlls/`.
 - One mod per disc/EXE. No in-game mod picker.
+- Sounds (mod builds): PC ambience loops marked with a `cue ` chunk now loop; the whole sample loops, not from
+  the cue offset. WAV files and loop data each have a 128 KiB cap, so headers/metadata make the usable
+  sample-data ceiling slightly smaller. Non-loops keep the 64 KiB data limit.
 - Blue Shift's `gamedir barney` switch places `BARNEY` above the mod directory.
 - **Known issue:** HUD text from `UTIL_HudMessage` / `game_text` (TE_TEXTMESSAGE) did not appear on screen
   in the test; the client receives it. Not yet investigated (may affect the base game too).

@@ -503,6 +503,21 @@ sfx_t *S_PrecacheSound (CAudioMgr *mgr, char *name, qboolean fromserver)
 	return sfx;
 }
 
+#if HLDC_MODS
+static qboolean S_IsValidModWav( byte *data, int size )
+{
+	unsigned riffsize;
+
+	if (!data || size < 12 ||
+		((int *)data)[0] != MAKEFOURCC('R','I','F','F') ||
+		((int *)data)[2] != MAKEFOURCC('W','A','V','E'))
+		return false;
+
+	riffsize = (unsigned)((int *)data)[1];
+	return riffsize >= 4 && riffsize <= (unsigned)size - 8;
+}
+#endif
+
 /*
 ==================
 S_CacheSoundRecord
@@ -540,7 +555,10 @@ sfx_t *S_CacheSoundRecord (CAudioMgr *mgr, char *path, byte *data, int size)
 			strcpy (sfx->name, name);
 			sfx->servercount = (short)s_servercount;
 
-			S_LoadDSoundBuffer (mgr, sfx, data);
+			#if HLDC_MODS
+			if (S_IsValidModWav(data, size))
+			#endif
+				S_LoadDSoundBuffer (mgr, sfx, data);
 			return sfx;
 		}
 
@@ -549,7 +567,11 @@ sfx_t *S_CacheSoundRecord (CAudioMgr *mgr, char *path, byte *data, int size)
 
 	sfx->servercount = (short)s_servercount;
 
+#if HLDC_MODS
+	if (!sfx->buffer && S_IsValidModWav(data, size))
+#else
 	if (!sfx->buffer)
+#endif
 		S_LoadDSoundBuffer (mgr, sfx, data);
 
 	return sfx;
@@ -599,7 +621,12 @@ void S_LoadSound (CAudioMgr *mgr, sfx_t *sfx)
 	data = (byte *)COM_LoadFileLimit (path, 0, MAX_SOUNDFILE, &size, hFile);
 	if (data)
 	{
+#if HLDC_MODS
+		// The RIFF size excludes the first 8 bytes; reject truncated files before parsing.
+		if (S_IsValidModWav(data, size))
+#else
 		if (size > 0 && size <= MAX_SOUNDFILE)
+#endif
 			S_LoadDSoundBuffer (mgr, sfx, data);
 
 		CL_PollProgressBar ();
@@ -671,6 +698,11 @@ void S_LoadDSoundBuffer (CAudioMgr *mgr, sfx_t *sfx, byte *wav)
 	unsigned	len;
 	int		riffend, dataofs;
 	unsigned	datasize;
+#if HLDC_MODS
+	unsigned	riffsize, fmtlen;
+	unsigned short	formatTag, cbSize;
+	int		remaining;
+#endif
 	qboolean	looping;
 	DSBUFFERDESC	desc;
 	void		*ptr1, *ptr2;
@@ -688,46 +720,105 @@ void S_LoadDSoundBuffer (CAudioMgr *mgr, sfx_t *sfx, byte *wav)
 	if (((int *)wav)[2] != MAKEFOURCC('W','A','V','E'))
 		return;
 
+	#if HLDC_MODS
+	riffsize = (unsigned)((int *)wav)[1];
+	if (riffsize < 4 || riffsize > 0x7ffffff7u)
+		return;
+	riffend = (int)(riffsize + 8);
+	#else
 	riffend = ((int *)wav)[1] + 12;
+	#endif
 	chunk = wav + 12;
 
 	fmt = NULL;
 	dataofs = 0;
 	datasize = 0;
+#if HLDC_MODS
+	fmtlen = 0;
+#endif
 	looping = false;
 
+	#if HLDC_MODS
+	while (chunk - wav <= riffend - 8)
+	#else
 	while (chunk - wav < riffend)
+	#endif
 	{
 		// chunks are only word aligned, so the header comes out a byte at a time
 		memcpy (&id, chunk, 4);
 		chunk += 4;
 		memcpy (&len, chunk, 4);
 		chunk += 4;
+#if HLDC_MODS
+		remaining = riffend - (int)(chunk - wav);
+		if (remaining < 0 || len > (unsigned)remaining ||
+		    ((len & 1) && len == (unsigned)remaining))
+			return;
+#endif
 
 		if (id == MAKEFOURCC('f','m','t',' '))
 		{
 			fmt = (int *)chunk;
+#if HLDC_MODS
+			fmtlen = len;
+#endif
 		}
 		else if (id == MAKEFOURCC('d','a','t','a'))
 		{
 			dataofs = chunk - wav;
 			datasize = len;
+#if HLDC_MODS
+			if (datasize > (unsigned)HLDC_MAX_LOOPDATA)	// non-loops are held to MAX_SOUNDDATA below
+#else
 			if (datasize > (unsigned)MAX_SOUNDDATA)
+#endif
 				return;
 		}
 		else if (id == MAKEFOURCC('s','m','p','l'))
 		{
-			len = 4;
+#if !HLDC_MODS
+			len = 4;	// preserve the original Gold path exactly
+#endif
 			looping = true;
 		}
+#if HLDC_MODS
+		// PC GoldSrc wavs mark a loop with a cue point. shortcut: loops the whole sample, not from the
+		// cue offset (PC ambient loops cue at 0); honour the offset if a mod's loop restarts audibly wrong
+		else if (id == MAKEFOURCC('c','u','e',' '))
+			looping = true;
+#endif
 
+		#if !HLDC_MODS
 		if (len > (unsigned)riffend)
 			len = riffend;
+		#endif
 
 		chunk += len;
 		if (len & 1)
 			chunk++;
 	}
+#if HLDC_MODS
+	if (!fmt || fmtlen < 16 || datasize == 0)
+		return;
+	memcpy(&formatTag, fmt, sizeof(formatTag));
+	if (fmtlen == 16)
+	{
+		/* The legacy 16-byte WAVEFORMAT layout is valid only for PCM. */
+		if (formatTag != WAVE_FORMAT_PCM)
+			return;
+	}
+	else
+	{
+		/* WAVEFORMATEX is 18 bytes; its extension must stay inside this fmt chunk. */
+		if (fmtlen < 18)
+			return;
+		memcpy(&cbSize, (byte *)fmt + 16, sizeof(cbSize));
+		if (cbSize > fmtlen - 18)
+			return;
+	}
+	if (!looping && datasize > (unsigned)MAX_SOUNDDATA)
+		return;
+#endif
 
 	memset (&desc, 0, sizeof(desc));
 	desc.dwSize = sizeof(DSBUFFERDESC);
