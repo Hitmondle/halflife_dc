@@ -443,3 +443,8 @@ This directly explains why `mkisofs -G IP.BIN` alone may be insufficient: `-G` i
 4. If that passes, repeat with only the bootstrap/size change while preserving original region/VGA fields to isolate causality. If it fails, do not jump to the BINCON path without separately checking its boot image and LBA layout.
 
 Source was read remotely; no legacy binary was downloaded/executed, no disc image was built, and no emulator/hardware test was run. Do not copy the GPL source or proprietary disc/tool binaries into the HLDC repository.
+
+
+## BINHACK32 boot-size acceptance check — 2026-12-01
+
+For the recorded full WinCE control, `0WINCEOS.BIN` is 2,105,344 bytes (`0x00202000`). BINHACK32 writes the host `unsigned int` file size at IP offset `0x639C`; on its documented x86 build, the expected bytes are little-endian `00 20 20 00`. Confirm this only when patching that exact image/hash. The boot filename at IP offset `0x60` should remain `0WINCEOS.BIN`. These checks validate patch inputs/output structure, not boot success.
