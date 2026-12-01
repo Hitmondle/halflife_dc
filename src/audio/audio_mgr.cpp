@@ -601,7 +601,11 @@ void S_LoadSound (CAudioMgr *mgr, sfx_t *sfx)
 	{
 #if HLDC_MODS
 		// the load is cut at MAX_SOUNDFILE; only a wav that arrived whole is safe to walk
-		if (size >= 12 && (unsigned)((int *)data)[1] <= (unsigned)size - 8)	// unsigned: a corrupt negative RIFF length must fail
+		if (size >= 12 &&
+		    ((int *)data)[0] == MAKEFOURCC('R','I','F','F') &&
+		    ((int *)data)[2] == MAKEFOURCC('W','A','V','E') &&
+		    (unsigned)((int *)data)[1] >= 4 &&
+		    (unsigned)((int *)data)[1] <= (unsigned)size - 8)	// RIFF size excludes the first 8 bytes
 #else
 		if (size > 0 && size <= MAX_SOUNDFILE)
 #endif
@@ -676,6 +680,10 @@ void S_LoadDSoundBuffer (CAudioMgr *mgr, sfx_t *sfx, byte *wav)
 	unsigned	len;
 	int		riffend, dataofs;
 	unsigned	datasize;
+#if HLDC_MODS
+	unsigned	riffsize, fmtlen;
+	int		remaining;
+#endif
 	qboolean	looping;
 	DSBUFFERDESC	desc;
 	void		*ptr1, *ptr2;
@@ -693,25 +701,48 @@ void S_LoadDSoundBuffer (CAudioMgr *mgr, sfx_t *sfx, byte *wav)
 	if (((int *)wav)[2] != MAKEFOURCC('W','A','V','E'))
 		return;
 
+	#if HLDC_MODS
+	riffsize = (unsigned)((int *)wav)[1];
+	if (riffsize < 4 || riffsize > 0x7ffffff7u)
+		return;
+	riffend = (int)(riffsize + 8);
+	#else
 	riffend = ((int *)wav)[1] + 12;
+	#endif
 	chunk = wav + 12;
 
 	fmt = NULL;
 	dataofs = 0;
 	datasize = 0;
+#if HLDC_MODS
+	fmtlen = 0;
+#endif
 	looping = false;
 
+	#if HLDC_MODS
+	while (chunk - wav <= riffend - 8)
+	#else
 	while (chunk - wav < riffend)
+	#endif
 	{
 		// chunks are only word aligned, so the header comes out a byte at a time
 		memcpy (&id, chunk, 4);
 		chunk += 4;
 		memcpy (&len, chunk, 4);
 		chunk += 4;
+#if HLDC_MODS
+		remaining = riffend - (int)(chunk - wav);
+		if (remaining < 0 || len > (unsigned)remaining ||
+		    ((len & 1) && len == (unsigned)remaining))
+			return;
+#endif
 
 		if (id == MAKEFOURCC('f','m','t',' '))
 		{
 			fmt = (int *)chunk;
+#if HLDC_MODS
+			fmtlen = len;
+#endif
 		}
 		else if (id == MAKEFOURCC('d','a','t','a'))
 		{
@@ -736,14 +767,18 @@ void S_LoadDSoundBuffer (CAudioMgr *mgr, sfx_t *sfx, byte *wav)
 			looping = true;
 #endif
 
+		#if !HLDC_MODS
 		if (len > (unsigned)riffend)
 			len = riffend;
+		#endif
 
 		chunk += len;
 		if (len & 1)
 			chunk++;
 	}
 #if HLDC_MODS
+	if (!fmt || fmtlen < 16 || datasize == 0)
+		return;
 	if (!looping && datasize > (unsigned)MAX_SOUNDDATA)
 		return;
 #endif
