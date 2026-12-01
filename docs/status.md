@@ -390,3 +390,10 @@ Status: clean Gold/testmod builds passed; per-object Gold `.text` matched. Emula
 **Static context:** That log also records that the vendored SDK `makecd.bat` only stages `0winceos.bin` and OS modules; adjacent GD Workshop instructions describe GD-ROM assembly, not the tested `mkisofs + cdi4dc` CD-R recipe. The current CDI failure therefore cannot yet be attributed to an invalid Half-Life CD layout; first establish a known-good WinCE CDI path or reproduce the exact format/image from the successful report.
 
 **Evidence level:** historical emulator evidence accurately transcribed from project log; static source context. No new build, emulator run, or hardware test. Physical hardware remains unverified.
+
+
+## Codex static lead — self-boot IP.BIN patch step — 2026-12-01
+
+**Static lead (hypothesis, not root cause):** The [Echelon 2000 self-boot procedure](https://github.com/esc0rtd3w/dreamcast-tools/blob/master/selfboot/selfboot-toolkit/Tutorial/Echelon%20Selfboot%20Tutorial.txt) distinguishes WinCE from Katana boot files: it says BINHACK leaves `0WINCEOS.BIN` unchanged, then `IPINS.EXE` patches `IP.BIN` into the generated ISO “for self-boot purposes.” The current WinCE `make-disc.ps1` path uses `mkisofs -C 0,11702 -G IP.BIN` and `cdi4dc`, without a documented IPINS step. Since both CDI candidates show the CE-branded IP.BIN screen then return to BIOS, a GD/GD-ROM bootstrap not patched for MIL-CD session boot is now a concrete differential to test. This is only a hypothesis: the historic tutorial is not a WinCE SDK validation, and other CDI boot failures remain possible.
+
+**Next controlled test (when local execution is available):** Preserve the built WinCE image and current CDI. Copy the control ISO and SDK IP.BIN to a fresh scratch directory; run a compatible IPINS-style session patch on that copy only; inspect the exact changed IP.BIN/ISO bytes and hashes; reconvert with the same cdi4dc; boot with the same Flycast/BIOS/profile. Keep `0WINCEOS.BIN` bytes unchanged. Compare against the unpatched CDI. Do not patch any Half-Life or prototype image and do not burn media. No new build/emulator/hardware test was performed for this lead.
