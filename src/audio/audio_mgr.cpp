@@ -775,7 +775,9 @@ void S_LoadDSoundBuffer (CAudioMgr *mgr, sfx_t *sfx, byte *wav)
 		}
 		else if (id == MAKEFOURCC('s','m','p','l'))
 		{
-			len = 4;
+#if !HLDC_MODS
+			len = 4;	// preserve the original Gold path exactly
+#endif
 			looping = true;
 		}
 #if HLDC_MODS
