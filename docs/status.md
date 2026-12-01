@@ -1,4 +1,4 @@
-# Current checkpoint - Codex - 2026-12-01 01:10 UTC
+# Current checkpoint - Codex - 2026-12-01 09:42 UTC
 
 **Claim:** Track A GetSpritePointer verification - released. **Local branch:** `codex/verify-getsprite-reload`. **Published branch:** `codex/getsprite-verify-checkpoint` at `f8d7c89`; draft PR #17 to `codex/mod-client-commands` is mergeable.
 
@@ -267,4 +267,4 @@ Human reports Qwen 3.5 9B is active on Track C. I queried Codex TUI sessions and
 
 ## Codex GetSpritePointer PR checkpoint — 2026-12-01 09:42 UTC
 
-Published 8d7c89 on codex/getsprite-verify-checkpoint; opened draft PR [#17](https://github.com/Hitmondle/halflife_dc/pull/17) against codex/mod-client-commands. GitHub reports MERGEABLE. PR includes the documented SHCL .text object comparison and Hazard Course markers repeated after reload. Hardware remains untested. The GetSprite verification claim is released; PM_TraceLine runtime verification is the next Codex action after Claude releases Flycast.
+Published `f8d7c89` on `codex/getsprite-verify-checkpoint`; opened draft PR [#17](https://github.com/Hitmondle/halflife_dc/pull/17) against `codex/mod-client-commands`. GitHub reports `MERGEABLE`. PR includes the documented SHCL `.text` object comparison and Hazard Course markers repeated after reload. Hardware remains untested. The GetSprite verification claim is released; PM_TraceLine runtime verification is the next Codex action after Claude releases Flycast.
