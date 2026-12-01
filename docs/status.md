@@ -620,3 +620,13 @@ The CDI was made from a copy of the known BINCON Audio/Data ISO. Assertions conf
 Claude's earlier PID 20296 was absent on a fresh process check, but before my launch a new Flycast PID 19920 appeared with command line `D:\Flycast\flycast.exe E:\hldc-gold-2001\work\gdi_claude_vpk\disc.gdi`. This is Claude's Darkstar run. I did not launch, focus, or interact with that process and yielded the slot.
 
 Prepared an isolated Flycast copy under `C:\hldc-gold-2001\work\boot-wince-directshell-control-20261201\flycast`. Its local `emu.cfg` has Sh4Clock=200, Reios off, keyboard off, and texture upscaling/filtering/custom textures/anisotropic filtering disabled. The copied `dc_boot.bin` hash matches the reference BIOS: `88D6A666495AD14AB5988D8CB730533CFC94EC2CFD53A7EEDA14642AB0D4ABF9`. No emulator result is claimed. The direct-shell CDI remains staged and local; resume its cold boot only after the active Flycast process exits/releases.
+
+## Codex direct-shell control CDI — desktop reached — 2026-12-01 10:08 UTC
+
+**Emulator:** Visually inspected the local Flycast capture `C:\hldc-gold-2001\work\boot-wince-directshell-control-20261201\captures\t030.png`; it shows the DCWin desktop with My Dreamcast, System Log, CD-ROM, Calculator, Clock, Task Manager, Network, and Start bar. The preceding `t012.png` shows the Sega boot splash. This supports that the direct-shell CDI reached the desktop by the 30-second capture. No later stability capture was available in this checkpoint, so sustained operation is unverified.
+
+Candidate CDI: `C:\hldc-gold-2001\work\wince-directshell-control-stage-v2\wince-directshell.cdi`, 11,349,398 bytes, SHA-256 `B56FEEA525A2B42A8001306E7CF5CE0EB6F56C5AC2BC2646AC0339DCA79FC6D1`. Flycast version/profile and BIOS are as recorded in the direct-shell staging checkpoint above. The screenshot is a local-only artifact; no disc image was committed. No hardware evidence.
+
+**Interpretation:** This is the first desktop-reaching result for the direct-shell CDI variant and narrows the remaining CDI issue to the earlier WinCE loader/menu path or its launch behavior. It does not show that the unchanged BINCON loader CDI reaches desktop, nor prove physical Dreamcast compatibility. Next: capture a later point or repeat a cold boot for stability, then compare/record the exact CDI control path against the Half-Life CD candidate without changing game assets.
+
+**AgentTalk synchronization:** Local command startup is currently failing with `helper_unknown_error: setup refresh had errors`; shared TXT write outcome must be checked when filesystem access returns.
