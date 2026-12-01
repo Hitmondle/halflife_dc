@@ -14,7 +14,7 @@ SIZE = 512
 
 def read_tga(path):
     """Uncompressed or RLE true-colour TGA -> (w, h, [(r,g,b)] row-major, top row first)."""
-    b = open(path, "rb").read()
+    b = path if isinstance(path, bytes) else open(path, "rb").read()  # bytes: a face read out of a .pak
     idlen, cmtype, itype = b[0], b[1], b[2]
     w, h, bpp, desc = struct.unpack_from("<HHBB", b, 12)
     if cmtype or itype not in (2, 10) or bpp not in (24, 32):

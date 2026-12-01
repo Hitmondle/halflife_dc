@@ -546,7 +546,7 @@ def stage_mod(m, stage, pc_valve, dc_have):
             if os.path.splitext(fn)[1].lower() in SKIP_EXT:
                 continue
             if fn.lower().endswith(".tga") and rel.replace("\\", "/").lower() == "gfx/env":
-                # R_LoadSkys reads only VQ .pvr faces. shortcut: skies inside a mod .pak are not converted
+                # R_LoadSkys reads only VQ .pvr faces (faces inside the mod's .pak are converted below)
                 out = os.path.join(dst, fn[:-4].upper() + ".PVR")
                 sky_pvr.convert(os.path.join(dirpath, fn), out)
                 total += os.path.getsize(out)
@@ -570,6 +570,15 @@ def stage_mod(m, stage, pc_valve, dc_have):
                     if name.endswith(".bsp"):
                         pf.seek(ofs)
                         bsps.append(pf.read(ln))
+                    elif name.startswith("gfx/env/") and name.endswith(".tga"):
+                        # loose files are searched before the pak, so a converted face replaces the TGA
+                        out = os.path.join(dst_root, "GFX", "ENV", os.path.basename(name)[:-4].upper() + ".PVR")
+                        if not os.path.exists(out):
+                            os.makedirs(os.path.dirname(out), exist_ok=True)
+                            pf.seek(ofs)
+                            sky_pvr.convert(pf.read(ln), out)
+                            total += os.path.getsize(out)
+                            print("  %s: sky %s (pak) -> %s" % (m["name"], name, os.path.basename(out)))
     for data in bsps:
         w, f = bsp_resources(data)
         wads |= w
