@@ -528,11 +528,74 @@ static dispatch_entry_t gEntityDispatch[] =
 
 #define NUM_DISPATCH ( (int)( sizeof(gEntityDispatch) / sizeof(gEntityDispatch[0]) ) )
 
+#if HLDC_PERF
+#define DISPATCH_HASH_SIZE	1024
+#define DISPATCH_HASH_MASK	(DISPATCH_HASH_SIZE - 1)
+static unsigned short s_dispatchHash[DISPATCH_HASH_SIZE];
+static int s_dispatchHashReady = 0;
+
+static unsigned int DispatchHashStr( const char *s )
+{
+	unsigned int h = 2166136261u;
+	while (*s)
+	{
+		h = (h ^ (unsigned char)*s++) * 16777619u;
+	}
+	return h;
+}
+#endif
+
 DISPATCHFUNCTION GetDispatch( char *pname )
 {
 	int  i;
 	char szError[1024];
 
+#if HLDC_PERF
+	{
+#if HLDC_MODS
+		int limit = NUM_DISPATCH;
+#else
+		int limit = 248;
+#endif
+		if (limit < DISPATCH_HASH_SIZE)
+		{
+			unsigned int slot;
+			if (!s_dispatchHashReady)
+			{
+				for (i = 0; i < limit; i++)
+				{
+					slot = DispatchHashStr(gEntityDispatch[i].pClassName) & DISPATCH_HASH_MASK;
+					while (s_dispatchHash[slot] != 0)
+					{
+						if (!strcmp(gEntityDispatch[s_dispatchHash[slot] - 1].pClassName, gEntityDispatch[i].pClassName))
+							break;
+						slot = (slot + 1) & DISPATCH_HASH_MASK;
+					}
+					if (s_dispatchHash[slot] == 0)
+						s_dispatchHash[slot] = (unsigned short)(i + 1);
+				}
+				s_dispatchHashReady = 1;
+			}
+
+			slot = DispatchHashStr(pname) & DISPATCH_HASH_MASK;
+			while (s_dispatchHash[slot] != 0)
+			{
+				i = s_dispatchHash[slot] - 1;
+				if (!strcmp(pname, gEntityDispatch[i].pClassName))
+					return (DISPATCHFUNCTION)gEntityDispatch[i].pFactory;
+				slot = (slot + 1) & DISPATCH_HASH_MASK;
+			}
+		}
+		else
+		{
+			for (i = 0; i < limit; i++)
+			{
+				if (!strcmp(pname, gEntityDispatch[i].pClassName))
+					return (DISPATCHFUNCTION)gEntityDispatch[i].pFactory;
+			}
+		}
+	}
+#else
 #if HLDC_MODS
 	for (i = 0; i < NUM_DISPATCH; i++)
 #else
@@ -542,7 +605,11 @@ DISPATCHFUNCTION GetDispatch( char *pname )
 		if (!strcmp(pname, gEntityDispatch[i].pClassName))
 			return (DISPATCHFUNCTION)gEntityDispatch[i].pFactory;
 	}
+#endif
 
+#if !HLDC_PERF
+#line 545
+#endif
 	sprintf(szError, "GetDispatch failed for classname '%s'; try adding an entry to the table in %s at around line %d.", pname, __FILE__, __LINE__);
 	return NULL;
 }

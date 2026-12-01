@@ -138,6 +138,14 @@ void CM_CalcPAS( model_t* pModel )
 {
 	int			rowwords;
 	int			actualRowBytes;
+#if HLDC_PERF
+	int			i, j, l;
+	int			num;
+	unsigned int* dest;
+	const unsigned int* src;
+	byte*		scan;
+	int			count;
+#else
 	int			i, j, k, l;
 	int			index;
 	int			num;
@@ -145,6 +153,7 @@ void CM_CalcPAS( model_t* pModel )
 	unsigned int* dest, * src;
 	byte*		scan;
 	int			count, vcount, acount;
+#endif
 
 	CM_FreePAS();
 
@@ -160,6 +169,76 @@ void CM_CalcPAS( model_t* pModel )
 
 	// Decompress visibility data
 	scan = gPVS;
+#if HLDC_PERF
+	for (i = 0; i < count; i++, scan += gPVSRowBytes)
+	{
+		byte* in = pModel->leafs[i].compressed_vis;
+		if (!in)
+		{
+			memcpy(scan, mod_novis, num);
+		}
+		else
+		{
+			byte* out = scan;
+			byte* end = scan + num;
+			do
+			{
+				if (*in)
+				{
+					*out++ = *in++;
+				}
+				else
+				{
+					out += in[1];
+					in += 2;
+				}
+			} while (out < end);
+		}
+	}
+
+	// Alloc PAS
+	gPAS = (byte*)calloc(gPVSRowBytes, count);
+
+	// Build PAS (32-bit word scan skips empty leaf groups; dead vcount/acount loops omitted)
+	scan = gPVS;
+	dest = (unsigned int*)gPAS;
+	for (i = 0; i < count; i++, scan += gPVSRowBytes, dest += rowwords)
+	{
+		const unsigned int* scanWords = (const unsigned int*)scan;
+		memcpy(dest, scan, gPVSRowBytes);
+
+		for (j = 0; j < rowwords; j++)
+		{
+			unsigned int word = scanWords[j];
+			int base;
+			if (!word)
+				continue;
+
+			base = (j << 5) + 1;
+			do
+			{
+				unsigned int b = word & 0xFFu;
+				if (b)
+				{
+					int idx = base;
+					do
+					{
+						if ((b & 1u) && idx < count)
+						{
+							src = (const unsigned int*)&gPVS[idx * gPVSRowBytes];
+							for (l = 0; l < rowwords; l++)
+								dest[l] |= src[l];
+						}
+						b >>= 1;
+						idx++;
+					} while (b);
+				}
+				word >>= 8;
+				base += 8;
+			} while (word);
+		}
+	}
+#else
 	vcount = 0;
 	for (i = 0; i < count; i++, scan += gPVSRowBytes)
 	{
@@ -220,6 +299,7 @@ void CM_CalcPAS( model_t* pModel )
 				acount++;
 		}
 	}
+#endif
 }
 
 /*
