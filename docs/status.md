@@ -152,3 +152,10 @@ Evidence: **static** (GitHub branch source at `codex/kalisto-audit`). Still no l
 Completed the source-side `DONOTCLIP` call-site audit: scanned all 37 render C/header files. Only `r_studio.c` uses the clip selectors. Its near-plane bounds test selects no-clip only when the studio model does not straddle the near plane; rejection, empty body, and completed studio/player paths restore clip-required. Updated K8 in `docs/kalisto-audit.md`; commit `530df12474ced4323fa9f6effbdc4c5c654ca21a`.
 
 Evidence: **static**. This does not replace near-plane emulator tests; no compiler or emulator was run.
+
+
+## Codex static follow-up — 2026-12-01 00:08 UTC
+
+Audited both Mnemo allocation paths for K7. On the 32-bit SH layout, the block header and PEZ pool structure are each 32 bytes; MnemoAlloc rounds payload size, and the PEZ slab offset is also rounded to 32. The accumulator vertex buffer uses this allocator. Updated the static conclusion in `docs/kalisto-audit.md`; commit `d8e76554c09ed57f39fc37e2b86694b8670269bf`.
+
+Evidence: **static** address arithmetic only. Runtime pointer modulo checks remain pending.
