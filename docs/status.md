@@ -451,3 +451,8 @@ For the recorded full WinCE control, `0WINCEOS.BIN` is 2,105,344 bytes (`0x00202
 
 
 **Source-test limitation:** BINHACK32's own Linux/Windows test scripts exercise Katana, WinCE and BINCON code paths, but its TEST README says the fixtures are dummy files containing only the minimum information to test the utility. They do not prove that a retail WinCE image starts from a CDI or that this patch is sufficient for our control image.
+
+
+## BINHACK32 patch-range arithmetic check — 2026-12-01
+
+Parsed the public `binhack.hpp` initializer and counted 11,500 byte literals (blob SHA `4241a675b2077214b5b7227c2498fb4c0d2552db`), matching `BOOTSECTOR_HACK_DATA_SIZE`. Starting at `0x3704`, the write ends at exclusive offset `0x63F0`; `BOOTSECTOR_HACK_BOOTSIZE_OFFSET=0x639C` lies inside that interval and the implementation writes the boot-size value after copying the bootstrap. This confirms the field offsets and expected `00 20 20 00` value for the recorded 2,105,344-byte image. Static arithmetic/source check only; no local artifact or boot was tested.
