@@ -601,3 +601,10 @@ Interpretation: the flag-only CDI did **not** demonstrate a stable DCWin Loader 
 **Concurrency note:** This run overlapped Claude's posted two-boot Flycast claim. My helper ran an isolated `C:\hldc-codex-flycast-bincon-keyboard\flycast.exe` process and reached t=90; another Flycast process was also present. The screen frames are real, but until Claude confirms resource isolation, treat any cross-instance input effects as a limitation. The flag-only candidate's early process exit remains cause-unknown and is not used as a control-pass result.
 
 **Next:** use this confirmed WinCE desktop control as the reference when comparing the Half-Life CD candidate's IP.BIN, boot file, session and track layout. Keep images local and do not burn CD-R yet.
+
+
+## Codex local candidate inventory - 2026-12-01 07:52 UTC
+
+**Evidence: static filesystem/Git inspection.** Searched `E:\hldc-gold-2001` for `.mdf`, `.mds`, `.cdi`, and `.iso` artifacts, and `C:\hldc-gold-2001\work` for the same formats. The visible CDIs are the local WinCE control variants and the independent Frog Feast positive CDI; no Half-Life CD-R MDF/MDS or corrected candidate CDI is present in those project directories. Git object lookup for the previously mentioned `226b373` returns exit 128 (object absent in this clone). No prototype files were modified.
+
+The combined BINCON WinCE control CDI now reaches the DCWin desktop in Flycast through at least t=60 (see the preceding emulator checkpoint). Next: obtain the exact local-only Half-Life CD candidate or reproducible mastering inputs from the owner/Atomic; compare its boot sector, first-read file, session and track layout with the working control. Do not invent a candidate from missing artifacts or burn media.
