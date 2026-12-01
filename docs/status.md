@@ -455,3 +455,9 @@ Merged the fetched `codex/pm-traceline` base (`ff5728f`) into the test branch wi
 ## Codex GitHub PR refresh — 2026-12-01
 
 After pushing merge commit `9bcb945`, GitHub reports PR #7 `MERGEABLE` with base `ff5728f` and head `9bcb945`. PR remains a draft and is not merged. The remaining verification gate is a real Flycast Hazard Course marker plus reload; current emulator evidence remains inconclusive.
+
+## Codex PM emulator retry checkpoint — 2026-12-01 09:32:37 UTC
+
+**Emulator (inconclusive):** Started one Flycast process (PID 21972) against the already-staged PM testmod GDI at E:\hldc-gold-2001\work\gdi-pmtrace-ignore-codex-20261201\disc.gdi, after confirming no Flycast instance was active. Flycast remains running, but a full-screen capture saved at C:\hldc-gold-2001\work\pmtrace-windowonly-codex-20261201\resume-093203.png shows a black background covered by a Windows stack-buffer-overrun dialog titled uildgdi.exe - System Error. The dialog belongs to system PID 1216; Claude's buildgdi PID 27480 remains present. I did not dismiss the dialog or stop either process. No game screen, Hazard Course, PM marker, or reload was observed.
+
+**Action:** Holding the current Flycast slot until the modal is resolved/released; no second emulator was started. PM API result remains compiled + staged, emulator inconclusive, hardware untested. Screenshot is local-only and not committed.
