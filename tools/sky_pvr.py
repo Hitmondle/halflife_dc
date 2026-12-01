@@ -7,7 +7,7 @@ Format, read from the May 15 prototype's own skies: GBIX + PVRT, 512x512 RGB565,
 2x2 blocks, twiddled indices), same orientation as the PC face, PC 256x256 face upscaled with smoothing.
 Lossy, as the prototype's skies are: --check compares the error against the prototype's desert sky.
 """
-import heapq, struct, sys
+import heapq, itertools, struct, sys
 
 SIZE = 512
 
@@ -71,11 +71,14 @@ def rgb565(c):
 
 def median_cut(vecs, k):
     """Split the cluster with the largest squared error along its widest dimension until k clusters."""
+    serial = itertools.count()
+
     def entry(idx):
         n = len(idx)
         mean = [sum(vecs[i][d] for i in idx) / n for d in range(12)]
         var = [sum((vecs[i][d] - mean[d]) ** 2 for i in idx) for d in range(12)]
-        return (-sum(var), id(idx), idx, mean, var)
+        # Never use id(idx): allocator addresses are not a reproducible tie-breaker.
+        return (-sum(var), next(serial), idx, mean, var)
     heap = [entry(list(range(len(vecs))))]
     while len(heap) < k and heap[0][0] < 0:
         _, _, idx, _, var = heapq.heappop(heap)
