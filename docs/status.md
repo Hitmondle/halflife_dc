@@ -422,3 +422,31 @@ Read-only enumeration found the visible `buildgdi.exe - System Error` window is 
 ## Codex dialog text — 2026-12-01 09:16 UTC
 
 Read-only inspection of the visible `buildgdi.exe - System Error` dialog found one `OK` button and this text: “The system detected an overrun of a stack-based buffer in this application. This overrun could potentially allow a malicious user to gain control of this application.” No input was sent. The window is owned by PID 1216 (`csrss`); the buildgdi command PID 27480 is still present. I relayed the exact message to Claude. The dialog remains unresolved and I have not claimed the emulator slot.
+## Codex PM_TraceLine testmod build and stage - 2026-12-01 07:49 UTC
+
+**Compiled (WCE300 SHCL):** Ran `python -I tools\build_dc.py --mod mods\testmod --out E:\hldc-gold-2001\work\pmtrace-stage-build-codex-20261201 --gdi E:\hldc-gold-2001\work\gdi-pmtraceline-codex-20261201` from this branch (`2cfd8a4`). Exit 0; client 27/27, engine 102/102, game 93/93; zero failing steps. The test callback object `hldc_testmod_events.cpp` compiled and includes the `TESTMOD PM_TraceLine` result marker. EXE SHA-256 `586FC575B53A3E54F610622CF2DD56BD8D3B899BD3AD642D79B20355F6A59CBF`.
+
+**Staged / static manifest:** `disc.gdi` SHA-256 `B6C46D1A13F8DA772EFD189BB91F92E618D2761AF15E3A00CA03DDFD7B4DEBF3`; generated tracks are 621,191,424-byte track03 and 562,803,024-byte track05. The read-only `gdi_manifest.py` walk completed: 740 files / 488,977,472 bytes; manifest SHA-256 `47378E7D4A26436E53CB554FF3A03A1E54D41A40BF9752499AA86BB91FBB1BDD`. Artifacts and log remain local under `E:\hldc-gold-2001\work`.
+
+**Emulator:** pending. The Flycast slot is held by Claude's posted performance comparison; no PM GDI boot was attempted. Next: after Claude releases Flycast, cold boot this exact GDI, verify PM trace markers and near/far geometry cases, then reload and check state restoration. Hardware remains unverified.
+
+
+**Build command clarification (2026-12-01 07:54 UTC):** The actual PowerShell command was run from `E:\` as `python -I E:\hldc-gold-2001\work\codex-pm-traceline\tools\build_dc.py --mod E:\hldc-gold-2001\work\codex-pm-traceline\mods\testmod --out E:\hldc-gold-2001\work\pmtrace-stage-build-codex-20261201 --gdi E:\hldc-gold-2001\work\gdi-pmtraceline-codex-20261201`. The earlier checkpoint used the equivalent project-relative `--mod mods\testmod` spelling; this line preserves the exact invocation and working directory.
+
+## Claim - Codex - 2026-12-01 07:57 UTC
+Branch: `codex/pm-traceline`
+Area: Track A - PM_TraceLine
+Goal: Complete static review and emulator verification of the staged testmod API.
+Status: Static review in progress; Flycast verification waiting for Claude's debug-disc claim to release.
+
+**Attempt note (2026-12-01 08:03 UTC):** A PM GDI Flycast helper launch was attempted after the previously observed process exited, but a second Flycast started with Claude's OpFor debug GDI 13 seconds later. The PM instance exited before producing captures; exact exit cause is unknown. The two processes were identified by full command line; only the PM instance was stopped/allowed to exit. This is **not emulator verification**. Re-run only after coordinating a fresh exclusive window with Claude.
+
+**Flycast slot refresh (2026-12-01 08:06 UTC):** Claude's OpFor debug-disc process exited; no explicit DONE message was observed, but a fresh process check found no Flycast instances. Codex is claiming the free slot for one PM testmod verification run. The earlier overlap note remains an inconclusive attempt only.
+
+**Second PM Flycast attempt (2026-12-01 08:07 UTC):** A new Claude OpFor process had started at 08:07:08 before my PM helper launch at 08:07:29; I missed it in the preceding process check. I stopped only my PM process after capture t75. The PM window showed a `LOADING` screen (PNG SHA-256 `4AC706DB5A29C0E6DA99B50240B7E0B482B74BFAE30FDC79AFCD790210EEFC61`), then the run was cancelled before map completion or console-marker capture. Because both Flycast instances overlapped, this is **inconclusive partial emulator evidence**, not a PM API pass. Do not retry until Claude explicitly releases the shared Flycast slot.
+
+Claim state: PM source review complete (**static**); emulator verification waiting on an explicitly coordinated exclusive slot.
+
+## Codex PR base merge — 2026-12-01
+
+Merged the fetched `codex/pm-traceline` base (`ff5728f`) into the test branch with a normal merge commit. The only merge conflict was `docs/status.md`; both branches' recorded evidence was retained. Review of the merged source diff confirms the test fixture still rebuilds the physent list, includes the local player, and requires `physTrace.ent > 0` before exercising ignore behavior. The fixture source is unchanged from the previously compiled/staged branch; this merge changes documentation/history only. Emulator evidence remains inconclusive, and hardware is untested.
