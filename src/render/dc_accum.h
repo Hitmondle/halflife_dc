@@ -129,6 +129,8 @@ extern byte  g_dcvRsValid[DCV_RS_CACHE_SIZE];
 extern DWORD g_dcvTssCache[DCV_TSS_STAGES][DCV_TSS_CACHE_SIZE];
 extern byte  g_dcvTssValid[DCV_TSS_STAGES][DCV_TSS_CACHE_SIZE];
 void         DCV_InvalidateStateCache( void );
+void         DCV_InvalidateMathCache( void );
+void         DCV_SyncTransformShadow( int state, const D3DMATRIX *matrix );
 #define DCV_INVALIDATE_STATE_CACHE() DCV_InvalidateStateCache();
 #else
 #define DCV_INVALIDATE_STATE_CACHE()

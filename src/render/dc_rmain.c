@@ -154,6 +154,9 @@ void DCV_BuildProjectionAndSetTransform(
 	m._43 *= scale;
 
 	dev->lpVtbl->SetTransform(dev, state, &m);
+#if HLDC_PERF
+	DCV_SyncTransformShadow((int)state, &m);
+#endif
 
 	if (state == D3DTRANSFORMSTATE_WORLD)
 		memcpy(r_world_matrix,    &m, sizeof(m));
@@ -388,8 +391,42 @@ changing their clip planes.
 */
 #define VIEWMODEL_ZNEAR		2.0f
 
+#if HLDC_PERF
+static void R_SetScaledPerspective( float scale )
+{
+	extern int	glwidth, glheight;
+	static float	s_lastFov = -1.0f;
+	static int	s_lastW = -1;
+	static int	s_lastH = -1;
+	static float	s_xmax;
+	static float	s_ymax;
+	float		fov;
+
+	fov = scr_fov_value;
+	if (fov < 1.0f || fov > 179.0f)
+		fov = 90.0f;
+
+	if (fov != s_lastFov || glwidth != s_lastW || glheight != s_lastH)
+	{
+		s_lastFov = fov;
+		s_lastW = glwidth;
+		s_lastH = glheight;
+		s_xmax = VIEWMODEL_ZNEAR * tan((fov * (float)M_PI) / 360.0f);
+		s_ymax = s_xmax * ((float)glheight / (float)glwidth);
+	}
+
+	DCV_Frustum(D3DTRANSFORMSTATE_PROJECTION, -s_xmax, s_xmax, -s_ymax, s_ymax,
+		VIEWMODEL_ZNEAR, gl_zmax.value, scale);
+	DCV_SetViewportDepthRange(dc_depthmin.value, dc_depthmax.value);
+}
+#endif
+
 void R_ApplyViewModelProjection( float zn )
 {
+#if HLDC_PERF
+	g_frustum_zn = zn;
+	R_SetScaledPerspective(dc_msw.value * (zn + 1.0f));
+#else
 	extern int	glwidth, glheight;
 	float		aspect, fov, fovy, xmin, xmax, ymin, ymax, msw, zf, znear;
 
@@ -415,6 +452,7 @@ void R_ApplyViewModelProjection( float zn )
 		znear, zf, msw);
 
 	DCV_SetViewportDepthRange(dc_depthmin.value, dc_depthmax.value);
+#endif
 }
 
 /*
@@ -427,6 +465,9 @@ scale.  Used by the passes that draw after the world has been submitted.
 */
 void R_ApplyViewProjection( void )
 {
+#if HLDC_PERF
+	R_SetScaledPerspective(dc_msv.value);
+#else
 	extern int	glwidth, glheight;
 	float		aspect, fov, fovy, xmin, xmax, ymin, ymax, zf, znear, scale;
 
@@ -451,10 +492,14 @@ void R_ApplyViewProjection( void )
 		znear, zf, scale);
 
 	DCV_SetViewportDepthRange(dc_depthmin.value, dc_depthmax.value);
+#endif
 }
 
 void R_ApplyDecalProjection( void )
 {
+#if HLDC_PERF
+	R_SetScaledPerspective(dc_msd.value);
+#else
 	extern int	glwidth, glheight;
 	float		aspect, fov, fovy, xmin, xmax, ymin, ymax, zf, znear, scale;
 
@@ -479,6 +524,7 @@ void R_ApplyDecalProjection( void )
 		znear, zf, scale);
 
 	DCV_SetViewportDepthRange(dc_depthmin.value, dc_depthmax.value);
+#endif
 }
 
 /*
@@ -558,6 +604,11 @@ void R_DrawSpriteModel( cl_entity_t* e )
 			DCV_SetColor(color.r, color.g, color.b, 255);
 			if (depthHack)
 			{
+#if HLDC_PERF
+				g_frustum_zn = -0.25f;
+				R_SetScaledPerspective(dc_msw.value * 0.75f);
+				projectionChanged = TRUE;
+#else
 				extern int	glwidth, glheight;
 				float		aspect, fov, fovy, xmax, ymax, msw, zf, znear;
 
@@ -575,6 +626,7 @@ void R_DrawSpriteModel( cl_entity_t* e )
 					znear, zf, msw);
 				DCV_SetViewportDepthRange(dc_depthmin.value, dc_depthmax.value);
 				projectionChanged = TRUE;
+#endif
 			}
 		}
 		else if (e->rendermode == kRenderGlow)
@@ -585,6 +637,11 @@ void R_DrawSpriteModel( cl_entity_t* e )
 			DCV_FlushApplyRenderState(D3DRENDERSTATE_ZWRITEENABLE, FALSE);
 			if (depthHack)
 			{
+#if HLDC_PERF
+				g_frustum_zn = -0.5f;
+				R_SetScaledPerspective(dc_msw.value * 0.5f);
+				projectionChanged = TRUE;
+#else
 				extern int	glwidth, glheight;
 				float		aspect, fov, fovy, xmax, ymax, msw, zf, znear;
 
@@ -602,6 +659,7 @@ void R_DrawSpriteModel( cl_entity_t* e )
 					znear, zf, msw);
 				DCV_SetViewportDepthRange(dc_depthmin.value, dc_depthmax.value);
 				projectionChanged = TRUE;
+#endif
 			}
 		}
 		else if (e->rendermode == kRenderTransAlpha)
@@ -610,6 +668,11 @@ void R_DrawSpriteModel( cl_entity_t* e )
 			DCV_SetColor(color.r, color.g, color.b, (int)(r_blend * 255.0f));
 			if (depthHack)
 			{
+#if HLDC_PERF
+				g_frustum_zn = -0.25f;
+				R_SetScaledPerspective(dc_msw.value * 0.75f);
+				projectionChanged = TRUE;
+#else
 				extern int	glwidth, glheight;
 				float		aspect, fov, fovy, xmax, ymax, msw, zf, znear;
 
@@ -627,6 +690,7 @@ void R_DrawSpriteModel( cl_entity_t* e )
 					znear, zf, msw);
 				DCV_SetViewportDepthRange(dc_depthmin.value, dc_depthmax.value);
 				projectionChanged = TRUE;
+#endif
 			}
 		}
 		else
@@ -674,6 +738,10 @@ void R_DrawSpriteModel( cl_entity_t* e )
 
 	if (projectionChanged)
 	{
+#if HLDC_PERF
+		g_frustum_zn = 0.0f;
+		R_SetScaledPerspective(dc_msw.value);
+#else
 		extern int	glwidth, glheight;
 		float		aspect, fov, fovy, xmax, ymax, msw, zf, znear;
 
@@ -690,6 +758,7 @@ void R_DrawSpriteModel( cl_entity_t* e )
 		DCV_Frustum(D3DTRANSFORMSTATE_PROJECTION, -xmax, xmax, -ymax, ymax,
 			znear, zf, msw);
 		DCV_SetViewportDepthRange(dc_depthmin.value, dc_depthmax.value);
+#endif
 	}
 }
 
@@ -913,6 +982,9 @@ void R_DrawViewModel( void )
 		return;
 	}
 
+#if HLDC_PERF
+		R_SetScaledPerspective(dc_msv.value);
+#else
 		DCV_SetTransform(D3DTRANSFORMSTATE_PROJECTION, &g_identityMatrix);
 		screenaspect = (float)glwidth / (float)glheight;
 		yfov = CalcFov(scr_fov_value, (float)glwidth, (float)glheight);
@@ -922,6 +994,7 @@ void R_DrawViewModel( void )
 			-screenaspect * ymax, screenaspect * ymax, -ymax, ymax,
 			znear, gl_zmax.value, dc_msv.value);
 		DCV_SetViewportDepthRange(dc_depthmin.value, dc_depthmax.value);
+#endif
 		DCV_SetTextureWrap();
 
 		switch (currententity->model->type)
@@ -984,6 +1057,10 @@ void R_DrawViewModel( void )
 			break;
 		}
 
+#if HLDC_PERF
+		r_depthslot = 0;
+		R_SetScaledPerspective(dc_msw.value);
+#else
 		DCV_SetTransform(D3DTRANSFORMSTATE_PROJECTION, &g_identityMatrix);
 		screenaspect = (float)glwidth / (float)glheight;
 		yfov = CalcFov(scr_fov_value, (float)glwidth, (float)glheight);
@@ -994,6 +1071,7 @@ void R_DrawViewModel( void )
 			-screenaspect * ymax, screenaspect * ymax, -ymax, ymax,
 			znear, gl_zmax.value, dc_msw.value);
 		DCV_SetViewportDepthRange(dc_depthmin.value, dc_depthmax.value);
+#endif
 		DCV_SetTextureClamp();
 }
 
@@ -1265,6 +1343,10 @@ void R_SetupGL( void )
 	DCV_SetViewport(glx + x, gly + y2, w, h);
 
 	g_frustum_zn = 0.0f;
+#if HLDC_PERF
+	r_depthslot = 0;
+	R_SetScaledPerspective(dc_msw.value);
+#else
 	DCV_SetTransform(D3DTRANSFORMSTATE_PROJECTION, &g_identityMatrix);
 
 	screenaspect = (float)glwidth / (float)glheight;
@@ -1276,6 +1358,7 @@ void R_SetupGL( void )
 		-screenaspect * ymax, screenaspect * ymax, -ymax, ymax,
 		VIEWMODEL_ZNEAR, gl_zmax.value, dc_msw.value);
 	DCV_SetViewportDepthRange(dc_depthmin.value, dc_depthmax.value);
+#endif
 
 	if (gl_cull.value)
 	{
@@ -1303,10 +1386,15 @@ void R_SetupGL( void )
 	DCV_TexState_Opaque();
 	DCV_SetTextureClamp();
 
+#if HLDC_PERF
+	DCV_GetTransform(D3DTRANSFORMSTATE_VIEW, &view);
+	_Multiply4dM(gWorldToScreen, (float *)&view, gProjectionMatrix);
+#else
 	DCV_GetTransform(D3DTRANSFORMSTATE_VIEW, &view);
 	DCV_GetTransform(D3DTRANSFORMSTATE_WORLD, &world);
 	_Multiply4dM((float *)&worldView, (float *)&world, (float *)&view);
 	_Multiply4dM(gWorldToScreen, (float *)&worldView, gProjectionMatrix);
+#endif
 }
 
 /*
@@ -1345,6 +1433,10 @@ void R_RenderScene( void )
 	R_MarkLeaves();	// done here so we know if we're in water
 	DCV_AddMeterTimed(0xffff0000);
 
+#if HLDC_PERF
+	g_frustum_zn = 0.0005f;
+	R_SetScaledPerspective(dc_msw.value * 1.0005f);
+#else
 	DCV_SetTransform(D3DTRANSFORMSTATE_PROJECTION, &g_identityMatrix);
 
 	aspect = (float)glwidth / (float)glheight;
@@ -1361,9 +1453,14 @@ void R_RenderScene( void )
 	DCV_Frustum(D3DTRANSFORMSTATE_PROJECTION, -xmax, xmax, -ymax, ymax,
 		znear, zfar, msw);
 	DCV_SetViewportDepthRange(dc_depthmin.value, dc_depthmax.value);
+#endif
 
 	R_DrawWorld();		// adds static entities to the list
 
+#if HLDC_PERF
+	g_frustum_zn = 0.0f;
+	R_SetScaledPerspective(dc_msw.value);
+#else
 	DCV_SetTransform(D3DTRANSFORMSTATE_PROJECTION, &g_identityMatrix);
 
 	aspect = (float)glwidth / (float)glheight;
@@ -1379,6 +1476,7 @@ void R_RenderScene( void )
 	DCV_Frustum(D3DTRANSFORMSTATE_PROJECTION, -xmax, xmax, -ymax, ymax,
 		znear, zfar, msw);
 	DCV_SetViewportDepthRange(dc_depthmin.value, dc_depthmax.value);
+#endif
 
 	DCV_AddMeterTimed(0xffffff00);
 

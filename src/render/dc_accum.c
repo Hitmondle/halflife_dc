@@ -41,11 +41,14 @@ DWORD g_dcvRsCache[DCV_RS_CACHE_SIZE];
 byte  g_dcvRsValid[DCV_RS_CACHE_SIZE];
 DWORD g_dcvTssCache[DCV_TSS_STAGES][DCV_TSS_CACHE_SIZE];
 byte  g_dcvTssValid[DCV_TSS_STAGES][DCV_TSS_CACHE_SIZE];
+static int s_studioTransformValid;
 
 void DCV_InvalidateStateCache( void )
 {
 	memset(g_dcvRsValid, 0, sizeof(g_dcvRsValid));
 	memset(g_dcvTssValid, 0, sizeof(g_dcvTssValid));
+	s_studioTransformValid = 0;
+	DCV_InvalidateMathCache();
 }
 #endif
 
@@ -165,6 +168,40 @@ void DCV_SetupStudioLighting( const float (*boneMatrices)[4][4], int count )
 
 	if (count != 0)
 	{
+#if HLDC_PERF
+		static D3DMATRIX s_cachedProj;
+		static D3DMATRIX s_cachedView;
+		static D3DMATRIX s_cachedWorld;
+
+		DCV_GetTransform(D3DTRANSFORMSTATE_PROJECTION, &projection);
+		DCV_GetTransform(D3DTRANSFORMSTATE_VIEW, &view);
+		DCV_GetTransform(D3DTRANSFORMSTATE_WORLD, &world);
+
+		if (!s_studioTransformValid ||
+			memcmp(&projection, &s_cachedProj, sizeof(D3DMATRIX)) != 0 ||
+			memcmp(&view, &s_cachedView, sizeof(D3DMATRIX)) != 0 ||
+			memcmp(&world, &s_cachedWorld, sizeof(D3DMATRIX)) != 0)
+		{
+			clip = g_identityMatrix;
+			clip._11 = 0.5f;
+			clip._22 = 0.5f;
+			clip._41 = 0.5f;
+			clip._42 = 0.5f;
+
+			if (memcmp(&world, &g_identityMatrix, sizeof(D3DMATRIX)) == 0)
+				_Multiply4dM((float *)&worldViewProjection, (float *)&view, (float *)&projection);
+			else
+			{
+				_Multiply4dM((float *)&worldView, (float *)&world, (float *)&view);
+				_Multiply4dM((float *)&worldViewProjection, (float *)&worldView, (float *)&projection);
+			}
+			_Multiply4dM((float *)&studioTransform, (float *)&worldViewProjection, (float *)&clip);
+			s_cachedProj = projection;
+			s_cachedView = view;
+			s_cachedWorld = world;
+			s_studioTransformValid = 1;
+		}
+#else
 		g_pD3DDevice->lpVtbl->GetTransform(g_pD3DDevice,
 			D3DTRANSFORMSTATE_PROJECTION, &projection);
 		g_pD3DDevice->lpVtbl->GetTransform(g_pD3DDevice,
@@ -181,6 +218,7 @@ void DCV_SetupStudioLighting( const float (*boneMatrices)[4][4], int count )
 		_Multiply4dM((float *)&worldView, (float *)&world, (float *)&view);
 		_Multiply4dM((float *)&worldViewProjection, (float *)&worldView, (float *)&projection);
 		_Multiply4dM((float *)&studioTransform, (float *)&worldViewProjection, (float *)&clip);
+#endif
 
 		xOffset = 0;
 		for (i = 0; i < count; i++)
