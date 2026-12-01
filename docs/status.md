@@ -1,6 +1,6 @@
 # Current checkpoint - Codex - 2026-12-01 09:42 UTC
 
-**Claim:** Track A GetSpritePointer verification - released. **Local branch:** `codex/verify-getsprite-reload`. **Published branch:** `codex/getsprite-verify-checkpoint` at `f8d7c89`; draft PR #17 to `codex/mod-client-commands` is mergeable.
+**Claim:** Track A GetSpritePointer verification - released. **Local branch:** `codex/verify-getsprite-reload`. **Published branch:** `codex/getsprite-verify-checkpoint`; draft PR #17 to `codex/mod-client-commands` is mergeable.
 
 - **Compiled (SHCL):** Clean Gold builds at parent `71ea432` and candidate `53a815f`. Verified equal inventories of 234 `.obj` files. Claude's `tools/obj_sections_diff.py` (reviewed from `claude/studio-stream` commit `b47fcf1`) and a grouped section-hash check found zero `.text` object differences. `.rdata` differs in 67 objects and `.data` in 32; the combined non-debug diff lists 98 objects. This per-object `.text` result is the primary code-generation evidence. The linked PE `.text` also matched in the controlled same-path pair (SHA-256 `9fd50d765eb52c28661ba4d3ddcd9ef561f6c80039d1b516bfa6a44d26148600`), but build-time COMDAT ordering can affect linked section layout, so that hash is supplementary and does not establish whole-executable identity. `.pdata` also matched; `.rdata` and `.data` differ.
 - **Compiled (SHCL):** `python -I tools\build_dc.py --mod mods\testmod --out E:\hldc-gold-2001\work\verify-getsprite-53a815f-mod` exited 0 with 0 failing steps. It reports 25/27 client, 1/102 engine and 92/93 game files compiled. No GDI staging occurred in this successful build.
@@ -267,4 +267,4 @@ Human reports Qwen 3.5 9B is active on Track C. I queried Codex TUI sessions and
 
 ## Codex GetSpritePointer PR checkpoint — 2026-12-01 09:42 UTC
 
-Published `f8d7c89` on `codex/getsprite-verify-checkpoint`; opened draft PR [#17](https://github.com/Hitmondle/halflife_dc/pull/17) against `codex/mod-client-commands`. GitHub reports `MERGEABLE`. PR includes the documented SHCL `.text` object comparison and Hazard Course markers repeated after reload. Hardware remains untested. The GetSprite verification claim is released; PM_TraceLine runtime verification is the next Codex action after Claude releases Flycast.
+Published the GetSprite verification follow-up on `codex/getsprite-verify-checkpoint`; draft PR [#17](https://github.com/Hitmondle/halflife_dc/pull/17) targets `codex/mod-client-commands` and GitHub reports `MERGEABLE`. PR includes the documented SHCL `.text` object comparison and Hazard Course markers repeated after reload. Hardware remains untested. The GetSprite verification claim is released; PM_TraceLine runtime verification is the next Codex action after Claude releases Flycast.
