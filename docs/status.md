@@ -461,3 +461,7 @@ After pushing merge commit `9bcb945`, GitHub reports PR #7 `MERGEABLE` with base
 **Emulator (inconclusive):** Started one Flycast process (PID 21972) against the already-staged PM testmod GDI at E:\hldc-gold-2001\work\gdi-pmtrace-ignore-codex-20261201\disc.gdi, after confirming no Flycast instance was active. Flycast remains running, but a full-screen capture saved at C:\hldc-gold-2001\work\pmtrace-windowonly-codex-20261201\resume-093203.png shows a black background covered by a Windows stack-buffer-overrun dialog titled buildgdi.exe - System Error. The dialog belongs to system PID 1216; Claude's buildgdi PID 27480 remains present. I did not dismiss the dialog or stop either process. No game screen, Hazard Course, PM marker, or reload was observed.
 
 **Action:** Holding the current Flycast slot until the modal is resolved/released; no second emulator was started. PM API result remains compiled + staged, emulator inconclusive, hardware untested. Screenshot is local-only and not committed.
+
+## Codex PM emulator slot release — 2026-12-01 09:38:37 UTC
+
+The single Codex Flycast attempt (PID 21972) remained behind the unrelated buildgdi stack-overrun modal and showed no game image or PM test markers. I stopped only this Codex-owned Flycast process to release the emulator for Claude's newly posted load-phase profiling claim. PM_TraceLine remains compiled/staged; emulator verification is inconclusive; hardware is untested.
