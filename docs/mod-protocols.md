@@ -17,6 +17,9 @@ Measured with `python -I tools\interface_gap.py <hlsdk-portable clone> opfor [--
 | `NEW_DLL_FUNCTIONS` | engine -> game | 5 | 0 | 0 |
 | `enginefuncs_t` | game -> engine | 161 | 120 | **122** (PRECACHE_EVENT, PLAYBACK_EVENT_FULL) |
 | `cl_enginefunc_t` | client -> engine | 131 | 49 | **87** (GetSpritePointer and PM_TraceLine; see below; static source count, checker not rerun) |
+| `NEW_DLL_FUNCTIONS` | engine -> game | 5 | 0 | **3** (`OnFreeEntPrivateData`, `GameShutdown`, `ShouldCollide`; STATIC) |
+| `enginefuncs_t` | game -> engine | 161 | 120 | **131** (+`PRECACHE_EVENT`, `PLAYBACK_EVENT_FULL`, `AddServerCommand`, `CheckParm`, `GetFileSize`, `Cvar_DirectSet`, `GetPlayerAuthId`, `SetGroupMask`, `SetFatPVS`, `SetFatPAS`, `CheckVisibility`; STATIC) |
+| `cl_enginefunc_t` | client -> engine | 131 | 49 | **85**, all filled in the table (see below) |
 | `event_api` | client -> engine | 27 | 0 | **27** (all; see below) |
 | `efx_api` (temp entities) | client -> engine | 78 | 65 | 65 |
 | `tri_api` | client -> engine | 19 | 4 | 4 |
@@ -82,6 +85,10 @@ header. The test command in the Hazard Course map script checks the adapter thro
 values; this port deliberately follows the earlier WON-era header for its initial compatibility
 target. The 1999-2000 declaration is in the [P4 HL `pm_defs.h`](https://swarm.workshop.perforce.com/files/guest/samwise/p4hl/src/pm_shared/pm_defs.h?v=1); the later order is in [ValveSoftware/halflife `pm_defs.h`](https://github.com/ValveSoftware/halflife/blob/master/pm_shared/pm_defs.h). Do not pass these values as `PM_PlayerMove` trace flags. `ANYVISIBLE` builds a bounded trace list from current rendered entities (including temporary render-only and non-solid modeled entities) plus world; the result pointer is overwritten by the next call. No reference implementation code was copied.
 
+## Added (STATIC, target compile/runtime pending): `NEW_DLL_FUNCTIONS` & single-player `enginefuncs_t` (`src/engine/hldc_svapi.c`)
+- **`NEW_DLL_FUNCTIONS`** (`OnFreeEntPrivateData`, `GameShutdown`, `ShouldCollide`): `NEW_DLL_FUNCTIONS` struct declared in `src/engine/eiface.h` under `HLDC_MODS`; registered via `HLDC_RegisterNewDLLFunctions` (compatible with `HLDC_FULLGAME` glue `GetNewDLLFunctions` and source mods). Dispatched from `FreeEntPrivateData` (`pr_edict.c`), `Host_Shutdown` (`host.c`), `SV_ClipToLinks`/`SV_TouchLinks` (`world.c`), and `SV_PushMove`/`SV_PushRotate` (`sv_phys.c`). Defaults to no-op / collide (`1`) when unregistered.
+- **Single-player `enginefuncs_t` helpers** (`PF_AddServerCommand`, `PF_CheckParm`, `PF_GetFileSize`, `PF_Cvar_DirectSet`, `PF_GetPlayerAuthId`, `PF_SetGroupMask` + `groupinfo` filtering in `world.c` reset on map load, `PF_SetFatPVS`, `PF_SetFatPAS` via `CM_LeafPAS`, `PF_CheckVisibility` via `leafnums` / `CM_HeadnodeVisible`): compiled into `host.c` via `hldc_events.c` only when `HLDC_MODS` is set, and exposed in `src/halflife/enginecallback.h`.
+
 ## Next, in order of how many mods need it
 1. Remaining `cl_enginefunc_t` members: mostly VGUI, Steam/tracker, career/tutor, mouse/filter; the useful ones
    (CL_CreateVisibleEntity, pfnDrawString, LoadMapSprite) as mods need them. `PM_TraceLine` is implemented;
@@ -90,10 +97,9 @@ target. The 1999-2000 declaration is in the [P4 HL `pm_defs.h`](https://swarm.wo
    `lastSpawnCount` so `SPR_UnloadStale` keeps the image while the mod holds the handle. Invalid
    handles (0 / out of range / empty slot) return NULL.
 2. `efx_api` remainder (13) and `tri_api` (15): custom effects and HUD triangles.
-3. `NEW_DLL_FUNCTIONS`: OnFreeEntPrivateData, GameShutdown, ShouldCollide (engine calls them when present).
-4. `enginefuncs_t` remainder that single-player mods use: Cvar_DirectSet, AddServerCommand, GetPlayerAuthId
-   ("LOOPBACK"), CheckParm, GetFileSize, SetGroupMask/groupinfo, Get/SetPhysicsKeyValue, SequenceGet/
-   PickSentence, CreateInstancedBaseline, SetFatPVS/PAS/CheckVisibility.
+3. `NEW_DLL_FUNCTIONS` multiplayer cvar queries (`pfnCvarValue`/`pfnCvarValue2`) only if multiplayer mods need them.
+4. `enginefuncs_t` remainder that single-player mods use: Get/SetPhysicsKeyValue, SequenceGet/PickSentence,
+   CreateInstancedBaseline.
 5. `DLL_FUNCTIONS` prediction/networking members (AddToFullPack, UpdateClientData, GetWeaponData, CmdStart/End,
    RegisterEncoders + Delta*): only needed with client-side prediction and delta networking, which the DC engine
    does not have; mods work without them (server-authoritative weapons, events as above).

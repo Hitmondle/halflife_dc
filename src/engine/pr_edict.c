@@ -647,6 +647,10 @@ void FreeEntPrivateData( edict_t* pEdict )
 {
 	if (pEdict->pvPrivateData)
 	{
+#if HLDC_MODS
+		extern void HLDC_OnFreeEntPrivateData( edict_t *pEnt );
+		HLDC_OnFreeEntPrivateData(pEdict);
+#endif
 		free(pEdict->pvPrivateData);
 		ed_private_frees++;
 	}

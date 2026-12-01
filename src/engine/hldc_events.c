@@ -27,6 +27,7 @@
 
 #include "event_args.h"
 #include "event_flags.h"
+#include "hldc_svapi.h"
 
 #define HLDC_EV_NAME		0
 #define HLDC_EV_FIRE		1
@@ -44,6 +45,7 @@ static const char	*sv_event_names[HLDC_MAX_EVENTS];
 void SV_ClearEventPrecache( void )
 {
 	memset((void *)sv_event_names, 0, sizeof(sv_event_names));
+	HLDC_ResetGroupMask();
 }
 
 /* Game code passes string literals that live as long as the EXE, so the name is kept by pointer. */
@@ -711,3 +713,5 @@ void CL_FireEvents( void )
 		ev->index = 0;
 	}
 }
+
+#include "hldc_svapi.c"

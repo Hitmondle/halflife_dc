@@ -4,6 +4,9 @@
 #include "pr_edict.h"
 #include "sv_proto.h"
 #include "r_studio.h"
+#if HLDC_MODS
+#include "hldc_svapi.h"
+#endif
 
 /*
 
@@ -362,6 +365,10 @@ void SV_TouchLinks( edict_t* ent, areanode_t* node )
 			continue;
 		if (touch->v.solid != SOLID_TRIGGER)
 			continue;
+#if HLDC_MODS
+		if (!HLDC_CheckGroupMask(touch))
+			continue;
+#endif
 		if (ent->v.absmin[0] > touch->v.absmax[0]
 			|| ent->v.absmin[1] > touch->v.absmax[1]
 			|| ent->v.absmin[2] > touch->v.absmax[2]
@@ -391,6 +398,10 @@ void SV_TouchLinks( edict_t* ent, areanode_t* node )
 				continue;
 		}
 
+#if HLDC_MODS
+		if (!HLDC_ShouldCollide(touch, ent))
+			continue;
+#endif
 		gGlobalVariables.time = sv.time;
 		DispatchTouch(touch, ent);
 	}
@@ -1187,6 +1198,12 @@ void SV_ClipToLinks( areanode_t* node, moveclip_t* clip )
 			if (clip->passedict->v.owner == touch)
 				continue; // don't clip against owner
 		}
+#if HLDC_MODS
+		if (!HLDC_CheckGroupMask(touch))
+			continue;
+		if (clip->passedict && !HLDC_ShouldCollide(touch, clip->passedict))
+			continue;
+#endif
 
 		if (touch->v.flags & FL_MONSTER)
 			trace = SV_ClipMoveToEntity(touch, clip->start, clip->mins2, clip->maxs2, clip->end);
