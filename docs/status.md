@@ -408,9 +408,16 @@ The separate `codex/cdi-control` mastering log contains the earlier over-strong 
 
 ## Test-design caveat — preserve WinCE IP.BIN semantics — 2026-12-01
 
-The public [Dreamcast-Projects/makeip README](https://github.com/Dreamcast-Projects/makeip) says its generic homebrew IP.BIN should have the WinCE device-information bit cleared. Do not substitute a generic homebrew IP.BIN for the control's existing SDK WinCE IP.BIN in the session-patch experiment: that would change the WinCE flag and bootstrap implementation at once. Keep the existing WinCE IP.BIN and `0WINCEOS.BIN` fixed, patch only the IP.BIN self-boot/session data using a compatible BINHACK-style method, and review the exact byte diff before booting. This is static guidance, not a tested result.
+The public [Dreamcast-Projects/makeip README](https://github.com/Dreamcast-Projects/makeip) says its generic homebrew IP.BIN should have the WinCE device-information bit cleared. Do not substitute a generic homebrew IP.BIN for the control's SDK WinCE IP.BIN: that changes the WinCE flag and bootstrap at once. Historical procedures disagree on whether a WinCE boot image needs conversion: Echelon 2000 says BINHACK leaves `0WINCEOS.BIN` untouched, while the later [Self-BooTDATA README](https://github.com/esc0rtd3w/dreamcast-tools/blob/master/selfboot/Self-BooTDATA%20Pack/README.txt) says WinCE support is untested and its WinCE path runs `bincon` on that file. Keep an IP.BIN-only patch experiment separate from any full WinCE/BINCON experiment, and inspect exact diffs/hashes for both.
 
 
 ## Correction — BINHACK versus IPINS roles — 2026-12-01
 
 The earlier test note conflated BINHACK and IPINS. In the cited Echelon workflow, BINHACK modifies the IP.BIN for self-boot purposes (while preserving a WinCE executable); IPINS then installs that IP.BIN into the ISO. xorriso `-G` already installs the 32 KiB generic boot image into the first 32 KiB of the ISO, so the current recipe's absence of IPINS alone is not a useful hypothesis. The remaining testable difference is whether the IP.BIN itself needs BINHACK's MIL-CD/session patch. This correction supersedes the earlier wording. Static source/manual review only; no tool execution or boot test.
+
+
+## Correction — later WinCE self-boot tool has a separate conversion path — 2026-12-01
+
+The public [Self-BooTDATA README](https://github.com/esc0rtd3w/dreamcast-tools/blob/master/selfboot/Self-BooTDATA%20Pack/README.txt) explicitly calls its WinCE support untested. Its [AUTO.BINHACK batch file](https://github.com/esc0rtd3w/dreamcast-tools/blob/master/selfboot/Self-BooTDATA%20Pack/Utilities/AUTO.BINHACK/AUTO.BINHACK.bat) defaults to a 45000-LBA/Data-Data patch; for a `0WINCEOS.BIN` boot it invokes `bincon`, runs BINHACK, then adjusts WinCE/VGA fields in the generated `IP.HAK`. The wrapper builds a two-data-session NRG and is not the same as the current Audio/Data CDI. Thus this source supplies a candidate legacy procedure, not validation that its WinCE conversion works or that its layout applies to our CDI.
+
+**Revised test plan:** Keep two isolated controls on copies of the known WinCE image: (1) patch only the existing SDK IP.BIN for the exact Audio/Data session while keeping `0WINCEOS.BIN` byte-identical; (2) only if needed, reproduce the later full WinCE/BINCON path as a distinct experiment, recording both file diffs and its actual session geometry. Do not combine the two hypotheses or import the legacy binaries into the game repository. Neither variant has been run locally; static only.
