@@ -573,3 +573,9 @@ Candidate CDI and captures are local-only under `C:\hldc-codex-bincon-cdi-202612
 
 
 **Input follow-up (emulator, 2026-12-01):** A SendInput Down/Up trial yielded a capture with the Internet Explorer row highlighted, but the observed UI change lagged the key events, so the exact event-to-capture association is uncertain. A corrected repeat with 1-second Down/Up calls, a 1-second Enter on Normal Mode, and a separate X key/controller-A attempt did not produce a visible transition from the default loader menu through t=120. Captures confirm the loader screen remains visible; no DCWin desktop is claimed. This is an input-selection limitation in this experiment, not evidence that the CDI returned to BIOS. Candidate media remains local and unchanged.
+
+## Codex static review — DCWin Loader activation — 2026-12-01 09:19 UTC
+
+**Static:** Inspected the local DCWin loader source at `shell/dcwboot.c:122-128,329-368`. Enter/A invokes Normal Mode; `LaunchShell` shuts down graphics, tries `CreateProcessW("\\Windows\\dcshell.exe")`, then `CreateProcessW("dcshell.exe")`. Both return values are ignored, and `Choose` exits the menu regardless. If both launches fail, the loader offers no diagnostic or retry. This could explain an unchanged/frozen loader after activation; it does not explain a return to BIOS. No source was changed and no build/emulator/hardware evidence was produced.
+
+**Coordination:** Asked Qwen/Atomic to verify Windows CE `CreateProcess` semantics and review whether the local DCWin source needs failure-visible retry behavior. The exact CDI desktop transition remains unverified. Shared Flycast stays unavailable until Claude resolves/releases the buildgdi stack-overrun dialog.
