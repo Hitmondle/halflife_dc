@@ -8,6 +8,9 @@
 #include "dc_draw.h"
 #include "dc_accum.h"
 #include <shintr.h>
+#if HLDC_PERF
+#include <shsgintr.h>
+#endif
 
 #pragma intrinsic(fabsf)
 
@@ -257,10 +260,21 @@ void RotatePointAroundAxisByDegrees( vec_t* dst, const vec_t* dir, const vec_t* 
 	memset(zrot, 0, sizeof(zrot));
 	zrot[0][0] = zrot[1][1] = zrot[2][2] = 1.0F;
 
+#if HLDC_PERF
+	{
+		float s, c;
+		_SinCosA(&s, &c, DEG2RAD(degrees));
+		zrot[0][0] = c;
+		zrot[0][1] = s;
+		zrot[1][0] = -s;
+		zrot[1][1] = c;
+	}
+#else
 	zrot[0][0] = cos(DEG2RAD(degrees));
 	zrot[0][1] = sin(DEG2RAD(degrees));
 	zrot[1][0] = -sin(DEG2RAD(degrees));
 	zrot[1][1] = cos(DEG2RAD(degrees));
+#endif
 
 	R_ConcatRotations(m, zrot, tmpmat);
 	R_ConcatRotations(tmpmat, im, rot);

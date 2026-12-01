@@ -4,6 +4,9 @@
 #include "quakedef.h"
 #include "winquake.h"
 #include "dc_accum.h"
+#if HLDC_PERF
+#include <shsgintr.h>
+#endif
 
 
 D3DMATRIX	g_matWorld;
@@ -341,8 +344,12 @@ void DCV_Rotate( int state, float angle, float x, float y, float z )
 		DCV_FlushInline();
 
 	rad = angle * 3.141592654f / 180.0f;
+#if HLDC_PERF
+	_SinCosA(&s, &c, rad);
+#else
 	c = cos(rad);
 	s = sin(rad);
+#endif
 
 	m[5]  = c;
 	m[10] = c;
