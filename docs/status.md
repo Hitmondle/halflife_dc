@@ -136,3 +136,14 @@ Branch: `codex/poke646-lump-audit`
 Area: Track A / mod-only decal WAD cache safety
 Goal: Guard WAD directory, lump, cache-index and mip-palette bounds behind `HLDC_MODS`, preserving the Gold path.
 Status: in progress
+
+### Codex implementation checkpoint — mod decal WAD bounds — 2026-12-01
+The `HLDC_MODS` path now validates file-backed and custom WAD directory extents before iterating them, checks lump indices and file extents before cache reads, requires complete reads, and passes the selected payload size into `Draw_MiptexTexture`. That callback validates mip dimensions, sequential mip offsets and the complete 770-byte palette tail before dereferencing palette data. Gold preprocessing retains the original code path. The original `MnemoAllocDbg` site IDs are pinned to their baseline values so guarded insertions cannot alter Gold's allocator tags.
+
+**Evidence — compiled:** WCE300 SHCL/WCE212 LINK Gold baseline and candidate builds each completed 234 files with zero failures. The project object-section comparator reports no difference in `decals.obj`; section-by-section comparison found no `.text` differences in any object. Only `.data` differs in `host.obj` and `host_cmd.obj` (build-time `__TIME__` data). WCE300 SHCL testmod build completed 236 files with zero failures. Logs and generated executables are local under `E:\hldc-gold-2001\work\cacheida`, `cacheidb`, and `cachemodtst`.
+
+**Evidence not yet available:** no test against malformed-WAD fixtures, no Poke646 asset/runtime reproduction, no Flycast boot of this patch, and no hardware test. The captured Poke646 folder does not contain its `decals.wad`; Claude's exact AV trace is still requested. Keep this PR draft pending independent review and Poke646 runtime validation.
+
+Claim status: implementation and SHCL build checks complete; Poke646 emulator verification pending.
+
+Compiler log note: the builds emitted warnings in unrelated existing `parsemsg.cpp`/`vector.h` code; the mod build also reports existing `hldc_clapi.c` function-pointer and `hldc_events.c` declaration warnings. No warning entry names `src/render/decals.c` or `src/engine/draw.h`.
