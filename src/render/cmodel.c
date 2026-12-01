@@ -87,11 +87,19 @@ void CM_DecompressPVS( byte* in, byte* decompressed, int byteCount )
 		{
 			c = in[1];
 			in += 2;
+#if HLDC_PERF
+			if (c)
+			{
+				memset(out, 0, c);
+				out += c;
+			}
+#else
 			while (c)
 			{
 				*out++ = 0;
 				c--;
 			}
+#endif
 		}
 	} while (out < end);
 }
