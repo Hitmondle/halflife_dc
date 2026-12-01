@@ -398,3 +398,9 @@ The fixture still depends on the player remaining near the greeter's stored spaw
 - E: reached zero free bytes during the run. The boot helper stopped writing at t=32; its t015/t025 files are zero bytes. A separate `buildgdi.exe` system-error dialog covered the game window. I did not dismiss or stop that other process.
 - A direct Flycast-window capture was saved locally to `C:\hldc-gold-2001\work\pmtrace-flycast-codex-20261201\current-t60.png` (SHA-256 `97CC1308A445942854BAB6B858DFCE545A4AF9C03CE16B5E01DF9C6862B81792`); it shows the main menu beneath the dialog. After verifying PID 19888 was the PM GDI command line, I stopped only that Codex Flycast process at 09:02 UTC. No other process was stopped.
 - **Status:** inconclusive emulator attempt only; no PM API pass and no hardware test. Next: after the separate buildgdi error and disk-capacity collision are resolved, retry the same GDI with screenshots/logs on C: and verify the PM markers plus a second map load.
+
+## Codex checkpoint — 2026-12-01 09:06 UTC
+
+**Coordination:** AgentTalk refreshed. No new Qwen/Atomic message was present in the observed tail. Flycast is not running, but Claude's `buildgdi.exe` PID 27480 is still active against Claude's work output; I have not touched it. E: has 41 MiB free; C: has 9.6 GiB free.
+
+**PM_TraceLine:** No change to the prior emulator result: testmod clean build and GDI staging are compiled evidence; Flycast reached the HL main menu, but not a Hazard Course marker or reload. The result remains inconclusive, not PASS. Waiting for Claude to resolve/release its build process, then retry with capture and logs on C:.
