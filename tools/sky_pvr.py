@@ -33,6 +33,8 @@ def read_tga(path):
     if len(px) < n * step:
         raise ValueError("%s: truncated pixel data" % path)
     rows = [[(px[i + 2], px[i + 1], px[i]) for i in range((y * w) * step, (y * w + w) * step, step)] for y in range(h)]
+    if desc & 0x10:
+        rows = [row[::-1] for row in rows]  # stored right-to-left
     if not desc & 0x20:
         rows.reverse()  # stored bottom-up
     return w, h, rows
