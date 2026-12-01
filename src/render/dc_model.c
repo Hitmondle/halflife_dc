@@ -2027,6 +2027,43 @@ to the ordinary lump loader, and released again before the next one starts.
 Mod_LoadEntitiesChunk
 =================
 */
+#if HLDC_PERF
+static int s_bspChunkHnd[3] = { 0, 0, -1 };
+static int s_bspChunkLen = 0;
+
+static void Mod_ReadBspChunk( char* path, byte* dest, int offset, int length )
+{
+	if (!dest || !length)
+		return;
+
+	if (s_bspChunkHnd[2] != -1)
+	{
+		int readlen = length;
+
+		if (s_bspChunkLen < offset + readlen)
+			readlen = s_bspChunkLen - offset;
+		if (readlen > 0)
+		{
+			Sys_FileSeek(s_bspChunkHnd[2], s_bspChunkHnd[0] + offset);
+			Sys_FileRead(s_bspChunkHnd[2], dest, readlen);
+		}
+		return;
+	}
+
+	COM_LoadFileChunk(path, dest, offset, length);
+}
+
+static void Mod_CloseBspChunk( void )
+{
+	if (s_bspChunkHnd[2] != -1)
+	{
+		COM_CloseFile(s_bspChunkHnd[0], s_bspChunkHnd[1], s_bspChunkHnd[2]);
+		s_bspChunkHnd[2] = -1;
+		s_bspChunkLen = 0;
+	}
+}
+#endif
+
 qboolean Mod_LoadEntitiesChunk( char* path, dheader_t* header )
 {
 	byte*		buf;
@@ -2036,8 +2073,13 @@ qboolean Mod_LoadEntitiesChunk( char* path, dheader_t* header )
 	if (!buf)
 		return FALSE;
 
+#if HLDC_PERF
+	Mod_ReadBspChunk(path, buf, header->lumps[LUMP_ENTITIES].fileofs,
+		(header->lumps[LUMP_ENTITIES].filelen + 31) & ~31);
+#else
 	COM_LoadFileChunk(path, buf, header->lumps[LUMP_ENTITIES].fileofs,
 		(header->lumps[LUMP_ENTITIES].filelen + 31) & ~31);
+#endif
 	mod_base = buf - header->lumps[LUMP_ENTITIES].fileofs;
 
 	if (!header->lumps[LUMP_ENTITIES].filelen)
@@ -2085,7 +2127,11 @@ qboolean Mod_LoadVisibilityChunk( char* path, dheader_t* header )
 	if (!buf)
 		return FALSE;
 
+#if HLDC_PERF
+	Mod_ReadBspChunk(path, buf, header->lumps[LUMP_VISIBILITY].fileofs, (header->lumps[LUMP_VISIBILITY].filelen + 31) & ~31);
+#else
 	COM_LoadFileChunk(path, buf, header->lumps[LUMP_VISIBILITY].fileofs, (header->lumps[LUMP_VISIBILITY].filelen + 31) & ~31);
+#endif
 	mod_base = buf - header->lumps[LUMP_VISIBILITY].fileofs;
 
 	if (!header->lumps[LUMP_VISIBILITY].filelen)
@@ -2114,7 +2160,11 @@ qboolean Mod_LoadLightingChunk( char* path, dheader_t* header )
 	if (!buf)
 		return FALSE;
 
+#if HLDC_PERF
+	Mod_ReadBspChunk(path, buf, header->lumps[LUMP_LIGHTING].fileofs, (header->lumps[LUMP_LIGHTING].filelen + 31) & ~31);
+#else
 	COM_LoadFileChunk(path, buf, header->lumps[LUMP_LIGHTING].fileofs, (header->lumps[LUMP_LIGHTING].filelen + 31) & ~31);
+#endif
 	mod_base = buf - header->lumps[LUMP_LIGHTING].fileofs;
 
 	if (!header->lumps[LUMP_LIGHTING].filelen)
@@ -2153,7 +2203,11 @@ qboolean Mod_LoadWorldChunk( char* path, int lumpnum, dheader_t* header )
 	if (!buf)
 		return FALSE;
 
+#if HLDC_PERF
+	Mod_ReadBspChunk(path, buf, l->fileofs, (l->filelen + 31) & ~31);
+#else
 	COM_LoadFileChunk(path, buf, l->fileofs, (l->filelen + 31) & ~31);
+#endif
 	mod_base = buf - l->fileofs;
 
 	switch (lumpnum)
@@ -2277,11 +2331,22 @@ model_t* Mod_LoadModelWorldPiecewise( model_t* mod, qboolean crash )
 	mod->type = mod_brush;
 	mod->needload = NL_PRESENT;
 
+#if HLDC_PERF
+	s_bspChunkHnd[0] = 0;
+	s_bspChunkHnd[1] = 0;
+	s_bspChunkHnd[2] = -1;
+	s_bspChunkLen = COM_OpenFile(mod->name, s_bspChunkHnd);
+	Mod_ReadBspChunk(mod->name, (byte*)&header, 0, sizeof(header));
+#else
 	COM_LoadFileChunk(mod->name, (byte*)&header, 0, sizeof(header));
+#endif
 
 	version = LittleLong(header.version);
 	if (version != Q1BSP_VERSION && version != BSPVERSION)
 	{
+#if HLDC_PERF
+		Mod_CloseBspChunk();
+#endif
 		Sys_Error("Mod_LoadModelWorldPiecewise: %s has wrong version number (%i should be %i)",
 			mod->name, version, BSPVERSION);
 	}
@@ -2292,6 +2357,69 @@ model_t* Mod_LoadModelWorldPiecewise( model_t* mod, qboolean crash )
 	for (i = 0; i < sizeof(dheader_t) / 4; i++)
 		((int*)&header)[i] = LittleLong(((int*)&header)[i]);
 
+#if HLDC_PERF
+	if (!Mod_LoadEntitiesChunk(mod->name, &header))
+		goto fail_bsp;
+	CL_SetProgressName("Loaded world entities");
+
+	if (!Mod_LoadWorldChunk(mod->name, LUMP_TEXTURES, &header))
+		goto fail_bsp;
+	CL_SetProgressName("Loaded world textures");
+
+	if (!Mod_LoadWorldChunk(mod->name, LUMP_VERTEXES, &header))
+		goto fail_bsp;
+	CL_SetProgressName("Loaded world vertices");
+
+	if (!Mod_LoadWorldChunk(mod->name, LUMP_EDGES, &header))
+		goto fail_bsp;
+	CL_SetProgressName("Loaded world edges");
+
+	if (!Mod_LoadWorldChunk(mod->name, LUMP_SURFEDGES, &header))
+		goto fail_bsp;
+	CL_SetProgressName("Loaded world surfedges");
+
+	if (!Mod_LoadLightingChunk(mod->name, &header))
+		goto fail_bsp;
+	CL_SetProgressName("Loaded world lighting");
+
+	if (!Mod_LoadWorldChunk(mod->name, LUMP_PLANES, &header))
+		goto fail_bsp;
+	CL_SetProgressName("Loaded world planes");
+
+	if (!Mod_LoadWorldChunk(mod->name, LUMP_TEXINFO, &header))
+		goto fail_bsp;
+	CL_SetProgressName("Loaded world texinfo");
+
+	if (!Mod_LoadWorldChunk(mod->name, LUMP_FACES, &header))
+		goto fail_bsp;
+	CL_SetProgressName("Loaded world faces");
+
+	if (!Mod_LoadWorldChunk(mod->name, LUMP_MARKSURFACES, &header))
+		goto fail_bsp;
+	CL_SetProgressName("Loaded world marksurfs");
+
+	if (!Mod_LoadVisibilityChunk(mod->name, &header))
+		goto fail_bsp;
+	CL_SetProgressName("Loaded world visibility");
+
+	if (!Mod_LoadWorldChunk(mod->name, LUMP_LEAFS, &header))
+		goto fail_bsp;
+	CL_SetProgressName("Loaded world leaves");
+
+	if (!Mod_LoadWorldChunk(mod->name, LUMP_NODES, &header))
+		goto fail_bsp;
+	CL_SetProgressName("Loaded world nodes");
+
+	if (!Mod_LoadWorldChunk(mod->name, LUMP_CLIPNODES, &header))
+		goto fail_bsp;
+	CL_SetProgressName("Loaded world clipnodes");
+
+	if (!Mod_LoadWorldChunk(mod->name, LUMP_MODELS, &header))
+		goto fail_bsp;
+	CL_SetProgressName("Loaded world models");
+
+	Mod_CloseBspChunk();
+#else
 	if (!Mod_LoadEntitiesChunk(mod->name, &header))
 		return NULL;
 	CL_SetProgressName("Loaded world entities");
@@ -2351,6 +2479,7 @@ model_t* Mod_LoadModelWorldPiecewise( model_t* mod, qboolean crash )
 	if (!Mod_LoadWorldChunk(mod->name, LUMP_MODELS, &header))
 		return NULL;
 	CL_SetProgressName("Loaded world models");
+#endif
 
 	Mod_MakeHull0();
 
@@ -2397,6 +2526,12 @@ model_t* Mod_LoadModelWorldPiecewise( model_t* mod, qboolean crash )
 	CL_SetProgressName("Set up world submodels");
 
 	return world;
+
+#if HLDC_PERF
+fail_bsp:
+	Mod_CloseBspChunk();
+	return NULL;
+#endif
 }
 
 /*
