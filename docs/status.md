@@ -585,3 +585,10 @@ Correction to the preceding checkpoint: an initial flag-only attempt exited befo
 
 
 **Claim update:** the isolated boot-cause comparison is complete and released. Evidence supports the OS flag as sufficient to reach the DCWin Loader. Desktop selection remains a separate open task; no CD-R mastering/burn claim is made.
+
+
+## Codex evidence correction - flag-only CDI - 2026-12-01 07:37 UTC
+
+**Supersedes the preceding flag-only loader claim.** The t=30/t=75 Loader screenshots previously attributed to the flag-only run were actually found in the combined BINCON run directory (`boot-wince-bincon-codex-20261201`); they are not evidence for the flag-only CDI. The actual flag-only candidate is CDI SHA-256 `3CCFE4D3CFA96DC07F319DDE1F1C64C27B307924137960E25715D91A2E42EB0D`. Fresh cold boots using Flycast SHA-256 `F41C1A4243274CAF9A183114BD610407835521A011A48B18326E5E957E6F4E6B` and the established reference BIOS/profile show early progression, then process exit: one capture at t=12 showed the Windows CE splash (SHA-256 `FCCC59063D6EFFCA7E397AC9B7FE18D50FCA6A0CB9CAA3B90DC4D0C270C21456`), and a t=13 capture showed the Half-Life title/Press Start screen (SHA-256 `C8ACD1D8CAEC5E8CE08A3CEC5B0105C8A5245033E0D096D1A349493CC222E55B`). The helper observed Flycast exit code 0 before t=14. A separate t=12 capture showed an exception/debug overlay; its cause is unknown. Captures are under `E:\hldc-gold-2001\work\boot-wince-flagonly-lastsecond-codex-20261201` and the repeat directory.
+
+Interpretation: the flag-only CDI did **not** demonstrate a stable DCWin Loader or Windows CE desktop. It did reach the Half-Life title briefly before Flycast exited. The earlier conclusion that the OS flag alone is sufficient to reach the DCWin Loader is withdrawn. The combined BINCON candidate's stable DCWin Loader remains valid for that combined image only; the payload-only candidate's BIOS result remains as previously recorded. Do not select or burn a master from the flag-only result. Next: diagnose why Flycast exits after this transient title, independently verify exact CDI contents/boot path, and reach a stable desktop/loader before CD-R mastering.
