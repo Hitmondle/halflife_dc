@@ -61,15 +61,25 @@ static void EV_HLDCTest( struct event_args_s *args )
 		if ( trace ) anyTrace = *trace; else memset( &anyTrace, 0, sizeof(anyTrace) );
 		ev->EV_PlayerTrace( start, end, PM_STUDIO_BOX, -1, &after );
 		restored = before.allsolid == after.allsolid && before.startsolid == after.startsolid
+			&& before.inopen == after.inopen && before.inwater == after.inwater
+			&& before.ent == after.ent && before.hitgroup == after.hitgroup
 			&& fabs( before.fraction - after.fraction ) < 0.001f
 			&& fabs( before.endpos[0] - after.endpos[0] ) < 0.01f
 			&& fabs( before.endpos[1] - after.endpos[1] ) < 0.01f
-			&& fabs( before.endpos[2] - after.endpos[2] ) < 0.01f;
+			&& fabs( before.endpos[2] - after.endpos[2] ) < 0.01f
+			&& fabs( before.plane.dist - after.plane.dist ) < 0.01f
+			&& fabs( before.plane.normal[0] - after.plane.normal[0] ) < 0.001f
+			&& fabs( before.plane.normal[1] - after.plane.normal[1] ) < 0.001f
+			&& fabs( before.plane.normal[2] - after.plane.normal[2] ) < 0.001f
+			&& fabs( before.deltavelocity[0] - after.deltavelocity[0] ) < 0.001f
+			&& fabs( before.deltavelocity[1] - after.deltavelocity[1] ) < 0.001f
+			&& fabs( before.deltavelocity[2] - after.deltavelocity[2] ) < 0.001f;
 
 		ev->EV_SetTraceHull( 2 );
 		trace = gEngfuncs.PM_TraceLine ? gEngfuncs.PM_TraceLine( start, end, PM_TRACELINE_PHYSENTSONLY, 2, -1 ) : NULL;
 		if ( trace ) physTrace = *trace; else memset( &physTrace, 0, sizeof(physTrace) );
-		trace = (gEngfuncs.PM_TraceLine && physTrace.ent >= 0)
+		/* Physent 0 is world; this fixture must hit a non-world target to test ignoring it. */
+		trace = (gEngfuncs.PM_TraceLine && physTrace.ent > 0)
 			? gEngfuncs.PM_TraceLine( start, end, PM_TRACELINE_PHYSENTSONLY, 2, physTrace.ent ) : NULL;
 		if ( trace ) ignoredTrace = *trace; else memset( &ignoredTrace, 0, sizeof(ignoredTrace) );
 
@@ -84,7 +94,7 @@ static void EV_HLDCTest( struct event_args_s *args )
 			&& nullStartTrace.ent == -1 && nullStartTrace.fraction == 1.0f
 			&& fabs( nullStartTrace.endpos[2] - end[2] ) < 0.01f;
 		traceLineOK = restored && anyTrace.ent >= 0 && anyTrace.fraction < 1.0f && physTrace.fraction < 1.0f
-			&& physTrace.ent >= 0 && ignoredTrace.ent != physTrace.ent
+			&& physTrace.ent > 0 && ignoredTrace.ent != physTrace.ent
 			&& ignoredTrace.fraction >= physTrace.fraction && invalidOK;
 		Con_Printf( "TESTMOD PM_TraceLine: %s any %.3f phys %.3f ignored %.3f restore %s invalid %s\n",
 			traceLineOK ? "PASS" : "FAIL", anyTrace.fraction, physTrace.fraction,
