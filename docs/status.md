@@ -153,3 +153,9 @@ Added `tools/test_sky_pvr.py`, a stdlib-only host regression that synthesizes a 
 A second reviewer inspected `tools/test_sky_pvr.py` and the corresponding `read_tga` code. It confirmed the 18-byte header fields, 24-bit BGR ordering, and all four descriptor combinations are constructed consistently; the asymmetric corners detect either axis flip. It also checked that the explicit tools-directory insertion should permit the sibling `sky_pvr` import under `python -I`.
 
 **Evidence:** independent static reasoning only; the test was not executed. This does not replace running the fixture, converter `--check`, repeat-output comparison, SHCL build, Flycast boot, or hardware test.
+
+## Codex verification checkpoint — sky TGA origin regression — 2026-12-01
+
+Ran `python -I tools/test_sky_pvr.py` in the isolated `codex/sky-pvr-determinism` worktree. Result: 1 test passed (`OK`), covering the four TGA horizontal/vertical origin combinations with asymmetric pixels.
+
+**Evidence:** host test on Windows Python; not a SHCL compile, Flycast test, or hardware test. Repeat-encode determinism and the repository asset `--check` remain unverified.
