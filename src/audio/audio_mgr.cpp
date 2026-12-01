@@ -599,7 +599,12 @@ void S_LoadSound (CAudioMgr *mgr, sfx_t *sfx)
 	data = (byte *)COM_LoadFileLimit (path, 0, MAX_SOUNDFILE, &size, hFile);
 	if (data)
 	{
+#if HLDC_MODS
+		// the load is cut at MAX_SOUNDFILE; only a wav that arrived whole is safe to walk
+		if (size >= 12 && (unsigned)((int *)data)[1] <= (unsigned)size - 8)	// unsigned: a corrupt negative RIFF length must fail
+#else
 		if (size > 0 && size <= MAX_SOUNDFILE)
+#endif
 			S_LoadDSoundBuffer (mgr, sfx, data);
 
 		CL_PollProgressBar ();
@@ -712,7 +717,11 @@ void S_LoadDSoundBuffer (CAudioMgr *mgr, sfx_t *sfx, byte *wav)
 		{
 			dataofs = chunk - wav;
 			datasize = len;
+#if HLDC_MODS
+			if (datasize > (unsigned)HLDC_MAX_LOOPDATA)	// non-loops are held to MAX_SOUNDDATA below
+#else
 			if (datasize > (unsigned)MAX_SOUNDDATA)
+#endif
 				return;
 		}
 		else if (id == MAKEFOURCC('s','m','p','l'))
@@ -720,6 +729,12 @@ void S_LoadDSoundBuffer (CAudioMgr *mgr, sfx_t *sfx, byte *wav)
 			len = 4;
 			looping = true;
 		}
+#if HLDC_MODS
+		// PC GoldSrc wavs mark a loop with a cue point. shortcut: loops the whole sample, not from the
+		// cue offset (PC ambient loops cue at 0); honour the offset if a mod's loop restarts audibly wrong
+		else if (id == MAKEFOURCC('c','u','e',' '))
+			looping = true;
+#endif
 
 		if (len > (unsigned)riffend)
 			len = riffend;
@@ -728,6 +743,10 @@ void S_LoadDSoundBuffer (CAudioMgr *mgr, sfx_t *sfx, byte *wav)
 		if (len & 1)
 			chunk++;
 	}
+#if HLDC_MODS
+	if (!looping && datasize > (unsigned)MAX_SOUNDDATA)
+		return;
+#endif
 
 	memset (&desc, 0, sizeof(desc));
 	desc.dwSize = sizeof(DSBUFFERDESC);
