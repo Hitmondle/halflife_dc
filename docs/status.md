@@ -109,3 +109,8 @@ _Last updated: 2026-11-29_
 2. Add lightweight frame / load timing instrumentation behind a profile define.
 3. Kalisto 1999 D3D audit against `src/render` (no build needed — can start now).
 4. Loading-path trace (file opens, read sizes, LBA order) from the GDI manifest plus instrumented build.
+
+
+## Track B — owner report about DCWin boot — 2026-12-01
+
+The owner reports that the “DCWin loader boots.” In the same conversation, an earlier observation described the Sega/Windows CE boot splash followed by the Dreamcast BIOS. The exact image path/hash, GDI/CDI/MDS format, Flycast version/profile, BIOS hash, and whether the Windows CE desktop was reached are not identified in these reports. Treat them as owner-reported observations only; they do not establish that the specific unchanged WinCE control CDI boots or that the disc is stable. Next verification: identify the exact image and configuration, then cold-boot it and record a timed capture/log sequence.
