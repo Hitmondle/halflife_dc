@@ -10,7 +10,7 @@ Status: completed; documentation-only; static evidence.
 
 ## Codex static checkpoint — PM_TraceLine interface count — 2026-12-01
 
-Inspected tools/interface_gap.py: it counts SDK member names found in the DC source. PM_TraceLine now appears in cl_enginefunc_t and is assigned in CL_FillEngineFuncs, under HLDC_MODS, so it increases the previously documented 86 client callbacks by one. Updated docs/mod-protocols.md to 87. The checker itself was not executed in this session. This does not add compile, emulator, or hardware evidence; the PM_TraceLine runtime check remains pending as stated below.
+Inspected tools/interface_gap.py: it counts SDK member names found in the DC source. PM_TraceLine now appears in cl_enginefunc_t and is assigned in CL_FillEngineFuncs, under HLDC_MODS, so it increases the previously documented 86 client callbacks by one. Updated docs/mod-protocols.md to 87. The checker itself was not executed in this session. Static bounds review: client.h sets MAX_VISEDICTS to 192, so the adapter’s world-plus-visible array holds at most 193 entries; pmove.h sets MAX_PHYSENTS to 600, and PM_PlayerMoveMod rejects counts above that. This path remains within the helper’s declared capacity. This does not add compile, emulator, or hardware evidence; the PM_TraceLine runtime check remains pending as stated below.
 
 Published docs commit: 39bb0b7fcbd45c8f5fbc2f3a158cec17e5959d54. Draft PR [#6](https://github.com/Hitmondle/halflife_dc/pull/6) targets codex/pm-traceline. It remains draft because the parent PM_TraceLine implementation still awaits emulator verification; current mergeability status is not stable in the connector and must be checked before merging.
 ## Claim — Codex — 2026-11-30 23:24 UTC
