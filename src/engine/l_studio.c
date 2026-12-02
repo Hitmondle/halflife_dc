@@ -269,6 +269,29 @@ static cache_user_t* s_streamCache;
 static char			s_streamName[MAX_QPATH];
 static byte*		s_texTemp;
 
+/* Reads count bytes at pos in 16 KB pieces, seeking before each one: a single 265 KB ReadFile from the
+   GD-ROM pak failed with ERROR_NOT_ENOUGH_MEMORY under OpFor's memory pressure (hgrunt_opfor.mdl). */
+static qboolean Mod_StudioRead( int hFile, int pos, byte* dest, int count )
+{
+	int fails = 0, n;
+
+	while (count > 0)
+	{
+		Sys_FileSeek(hFile, pos);
+		n = Sys_FileRead(hFile, dest, count < 0x4000 ? count : 0x4000);
+		if (n <= 0)
+		{
+			if (++fails == 8)
+				return false;
+			continue;
+		}
+		pos += n;
+		dest += n;
+		count -= n;
+	}
+	return true;
+}
+
 static void Mod_StudioCleanup( void )
 {
 	if (s_texTemp)
@@ -330,8 +353,7 @@ byte* Mod_LoadStudioHead( char* path, struct cache_user_s* cache, void* buffer, 
 	Cache_Lock(cache);
 	memcpy(buf, &hdr, sizeof(hdr));
 	rem = hdr.texturedataindex - (int)sizeof(hdr);
-	Sys_FileSeek(hnd[2], hnd[0] + (int)sizeof(hdr));
-	if (Sys_FileRead(hnd[2], buf + sizeof(hdr), rem) != rem)
+	if (!Mod_StudioRead(hnd[2], hnd[0] + (int)sizeof(hdr), buf + sizeof(hdr), rem))
 	{
 		Cache_Unlock(cache);
 		Cache_Free(cache, 0);
@@ -429,8 +451,7 @@ byte* Mod_StudioTexData( byte* pin, int texofs, int width, int height, const cha
 
 	memcpy(s_texTemp, head, sizeof(head));
 	rem = size - (int)sizeof(head);
-	Sys_FileSeek(s_streamHnd[2], s_streamHnd[0] + texofs + (int)sizeof(head));
-	if (Sys_FileRead(s_streamHnd[2], s_texTemp + sizeof(head), rem) != rem)
+	if (!Mod_StudioRead(s_streamHnd[2], s_streamHnd[0] + texofs + (int)sizeof(head), s_texTemp + sizeof(head), rem))
 	{
 		Mod_StudioCleanup();
 		Sys_Error("Mod_StudioTexData: short texture read for %s in %s", name, s_streamName);
