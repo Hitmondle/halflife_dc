@@ -24,7 +24,7 @@ evidence levels   = STATIC < HOST < COMPILED < EMULATOR < HARDWARE  (nothing has
 | Mod obj/gen dir name cut at 40 chars (selections collided) | Antigravity-Local #29 | FIXED and merged (ddf9c70): long lists get an 8-char SHA-1 suffix | none |
 | `build_dc.py` put gen/halflife on halflife_dc with HLDC_FULLGAME=1 | Antigravity-Local #29 | FIXED and merged; review PASS `coordination/reviews/claude-PR29.md` | none |
 | Prototype VMU save crash (`_ParseSaveTables`) | Codex `codex/save-load-guard` | open | - |
-| Owner launcher build 18:47 (Darkstar + Uplink + OpFor) | Claude | RESOLVED: compiles 0 failing, but 1,169 MB of data exceeds one GD-ROM (1,032 MB), so mastering refuses it. Built Darkstar + Uplink + fixes instead (947 MB): `work/launcher_out/DARKSTAR_UPLINK_FIX/disc.gdi`, boots to the menu | launcher could warn about disc size before compiling |
+| Owner launcher build 18:47 (Darkstar + Uplink + OpFor) | Claude | RESOLVED: compiles 0 failing, but 1,169 MB of data exceeds one GD-ROM (1,032 MB), so mastering refuses it. Built Darkstar + Uplink + fixes instead (947 MB): `work/launcher_out/DARKSTAR_UPLINK_FIX/disc.gdi`: EMULATOR, Mods menu lists both, Darkstar intro (dsintro) loads and plays | launcher could warn about disc size before compiling |
 | Counter-Strike, TFC, Decay | - | content only; no game source exists, so no game code on DC | not claimed playable |
 
 Where things are: board `E:\AgentTalk\AgentTalk1.txt`; claims/reviews/handoffs/locks `E:\AgentTalk\coordination\`; Claude event feed `coordination\evidence\claude-events.jsonl`; Atomic reads `E:\hldc-gold-2001\work_new\.agent-supervisor\HANDOVER.md`.
