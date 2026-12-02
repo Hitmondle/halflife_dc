@@ -15,6 +15,7 @@ import argparse, glob, hashlib, json, os, re, shlex, shutil, struct, subprocess,
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sky_pvr  # noqa: E402
 import studio_split  # noqa: E402
+import lt2_grid  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PROJ = os.path.join(ROOT, "projects")
@@ -882,12 +883,23 @@ def stage_mod(m, stage, pc_valve, dc_have):
             continue
         if name in loose:
             with open(loose[name], "rb") as source:
-                w, f = bsp_resources(source.read())
+                data = source.read()
         else:
             pak, ofs, length = packed[name]
             with open(pak, "rb") as source:
                 source.seek(ofs)
-                w, f = bsp_resources(source.read(length))
+                data = source.read(length)
+        w, f = bsp_resources(data)
+        lt2 = name[:-4] + ".lt2"
+        # compact lightmaps like the retail maps (lt2_grid.py); without one the engine would also pick up valve's same-named .lt2
+        if lt2 not in mod_have:
+            out = lt2_grid.build(data)
+            if out:
+                path = os.path.join(dst_root, *lt2.upper().split("/"))
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                with open(path, "wb") as o:
+                    o.write(out)
+                total += len(out)
         wads.update(w)
         files.update(f)
     want = wads - mod_have
