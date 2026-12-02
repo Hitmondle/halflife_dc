@@ -94,6 +94,35 @@ class BuildDcTests(unittest.TestCase):
                 self.assertIn("(void *)%s,\t/* %s */" % (fn, slot), engaddr)
                 self.assertNotIn("HLDC_Missing_" + slot, engaddr)
 
+    def test_estimate_disc_bytes_filters_and_detects_overflow(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            # Content mod: skips dlls/ and .dll, converts gfx/env/*.tga to SKY_PVR_BYTES
+            cm = root / "mymod"
+            (cm / "maps").mkdir(parents=True)
+            (cm / "dlls").mkdir()
+            (cm / "gfx" / "env").mkdir(parents=True)
+            (cm / "liblist.gam").write_bytes(b'game "MyMod"\n')
+            (cm / "maps" / "m1.bsp").write_bytes(b"x" * 1000)
+            (cm / "dlls" / "hl.dll").write_bytes(b"y" * 50000)
+            (cm / "extra.dll").write_bytes(b"z" * 40000)
+            (cm / "gfx" / "env" / "skyup.tga").write_bytes(b"t" * 200000)
+
+            expected_cm = len(b'game "MyMod"\n') + 1000 + build_dc.SKY_PVR_BYTES
+            self.assertEqual(build_dc.estimate_mod_bytes(str(cm)), expected_cm)
+
+            # Source mod: counts only data/ subfolder
+            sm = root / "srcmod"
+            (sm / "dlls").mkdir(parents=True)
+            (sm / "data" / "maps").mkdir(parents=True)
+            (sm / "dlls" / "ent.cpp").write_bytes(b"c" * 9999)
+            (sm / "data" / "maps" / "s1.bsp").write_bytes(b"s" * 2500)
+            self.assertEqual(build_dc.estimate_mod_bytes(str(sm)), 2500)
+
+            total, per_mod = build_dc.estimate_disc_bytes([str(cm), str(sm), str(root / "missing")])
+            self.assertEqual(total, build_dc.GD_BASE_BYTES + expected_cm + 2500)
+            self.assertEqual(per_mod, [("MYMOD", expected_cm), ("SRCMOD", 2500)])
+
 
 if __name__ == "__main__":
     unittest.main()
