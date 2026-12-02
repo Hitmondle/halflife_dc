@@ -405,6 +405,11 @@ static void DC_ReloadTextureSlot( dctexture_t *slot )
 		/* upload with this slot out of the way, then make sure the texture lives in this slot */
 		server = slot->nServerCount;
 		usage = slot->nUsageCount;
+		/* the upload can evict other textures: nothing may stay bound on the device while it does */
+		g_pD3DDevice->lpVtbl->SetTexture(g_pD3DDevice, 0, NULL);
+		g_pD3DDevice->lpVtbl->SetTexture(g_pD3DDevice, 1, NULL);
+		s_nD3dCurrentTexnum = -1;
+		s_stageTexnum[0] = s_stageTexnum[1] = -1;
 		DCV_UnlinkTextureSlot(slot);
 		slot->nServerCount = -1;
 		if (mip)
