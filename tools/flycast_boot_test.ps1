@@ -1,6 +1,9 @@
-# Boot a GDI in Flycast, optionally send timed key presses, and capture the window at fixed times.
+﻿# Boot a GDI in Flycast, optionally send timed key presses, and capture the window at fixed times.
 # usage: flycast_boot_test.ps1 -Gdi <disc.gdi> -Out <dir> [-Times 15,40,75]
-#          [-Keys '82=Return','90=Down','92=Return'] [-Flycast D:\Flycast\flycast.exe] [-Keep]
+#          [-Keys '82=Return','90=Down','92=Return'] [-Flycast D:\Flycast\flycast.exe] [-Keep] [-TitleWait 110]
+# -TitleWait: boot time varies 20-60 s between runs, so fixed key times miss the title screen. With it, Return is
+#   pressed while the title logo shows, and Keys/Times then count from the title leaving. Captures use PrintWindow
+#   (works while the monitor is off; CopyFromScreen returns black then).
 # Keys: "<seconds>=<System.Windows.Forms.Keys name>[+hold_ms]", e.g. '100=Up+1500' holds Up for 1.5 s.
 # Flycast forwards the PC keyboard to the Dreamcast keyboard port (maple_sdl_keyboard in emu.cfg).
 param(
@@ -9,7 +12,8 @@ param(
     [int[]]$Times = @(15, 40, 75),
     [string[]]$Keys = @(),
     [string]$Flycast = $(if ($env:HLDC_FLYCAST) { $env:HLDC_FLYCAST } else { 'D:\Flycast\flycast.exe' }),
-    [switch]$Keep
+    [switch]$Keep,
+    [int]$TitleWait = 0   # >0: from t=TitleWait, press Return every 5 s while the title logo shows; Keys/Times then count from the title leaving
 )
 Add-Type -AssemblyName System.Drawing, System.Windows.Forms
 Add-Type @'
@@ -19,6 +23,7 @@ public static class W {
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out R r);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
   [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+  [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr dc, uint f);
   [DllImport("user32.dll")] public static extern uint MapVirtualKey(uint code, uint type);
   [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
   static bool Ext(uint vk) { return vk==0x25||vk==0x26||vk==0x27||vk==0x28||vk==0x2D||vk==0x2E||vk==0x21||vk==0x22||vk==0x23||vk==0x24; }
@@ -41,6 +46,33 @@ $events = $events | Sort-Object At, @{ e = { $_.Kind -eq 'shot' } }
 
 $p = Start-Process $Flycast -ArgumentList "`"$Gdi`"" -WorkingDirectory (Split-Path $Flycast) -PassThru
 $t0 = Get-Date
+function Get-Shot($h) {
+    $r = New-Object W+R; [W]::GetWindowRect($h, [ref]$r) | Out-Null
+    $w = $r.Ri - $r.L; $hh = $r.B - $r.T
+    if ($w -le 0 -or $hh -le 0) { return $null }
+    $bmp = New-Object System.Drawing.Bitmap $w, $hh
+    $g = [System.Drawing.Graphics]::FromImage($bmp)
+    $dc = $g.GetHdc(); [W]::PrintWindow($h, $dc, 2) | Out-Null; $g.ReleaseHdc($dc); $g.Dispose()
+    return $bmp
+}
+function Test-Title($bmp) {   # the title's gold lambda ring: ~1100 bright samples; menus: under 200
+    $n = 0
+    for ($x = 200; $x -lt 460; $x += 4) { for ($y = 150; $y -lt 400; $y += 4) { $c = $bmp.GetPixel($x, $y); if ($c.R -gt 200 -and $c.G -gt 140) { $n++ } } }
+    return $n -gt 600
+}
+if ($TitleWait -gt 0) {
+    while (((Get-Date) - $t0).TotalSeconds -lt $TitleWait) { Start-Sleep -Milliseconds 500 }
+    $seen = $false
+    while (((Get-Date) - $t0).TotalSeconds -lt $TitleWait + 240) {
+        $p.Refresh(); $h = $p.MainWindowHandle
+        $bmp = Get-Shot $h; $title = $bmp -and (Test-Title $bmp); if ($bmp) { $bmp.Dispose() }
+        if ($title) { $seen = $true; [W]::SetForegroundWindow($h) | Out-Null; [W]::Key(13, $false); Start-Sleep -Milliseconds 120; [W]::Key(13, $true); "t=$([int]((Get-Date) - $t0).TotalSeconds) title: Return" }
+        elseif ($seen) { break }
+        Start-Sleep -Seconds 5
+    }
+    "title left at t=$([int]((Get-Date) - $t0).TotalSeconds); key/shot times now relative"
+    $t0 = Get-Date
+}
 foreach ($e in $events) {
     while (((Get-Date) - $t0).TotalSeconds -lt $e.At) { Start-Sleep -Milliseconds 100 }
     $p.Refresh()
@@ -59,7 +91,7 @@ foreach ($e in $events) {
     if ($w -le 0 -or $hh -le 0) { "no window at t=$($e.At)"; continue }
     $bmp = New-Object System.Drawing.Bitmap $w, $hh
     $g = [System.Drawing.Graphics]::FromImage($bmp)
-    $g.CopyFromScreen($r.L, $r.T, 0, 0, $bmp.Size)
+    $dc = $g.GetHdc(); [W]::PrintWindow($h, $dc, 2) | Out-Null; $g.ReleaseHdc($dc)  # works while the monitor is off
     $f = Join-Path $Out ("t{0:000.0}.png" -f $e.At)
     $bmp.Save($f, [System.Drawing.Imaging.ImageFormat]::Png); $g.Dispose(); $bmp.Dispose()
     "captured $f ($w x $hh)"
