@@ -1151,12 +1151,20 @@ void Mnemo_CheckArena( const char* where )
 		nxt = cur->next;
 		if (nxt == &g_mnemo.head)
 			break;
-		if ((byte*)nxt != (byte*)(cur + 1) + cur->payload_size || nxt->prev != cur ||
-			cur->payload_size < 0 || (byte*)nxt < g_mnemo.arena_base || (byte*)nxt >= g_mnemo.arena_base + g_mnemo.arena_size)
+		if (cur->payload_size < 0 || (byte*)nxt < g_mnemo.arena_base || (byte*)nxt >= g_mnemo.arena_base + g_mnemo.arena_size ||
+			(byte*)nxt != (byte*)(cur + 1) + cur->payload_size || nxt->prev != cur)
 		{
+			static char text[256];
+			extern void DCV_FB_BackgroundRect( unsigned short wColor );
+			extern void DCV_FB_Text( const char* text );
 			p = (byte*)(cur + 1) + cur->payload_size;
-			Sys_Error("HEAPPROBE %s f%d: after '%.12s' size %d flags %x seq %d at %08x, header %08x holds %.16s | next %08x\n",
+			/* draw and halt: Sys_Error's heap report would walk the broken list and crash over the message */
+			sprintf(text, "HEAPPROBE %.20s f%d\nafter '%.12s' size %d flags %x seq %d\nat %08x header %08x\nholds %.24s\nnext %08x\n",
 				where, host_framecount, cur->tag, cur->payload_size, cur->flags, cur->sequence, (int)cur, (int)p, (char*)p, (int)nxt);
+			DCV_FB_BackgroundRect(0xF800);
+			DCV_FB_Text(text);
+			for (;;)
+				;
 		}
 	}
 }
