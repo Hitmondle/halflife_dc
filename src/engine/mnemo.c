@@ -1155,7 +1155,14 @@ void* MnemoAlloc( int size, unsigned int flags, int allocClass, const char* tag 
 	if ((flags & MNEMO_FLAG_TEMP) && g_mnemo.last_temp)
 		Mnemo_FreeInline((mnemo_header_t*)g_mnemo.last_temp + 1);
 
+#if HLDC_FIXES || HLDC_MODS
+	/* NO_RECLAIM callers (e.g. DC_CacheTextureToRam) must not enter PEZ: an empty bucket calls
+	   Mnemo_PezCreatePool -> MnemoAlloc(MNEMO_FLAG_PEZ) without NO_RECLAIM, re-entering Cache_Free ->
+	   Mod_FreeStudioTextures -> DC_ReleaseTexture and NULLing the slot's pddsSurface mid-eviction. */
+	if (!(MNEMO_PEZ_MAX < payload_size || (flags & (MNEMO_FLAG_CACHE | MNEMO_FLAG_TEMP | MNEMO_FLAG_NO_RECLAIM)) || allocClass > 1))
+#else
 	if (!(MNEMO_PEZ_MAX < payload_size || (flags & MNEMO_FLAG_CACHE) || (flags & MNEMO_FLAG_TEMP) || allocClass > 1))
+#endif
 	{
 		int bucketIdx = Mnemo_PezBucketIndex(payload_size);
 		pez = Mnemo_PezPopBucket(bucketIdx);
@@ -1200,6 +1207,7 @@ void* MnemoAlloc( int size, unsigned int flags, int allocClass, const char* tag 
 		if ((flags & MNEMO_FLAG_NO_RECLAIM) || Cache_FreeLRU(0) == 0)
 			return NULL;
 		block = MnemoAlloc_Internal(payload_size, flags, allocClass);
+		g_mnemo.last_chance = 0;
 		if (!block)
 			return NULL;
 	}
