@@ -472,6 +472,12 @@ static void* texlogfile;
 Mod_LoadTextures
 ===============
 */
+#if HLDC_MODS
+void DC_SetTextureSource( int texnum, int kind, const char *path, int ofs, int aux, int textype );
+extern const char *g_texLumpPath;
+extern int g_texLumpPos, g_texLumpSize;
+#endif
+#line 475
 void Mod_LoadTextures( lump_t* l )
 {
 	int			i, j, pixels, num, max, altmax;
@@ -678,6 +684,17 @@ void Mod_LoadTextures( lump_t* l )
 			}
 
 			texture_mode = GL_LINEAR;
+#if HLDC_MODS
+			if (!isGbix)
+			{
+				if ((byte*)mt == tempTexData)
+					DC_SetTextureSource(tx->gl_texturenum, 2, g_texLumpPath, g_texLumpPos, g_texLumpSize, mt->name[0] == '{' ? TEX_TYPE_ALPHA : TEX_TYPE_NONE);
+				else
+					DC_SetTextureSource(tx->gl_texturenum, 3, loadmodel->name, l->fileofs + m->dataofs[i],
+						(int)sizeof(miptex_t) + pixels + 2 + 768, mt->name[0] == '{' ? TEX_TYPE_ALPHA : TEX_TYPE_NONE);
+			}
+#endif
+#line 681
 		}
 
 		// the wad copy owned the sizes we just byte swapped, so put the
@@ -2697,6 +2714,10 @@ void Mod_SpriteTextureName( char *name, const char *modelname, int frame )
 	sprintf(name, "%s_%i", modelname, frame);
 }
 
+#if HLDC_MODS
+static byte* s_spriteFileBase;
+#endif
+#line 2700
 void* Mod_LoadSpriteFrame( void* pin, mspriteframe_t** ppframe, int framenum, int bReuseTexture )
 {
 	dspriteframe_t* pinframe;
@@ -2761,6 +2782,11 @@ void* Mod_LoadSpriteFrame( void* pin, mspriteframe_t** ppframe, int framenum, in
 			pspriteframe->gl_texturenum = GL_LoadTexture(name, GLT_HUDSPRITE, width, height, pdata, FALSE, textureType, ppal);
 	}
 
+#if HLDC_MODS
+	if (!bReuseTexture)
+		DC_SetTextureSource(pspriteframe->gl_texturenum, 1, loadmodel->name, (int)(pdata - s_spriteFileBase), sizeof(dsprite_t) + 2, textureType);
+#endif
+#line 2764
 	gLastSpriteTexture = pspriteframe->gl_texturenum;
 
 	return (void*)((byte*)pinframe + sizeof(dspriteframe_t) + size);
@@ -2837,6 +2863,10 @@ void Mod_LoadSpriteModel( model_t* mod, void* buffer )
 	dspriteframetype_t* pframetype;
 
 	pin = (dsprite_t*)buffer;
+#if HLDC_MODS
+	s_spriteFileBase = (byte*)buffer;
+#endif
+#line 2845
 
 	version = LittleLong(LoadUnalignedLong(&pin->version));
 	if (version != SPRITE_VERSION)
