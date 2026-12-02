@@ -14,6 +14,7 @@ import argparse, glob, hashlib, json, os, re, shlex, shutil, struct, subprocess,
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sky_pvr  # noqa: E402
+import studio_split  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PROJ = os.path.join(ROOT, "projects")
@@ -856,6 +857,25 @@ def stage_mod(m, stage, pc_valve, dc_have):
             print("  %s: sky %s (pak) -> %s" % (m["name"], name, os.path.basename(out)))
 
     mod_have = loose.keys() | packed.keys()
+    for name in sorted(n for n in mod_have if n.endswith(".mdl")):
+        # big single-group models: animations into demand-loaded <name>NN.mdl groups (studio_split.py)
+        if name in loose:
+            with open(loose[name], "rb") as source:
+                res = studio_split.split(source.read(), name, mod_have)
+        else:
+            pak, ofs, length = packed[name]
+            with open(pak, "rb") as source:
+                source.seek(ofs)
+                res = studio_split.split(source.read(length), name, mod_have)
+        if not res or any(g in mod_have for g, _ in res[1]):
+            continue
+        for path, data in [(name, res[0])] + res[1]:
+            out = os.path.join(dst_root, *path.upper().split("/"))
+            os.makedirs(os.path.dirname(out), exist_ok=True)
+            with open(out, "wb") as f:
+                f.write(data)
+            total += len(data)
+        print("  %s: %s animations -> %d sequence groups" % (m["name"], name, len(res[1])))
     wads, files = set(), set()
     for name in sorted(mod_have):
         if not name.endswith(".bsp"):
