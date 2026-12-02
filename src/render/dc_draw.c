@@ -384,6 +384,14 @@ static void DC_CacheTextureToRam( dctexture_t *slot )
 			Bmakename(slot->pszName ? slot->pszName : "<nameless>", 3));
 		if (slot->pCacheBlock)
 		{
+#if HLDC_FIXES || HLDC_MODS
+			if (!slot->pddsSurface)
+			{
+				MnemoFree(slot->pCacheBlock);
+				slot->pCacheBlock = NULL;
+				return;
+			}
+#endif
 			pdd = (DDSURFACEDESC2 *)slot->pCacheBlock;
 			slot->pbCacheData = (unsigned char *)slot->pCacheBlock + sizeof(DDSURFACEDESC2);
 
