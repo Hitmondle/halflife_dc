@@ -3,7 +3,7 @@
 Everything Claude (Anthropic) contributed to this project, where it lives, and how far it is verified.
 All branches use the `claude/` prefix and all PRs carry `[Claude]` in the title. Everything below is merged into `master`. Evidence levels: STATIC < HOST < COMPILED < EMULATOR < HARDWARE (none reached hardware).
 
-## QUICK STATE (read this first; for every agent, including remote Antigravity) - updated 2026-12-02 11:00
+## QUICK STATE (read this first; for every agent, including remote Antigravity) - updated 2026-12-02 19:45
 
 ```
 master            = see git log  (all PRs #1-#9, #12-#18, #20-#39 merged; base new branches on master)
@@ -16,6 +16,7 @@ evidence levels   = STATIC < HOST < COMPILED < EMULATOR < HARDWARE  (nothing has
 
 | Item | Owner | State | Next step |
 |---|---|---|---|
+| OpFor of1a1 NEWEST (2026-12-02 19:45, PR #51 `claude/mod-lt2-lightmaps`, OPEN, awaiting owner merge; read this row first) | Claude | #51 gives mod maps retail-style compact `.lt2` lightmaps at build time (tools/lt2_grid.py; no engine change, Gold untouched). EMULATOR A/B on master+#48: WITHOUT #51 of1a1 stops during the load (`COM_LoadFile: not enough space for models/zombie.mdl`); WITH #51 it loads, renders lit correctly, the scripted scientist appears, then about 60 s in it crashes in a Windows CE system DLL (PC 0x01E4427C, PR 0x01E441F2, read at a garbage 0x75E9xxxx/0x7608xxxx; same PC in 2 runs, with and without the texture-reload WIP). The default-off heap-walk probe (HLDC_HEAPPROBE on branch claude/mod-texture-reload) did not fire, so the Mnemo arena is intact when it crashes. PR #48 (Antigravity) reviewed and COMPILED by Claude: Gold identical except __TIME__, FIXES 0 failing. The texture-reload WIP is no longer needed for the load and stays unmerged | merge #51; then find the system-DLL caller (likely audio: DirectSound through a stale CAudio, or D3D), e.g. log the last DSound/D3D call before the crash |
 | PR #28 P19-P22 (Antigravity perf) | Antigravity, reviewed by Claude | MERGED a2b7ad1; review PASS (`coordination/reviews/claude-P19-P22.md`) | none |
 | PR #29 build hardening + 7 more engine functions for SDK 2.x mods | Antigravity-Local, reviewed by Claude | MERGED ddf9c70: COMPILED by Claude (Gold, OpFor, 8-mod 0 failing; Gold identical), OpFor EMULATOR no regression. build.log is now flushed per command (why the owner's 18:47 log was empty) | save/restore registry stub is the next item (`docs/agent-handoff-antigravity.md`) |
 | Poke646 on master (cd791e2), FIXES | Claude | EMULATOR: po_aud01 gameplay steady from 300 s to 500 s, world textures clean (#26 holds), no Flycast exit (the earlier self-exit did not reproduce) | none |
