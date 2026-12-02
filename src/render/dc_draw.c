@@ -321,6 +321,33 @@ int DC_GetPaletteIndex( byte* pPal )
 	return -1;
 }
 
+#if HLDC_MODS
+/* Mod textures evicted from VRAM are copied into Windows CE memory rather than the 8 MB engine heap: OpFor's
+   level loads failed with up to 2.2 MB of copies fragmenting the heap while the OS still had 1.7 MB free.
+   The heap is the fallback, so behaviour only changes while the OS has room. */
+static void *DC_AllocTextureCopy( int size, const char *tag )
+{
+	MEMORYSTATUS ms;
+	void *p = NULL;
+
+	ms.dwLength = sizeof(ms);
+	GlobalMemoryStatus(&ms);
+	if (ms.dwAvailPhys > (DWORD)size + 768 * 1024)	/* headroom for the OS, DirectSound and D3D */
+		p = LocalAlloc(LMEM_FIXED, size);
+	if (!p)
+		p = MnemoAlloc(size, MNEMO_FLAG_MALLOC | MNEMO_FLAG_NO_RECLAIM, 0, tag);
+	return p;
+}
+
+static void DC_FreeTextureCopy( void *p )
+{
+	if (Mnemo_IsInArena(p))
+		MnemoFree(p);
+	else
+		LocalFree(p);
+}
+#endif
+#line 324
 void DC_FreeTextureSlot(dctexture_t *slot)
 {
 	GL_BindStage(0, 0);
@@ -338,7 +365,13 @@ void DC_FreeTextureSlot(dctexture_t *slot)
 
 	if (slot->pbCacheData)
 	{
+#if HLDC_MODS
+		DC_FreeTextureCopy(slot->pCacheBlock);
+#else
+#line 341
 		MnemoFree(slot->pCacheBlock);
+#endif
+#line 342
 		slot->pbCacheData = NULL;
 		slot->pCacheBlock = NULL;
 		slot->bCached = 0;
@@ -380,8 +413,15 @@ static void DC_CacheTextureToRam( dctexture_t *slot )
 
 	if (slot->pbCacheData == NULL && slot->cbData > 0 && !Mnemo_LastChanceActive())
 	{
+#if HLDC_MODS
+		slot->pCacheBlock = DC_AllocTextureCopy(slot->cbData + sizeof(DDSURFACEDESC2),
+			Bmakename(slot->pszName ? slot->pszName : "<nameless>", 3));
+#else
+#line 383
 		slot->pCacheBlock = MnemoAlloc(slot->cbData + sizeof(DDSURFACEDESC2), MNEMO_FLAG_MALLOC | MNEMO_FLAG_NO_RECLAIM, 0,
 			Bmakename(slot->pszName ? slot->pszName : "<nameless>", 3));
+#endif
+#line 385
 		if (slot->pCacheBlock)
 		{
 			pdd = (DDSURFACEDESC2 *)slot->pCacheBlock;
@@ -481,7 +521,13 @@ static void DC_DecacheTextureSlot( dctexture_t *slot )
 			(void **)&slot->pd3dtTexture), TEXT("Get texture from surface")))
 		Sys_Error("Ugh. Texture from surface failed.");
 
+#if HLDC_MODS
+	DC_FreeTextureCopy(slot->pCacheBlock);
+#else
+#line 484
 	MnemoFree(slot->pCacheBlock);
+#endif
+#line 485
 	slot->pbCacheData = NULL;
 	slot->pCacheBlock = NULL;
 	slot->bCached = 0;
