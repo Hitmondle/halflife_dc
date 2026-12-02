@@ -166,7 +166,7 @@ static void HLDC_LoadMaterials( void )
 	int				size = 0, pos = 0, n;
 
 	hldc_mat_count = 0;
-	file = COM_LoadFile( "sound/materials.txt", 0, &size );
+	file = COM_LoadFile( "sound/materials.txt", 5, &size );	/* 5 = heap, which COM_FreeFile frees; 0 (zone) + free() corrupted the zone */
 	if ( !file )
 		return;
 	while ( hldc_mat_count < HLDC_MAT_MAX && PM_memfgets( file, size, &pos, line, sizeof( line ) ) )
