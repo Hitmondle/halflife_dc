@@ -249,6 +249,7 @@ def main():
     if mod and mod["full"]:
         probe_layout(mod["gen"], env, shcl)
         write_engfuncs(mod["gen"], mod["full"])
+        mod["sr"] = write_save_exports(mod["gen"], mod["full"], a.define, a.config)
 
     first = parse_dsp("halflife_dc", a.config)
     objroot = os.path.normpath(os.path.join(PROJ, a.out or (mod and mod["out"]) or first["outdir"]))
@@ -263,7 +264,7 @@ def main():
             p = parse_dsp(name, a.config)
             if mod:
                 if name == "halflife" and mod["full"]:
-                    full_server_project(p, mod["full"], mod["gen"])
+                    full_server_project(p, mod["full"], mod["gen"], mod.get("sr"))
                 else:
                     trees = {k: v for k, v in mod["trees"].items() if not (name == "halflife_dc" and mod["full"] and k == "halflife")}
                     add_mod_sources(p, name, trees, mod["overlays"])
@@ -636,14 +637,439 @@ def write_engfuncs(gen, server):
                   for d, _, fs in os.walk(os.path.join(server, "dlls")) for f in fs if f.endswith(".cpp"))
     with open(os.path.join(gen, "dc_layout.h"), "a") as f:
         f.write("#define HLDC_HAS_NEW_DLL_FUNCTIONS %d\n" % has_new)
-    with open(os.path.join(gen, "hldc_exports.cpp"), "w") as f:
-        f.write("// shortcut: save/restore names of EXPORT functions are not registered yet; saving a map with\n"
-                "// think/touch/use functions set loses them. Generate the registry before testing saves.\n"
-                "void HLDC_RegisterAllExports( void ) {}\n")
     print("engine table: %d slots, %d mapped to the DC engine, %d stop with their name if called" % (len(slots), len(slots) - len(missing), len(missing)))
 
 
-def full_server_project(p, server, gen):
+FULL_CLIENT_ONLY = {"mpstubb.cpp"}  # the SDK's client-build stubs of server classes
+_SR_FALSE_MACROS = {"_DEBUG", "DEBUG", "PATH_SPARKLE_DEBUG", "CLIENT_DLL", "OEM_BUILD", "HLDEMO_BUILD"}
+
+
+def _strip_cpp_preserve_offsets(text):
+    """Blank comments and string/char literal bodies with spaces, keeping exact 1:1 char offsets and newlines."""
+    out = []
+    i, n = 0, len(text)
+    while i < n:
+        two = text[i:i + 2]
+        if two == "//":
+            j = text.find("\n", i)
+            j = n if j < 0 else j
+            out.append(" " * (j - i))
+            i = j
+        elif two == "/*":
+            j = text.find("*/", i + 2)
+            j = n if j < 0 else j + 2
+            out.append(re.sub(r"[^\r\n]", " ", text[i:j]))
+            i = j
+        elif text[i] in ('"', "'"):
+            q = text[i]
+            j = i + 1
+            while j < n and text[j] != q:
+                j += 2 if text[j] == "\\" and j + 1 < n else 1
+            end = min(j + 1, n)
+            out.append(q + re.sub(r"[^\r\n]", " ", text[i + 1:max(i + 1, end - 1)]) + (q if end > i + 1 else ""))
+            i = end
+        else:
+            out.append(text[i])
+            i += 1
+    return "".join(out)
+
+
+def _eval_pp_expr(expr, defined, explicit_zero):
+    """Evaluate a simple #if/#elif expression for release/debug SDK server builds."""
+    s = expr.strip()
+    if not s:
+        return True
+    toks = re.findall(r"defined\s*\(\s*\w+\s*\)|defined\s+\w+|&&|\|\||[()!]|==|!=|\w+", s)
+    pos = [0]
+
+    def peek():
+        return toks[pos[0]] if pos[0] < len(toks) else None
+
+    def parse_or():
+        val = parse_and()
+        while peek() == "||":
+            pos[0] += 1
+            rhs = parse_and()
+            val = val or rhs
+        return val
+
+    def parse_and():
+        val = parse_eq()
+        while peek() == "&&":
+            pos[0] += 1
+            rhs = parse_eq()
+            val = val and rhs
+        return val
+
+    def parse_eq():
+        val = parse_unary()
+        while peek() in ("==", "!="):
+            op = toks[pos[0]]
+            pos[0] += 1
+            rhs = parse_unary()
+            val = (val == rhs) if op == "==" else (val != rhs)
+        return val
+
+    def parse_unary():
+        if peek() == "!":
+            pos[0] += 1
+            return not parse_unary()
+        if peek() == "(":
+            pos[0] += 1
+            val = parse_or()
+            if peek() == ")":
+                pos[0] += 1
+            return val
+        tok = peek()
+        if tok is None:
+            return True
+        pos[0] += 1
+        m = re.match(r"defined\s*\(?\s*(\w+)\s*\)?$", tok)
+        if m:
+            return m.group(1) in defined
+        if tok.isdigit():
+            return int(tok) != 0
+        if tok in explicit_zero:
+            return False
+        if tok in defined:
+            return True
+        if tok in _SR_FALSE_MACROS:
+            return False
+        return True
+
+    return bool(parse_or())
+
+
+def _strip_disabled_pp_preserve_offsets(text, defined, explicit_zero):
+    """Blank disabled #if/#ifdef/#ifndef branches while preserving exact 1:1 char offsets and newlines."""
+    out = []
+    # Each stack frame: [parent_active, branch_taken, cur_active]
+    stack = [[True, True, True]]
+    for line in text.splitlines(keepends=True):
+        s = line.lstrip()
+        nl = "\r\n" if line.endswith("\r\n") else ("\n" if line.endswith("\n") else "")
+        body_len = len(line) - len(nl)
+        if re.match(r"#\s*if\b", s):
+            parent = stack[-1][2]
+            cond = parent and _eval_pp_expr(re.sub(r"^#\s*if\b", "", s), defined, explicit_zero)
+            stack.append([parent, cond, cond])
+            out.append(" " * body_len + nl)
+        elif re.match(r"#\s*ifdef\b", s):
+            m = re.match(r"#\s*ifdef\s+(\w+)", s)
+            parent = stack[-1][2]
+            name = m.group(1) if m else ""
+            cond = parent and (name in defined or (name not in _SR_FALSE_MACROS and name not in explicit_zero and name.endswith("_H")))
+            stack.append([parent, cond, cond])
+            out.append(" " * body_len + nl)
+        elif re.match(r"#\s*ifndef\b", s):
+            m = re.match(r"#\s*ifndef\s+(\w+)", s)
+            parent = stack[-1][2]
+            name = m.group(1) if m else ""
+            cond = parent and (name not in defined)
+            stack.append([parent, cond, cond])
+            out.append(" " * body_len + nl)
+        elif re.match(r"#\s*elif\b", s):
+            if len(stack) > 1:
+                parent, taken, _ = stack[-1]
+                cond = parent and (not taken) and _eval_pp_expr(re.sub(r"^#\s*elif\b", "", s), defined, explicit_zero)
+                stack[-1] = [parent, taken or cond, cond]
+            out.append(" " * body_len + nl)
+        elif re.match(r"#\s*else\b", s):
+            if len(stack) > 1:
+                parent, taken, _ = stack[-1]
+                cond = parent and (not taken)
+                stack[-1] = [parent, True, cond]
+            out.append(" " * body_len + nl)
+        elif re.match(r"#\s*endif\b", s):
+            if len(stack) > 1:
+                stack.pop()
+            out.append(" " * body_len + nl)
+        else:
+            out.append(line if stack[-1][2] else (" " * body_len + nl))
+    return "".join(out)
+
+
+def _write_if_changed(path, text):
+    data = text.encode("latin-1")
+    if os.path.isfile(path):
+        with open(path, "rb") as f:
+            if f.read() == data:
+                return False
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "wb") as f:
+        f.write(data)
+    return True
+
+
+def _rewrite_parent_includes(text, orig_dir):
+    """Rewrite #include \"../...\" to resolved absolute paths so staged copies under gen/sr/ resolve identically."""
+    def repl(m):
+        inc = m.group(2)
+        if ".." not in inc:
+            return m.group(0)
+        resolved = os.path.normpath(os.path.join(orig_dir, inc))
+        if os.path.isfile(resolved):
+            return '%s"%s"' % (m.group(1), resolved.replace("\\", "/"))
+        return m.group(0)
+    return re.sub(r'(^\s*#\s*include\s+)"([^"]+)"', repl, text, flags=re.M)
+
+
+def write_save_exports(gen, server, defines=(), config="Release"):
+    """Generate HLDC_RegisterAllExports() and per-TU HLDC_SR_* registrars for an SDK 2.x server tree.
+
+    Writes staged copies of only the modified headers/home .cpp files under gen/sr/ (leaving mods/ untouched).
+    Covers every defined EXPORT member function and every SetThink/SetTouch/SetUse/SetBlocked/SetMoveDone target.
+    """
+    dlls_root = os.path.join(server, "dlls")
+    defined = set()
+    explicit_zero = set()
+    if config.lower() == "debug":
+        defined |= {"_DEBUG", "DEBUG"}
+    else:
+        defined.add("NDEBUG")
+    for d in defines:
+        if "=" in d:
+            k, v = d.split("=", 1)
+            k = k.strip()
+            if v.strip() == "0":
+                explicit_zero.add(k)
+                defined.discard(k)
+            else:
+                defined.add(k)
+        else:
+            defined.add(d.strip())
+
+    all_files = []
+    for d, _, fs in os.walk(dlls_root):
+        for f in sorted(fs):
+            if f.lower().endswith((".h", ".cpp")) and f.lower() not in FULL_CLIENT_ONLY:
+                all_files.append(os.path.normpath(os.path.join(d, f)))
+
+    raw_by_path = {}
+    classes = {}        # cls -> {path, rel, base, brace_idx, methods: {name: [entries]}}
+    defined_in = {}     # (cls, method) -> cpp_path
+    class_def_cpp = {}  # cls -> cpp_path
+    set_targets = set() # (cls_or_none, method)
+    includes_by_cpp = {}
+
+    for path in all_files:
+        with open(path, encoding="latin-1") as f:
+            raw = f.read()
+        raw_by_path[path] = raw
+        clean = _strip_disabled_pp_preserve_offsets(_strip_cpp_preserve_offsets(raw), defined, explicit_zero)
+        rel = os.path.relpath(path, dlls_root)
+        is_cpp = path.lower().endswith(".cpp")
+        if is_cpp:
+            includes_by_cpp[path] = {os.path.basename(inc).lower() for inc in INCLUDE_RE.findall(raw)}
+
+        # Line-by-line scan tracking brace depth, class scope, access level, and exact char offsets.
+        depth = 0
+        stack = []      # [cls_name, start_depth, access]
+        pending = None  # (cls_name, kw, base_name)
+        pos = 0
+        for line in clean.splitlines(keepends=True):
+            if not stack:
+                # Match class/struct definition header (reject forward decls and variable declarations).
+                cm = re.match(r"^\s*(class|struct)\s+(\w+)\s*(?::\s*([^{;]+))?(?:\{|$|\r|\n)", line)
+                if cm and not re.match(r"^\s*friend\b", line):
+                    bases = (cm.group(3) or "").strip()
+                    bm = re.search(r"(?:public|protected|private)?\s*(\w+)", bases) if bases else None
+                    pending = (cm.group(2), cm.group(1), bm.group(1) if bm else None)
+            if pending and "{" not in line and ";" in line:
+                pending = None
+
+            if stack and depth == stack[-1][1] + 1:
+                cur_cls, cur_d, cur_acc = stack[-1]
+                am = re.match(r"^\s*(public|protected|private)\s*:", line)
+                if am:
+                    stack[-1][2] = am.group(1)
+                    cur_acc = am.group(1)
+                else:
+                    # Capture EXPORT declarations and any void callback declarations for Set* target resolution.
+                    is_exp = bool(re.search(r"\bEXPORT\b", line))
+                    mname = None
+                    if is_exp:
+                        mm = re.search(r"\bEXPORT\s+(\w+)\s*\(|\b(\w+)\s+EXPORT\s*\(", line)
+                        mname = (mm.group(1) or mm.group(2)) if mm else None
+                        if not mname:
+                            mm2 = re.search(r"\bEXPORT\s+[\w\s\*&]+?\b(\w+)\s*\(", line)
+                            mname = mm2.group(1) if mm2 else None
+                    elif re.search(r"\bvoid\s+(\w+)\s*\(", line) and not re.match(r"^\s*typedef\b", line):
+                        mm3 = re.search(r"\bvoid\s+(\w+)\s*\(", line)
+                        mname = mm3.group(1) if mm3 else None
+                    if mname and mname != cur_cls:
+                        # Determine inline ({ before ;) and pure virtual (= 0;) by scanning ahead in clean.
+                        tail = clean[pos:pos + 256]
+                        lp = tail.find("(")
+                        after = tail[lp + 1:] if lp >= 0 else tail
+                        semi = after.find(";")
+                        brace = after.find("{")
+                        is_inline = brace >= 0 and (semi < 0 or brace < semi)
+                        is_pure = (not is_inline) and semi >= 0 and bool(re.search(r"=\s*0\s*$", after[:semi]))
+                        classes[cur_cls]["methods"].setdefault(mname, []).append({
+                            "access": cur_acc, "export": is_exp, "inline": is_inline, "pure": is_pure,
+                        })
+            elif is_cpp and depth == 0:
+                dm = re.match(r"^\s*(?:virtual\s+|static\s+|inline\s+)*(?:[\w\*&]+\s+)*(?:EXPORT\s+)?(\w+)\s*::\s*(\w+)\s*\(", line)
+                if dm:
+                    c, m = dm.group(1), dm.group(2)
+                    if c != m:
+                        tail = clean[pos:pos + 256]
+                        semi = tail.find(";")
+                        brace = tail.find("{")
+                        if brace >= 0 and (semi < 0 or brace < semi):
+                            defined_in.setdefault((c, m), path)
+                            class_def_cpp.setdefault(c, path)
+
+            if is_cpp:
+                for sm in re.finditer(r"\bSet(?:Think|Touch|Use|Blocked|MoveDone)\s*\(\s*&?\s*(?:(\w+)\s*::\s*)?(\w+)\s*\)", line):
+                    if sm.group(2) not in ("NULL", "0", "a", "func"):
+                        set_targets.add((sm.group(1), sm.group(2)))
+
+            for off, ch in enumerate(line):
+                if ch == "{":
+                    if pending:
+                        cname, kw, base = pending
+                        acc = "public" if kw == "struct" else "private"
+                        stack.append([cname, depth, acc])
+                        classes.setdefault(cname, {
+                            "path": path, "rel": rel, "base": base,
+                            "brace_idx": pos + off, "methods": {},
+                        })
+                        pending = None
+                    depth += 1
+                elif ch == "}":
+                    depth -= 1
+                    if stack and stack[-1][1] == depth:
+                        stack.pop()
+            pos += len(line)
+
+    # Collect (cls, method) pairs to register: every EXPORT method plus every qualified Set* target.
+    wanted = set()
+    for cls, info in classes.items():
+        for mname, decls in info["methods"].items():
+            if any(d["export"] for d in decls):
+                wanted.add((cls, mname))
+    for cls, mname in set_targets:
+        if not cls:
+            continue
+        cur = cls
+        seen = set()
+        while cur and cur in classes and cur not in seen:
+            seen.add(cur)
+            if mname in classes[cur]["methods"]:
+                wanted.add((cur, mname))
+                break
+            cur = classes[cur]["base"]
+
+    # Assign each actually-defined target to its home .cpp and record required friend declarations.
+    by_home = {}          # home_cpp -> [(cls, method)]
+    friends_by_file = {}  # decl_file -> {cls: set(unit_fn)}
+    skipped_undef = 0
+    for cls, mname in sorted(wanted):
+        info = classes.get(cls)
+        if not info:
+            continue
+        decls = info["methods"].get(mname, [])
+        if not decls or len(decls) != 1:
+            # Skip overloaded names to avoid ambiguous &cls::fn casts (none exist in OpFor).
+            continue
+        decl = decls[0]
+        if decl["pure"]:
+            continue
+        is_defined = decl["inline"] or ((cls, mname) in defined_in)
+        if not is_defined:
+            skipped_undef += 1
+            continue
+        if info["path"].lower().endswith(".cpp"):
+            home = info["path"]
+        elif (cls, mname) in defined_in:
+            home = defined_in[(cls, mname)]
+        elif cls in class_def_cpp:
+            home = class_def_cpp[cls]
+        else:
+            hdr = os.path.basename(info["path"]).lower()
+            home = next((c for c, incs in sorted(includes_by_cpp.items()) if hdr in incs), None)
+        if not home:
+            continue
+        by_home.setdefault(home, []).append((cls, mname))
+        if decl["access"] != "public":
+            rel_home = os.path.relpath(home, dlls_root)
+            unit_fn = "HLDC_SR_" + re.sub(r"[^A-Za-z0-9_]", "_", os.path.splitext(rel_home)[0])
+            friends_by_file.setdefault(info["path"], {}).setdefault(cls, set()).add(unit_fn)
+
+    total_exports = sum(len(v) for v in by_home.values())
+    if total_exports > 4096:
+        sys.exit("write_save_exports: %d functions exceed HLDC_MAX_EXPORTS (4096)" % total_exports)
+
+    sr_root = os.path.join(gen, "sr")
+    staged_paths = set()
+    staged_srcs = {}
+    staged_inc_dirs = set()
+    unit_fns = []
+
+    def inject_friends(orig_path, text):
+        clss = friends_by_file.get(orig_path)
+        if not clss:
+            return text
+        edits = []
+        for cls, fns in clss.items():
+            idx = classes[cls]["brace_idx"] + 1
+            snippet = "".join("\n\tfriend void %s( void );" % fn for fn in sorted(fns))
+            edits.append((idx, snippet))
+        for idx, snippet in sorted(edits, reverse=True):
+            text = text[:idx] + snippet + text[idx:]
+        return text
+
+    # Stage headers needing friend declarations.
+    for hdr_path in sorted(p for p in friends_by_file if p.lower().endswith(".h")):
+        rel = os.path.relpath(hdr_path, dlls_root)
+        dst = os.path.normpath(os.path.join(sr_root, rel))
+        text = _rewrite_parent_includes(inject_friends(hdr_path, raw_by_path[hdr_path]), os.path.dirname(hdr_path))
+        _write_if_changed(dst, text)
+        staged_paths.add(dst)
+        staged_inc_dirs.add(os.path.dirname(dst))
+
+    # Stage home .cpp files with their friend declarations (if any) and HLDC_SR_* registrar appended.
+    for home in sorted(by_home):
+        rel = os.path.relpath(home, dlls_root)
+        unit_fn = "HLDC_SR_" + re.sub(r"[^A-Za-z0-9_]", "_", os.path.splitext(rel)[0])
+        unit_fns.append(unit_fn)
+        dst = os.path.normpath(os.path.join(sr_root, rel))
+        body = _rewrite_parent_includes(inject_friends(home, raw_by_path[home]), os.path.dirname(home))
+        regs = "\n".join('\tHLDC_SR_REGISTER( "%s::%s", %s, %s );' % (c, m, c, m) for c, m in by_home[home])
+        registrar = "\n\n/* generated by build_dc.py: save/restore function-pointer registration */\nvoid %s( void )\n{\n%s\n}\n" % (unit_fn, regs)
+        _write_if_changed(dst, body + registrar)
+        staged_paths.add(dst)
+        staged_srcs[home] = dst
+
+    # Remove any stale staged files from previous runs.
+    if os.path.isdir(sr_root):
+        for d, _, fs in os.walk(sr_root):
+            for f in fs:
+                p = os.path.normpath(os.path.join(d, f))
+                if p not in staged_paths:
+                    os.remove(p)
+
+    # Emit dispatcher hldc_exports.cpp.
+    externs = "\n".join("void %s( void );" % u for u in unit_fns)
+    calls = "\n".join("\t%s();" % u for u in unit_fns)
+    dispatcher = (
+        "/* generated by build_dc.py: save/restore export table for SDK 2.x server code */\n"
+        + externs + "\n\n"
+        "void HLDC_RegisterAllExports( void )\n{\n"
+        + calls + "\n}\n"
+    )
+    _write_if_changed(os.path.join(gen, "hldc_exports.cpp"), dispatcher)
+    n_friends = sum(len(fns) for clss in friends_by_file.values() for fns in clss.values())
+    print("save exports: %d functions across %d units (%d friend decls, %d undefined skipped)" %
+          (total_exports, len(unit_fns), n_friends, skipped_undef))
+    if staged_inc_dirs:
+        staged_inc_dirs.add(os.path.normpath(sr_root))
+    return {"srcs": staged_srcs, "inc_dirs": sorted(staged_inc_dirs), "count": total_exports, "units": len(unit_fns)}
+
+
+def full_server_project(p, server, gen, sr=None):
     """The game project compiles the mod's own complete server instead of the DC SDK 1.0 game code."""
     toks = split(p["cpp"])
     keep, i = [], 0
@@ -654,12 +1080,14 @@ def full_server_project(p, server, gen):
         keep.append(toks[i])
         i += 1
     dlls_dirs = [d for d, _, _ in os.walk(os.path.join(server, "dlls"))]  # dlls/ and mod subfolders (dlls/gearbox)
-    inc = [os.path.join(GLUE, "include")] + dlls_dirs + \
+    sr_inc = sr["inc_dirs"] if sr else []
+    inc = [os.path.join(GLUE, "include")] + sr_inc + dlls_dirs + \
           [os.path.join(server, d) for d in ("engine", "common", "pm_shared", "public", "game_shared")] + [gen]
     p["cpp"] = subprocess.list2cmdline(keep + [x for d in inc for x in ("/I", d)] + ["/FI" + os.path.join(GLUE, "hldc_full_compat.h")])
-    client_only = {"mpstubb.cpp"}  # the SDK's client-build stubs of server classes
     srcs = [os.path.join(d, f) for d, _, fs in os.walk(os.path.join(server, "dlls")) for f in fs
-            if f.endswith(".cpp") and f.lower() not in client_only]
+            if f.endswith(".cpp") and f.lower() not in FULL_CLIENT_ONLY]
+    if sr:
+        srcs = [sr["srcs"].get(os.path.normpath(s), s) for s in srcs]
     srcs += [os.path.join(server, "game_shared", "voice_gamemgr.cpp"), os.path.join(server, "public", "safe_snprintf.c"),
              os.path.join(GLUE, "hldc_glue_entry.cpp"), os.path.join(GLUE, "hldc_glue_crt.c"),
              os.path.join(gen, "hldc_engfuncs.cpp"), os.path.join(gen, "hldc_engaddr.c"), os.path.join(gen, "hldc_exports.cpp")]
