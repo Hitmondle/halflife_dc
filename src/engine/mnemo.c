@@ -1137,12 +1137,40 @@ static __forceinline void Mnemo_FreeInline( void* ptr )
 	}
 }
 
+#if HLDC_MODS && HLDC_HEAPPROBE
+/* PROBE (not for merge): find who overruns an arena block. The list is in address order, so each block must
+   end where the next begins and the links must agree; the block before the first bad header is the writer's. */
+void Mnemo_CheckArena( const char* where )
+{
+	mnemo_header_t* cur;
+	mnemo_header_t* nxt;
+	byte* p;
+
+	for (cur = g_mnemo.head.next; cur != &g_mnemo.head; cur = nxt)
+	{
+		nxt = cur->next;
+		if (nxt == &g_mnemo.head)
+			break;
+		if ((byte*)nxt != (byte*)(cur + 1) + cur->payload_size || nxt->prev != cur ||
+			cur->payload_size < 0 || (byte*)nxt < g_mnemo.arena_base || (byte*)nxt >= g_mnemo.arena_base + g_mnemo.arena_size)
+		{
+			p = (byte*)(cur + 1) + cur->payload_size;
+			Sys_Error("HEAPPROBE %s f%d: after '%.12s' size %d flags %x seq %d at %08x, header %08x holds %.16s | next %08x\n",
+				where, host_framecount, cur->tag, cur->payload_size, cur->flags, cur->sequence, (int)cur, (int)p, (char*)p, (int)nxt);
+		}
+	}
+}
+#endif
+
 void* MnemoAlloc( int size, unsigned int flags, int allocClass, const char* tag )
 {
 	int payload_size;
 	int allocMode;
 	void* pez;
 	mnemo_header_t* block;
+#if HLDC_MODS && HLDC_HEAPPROBE
+	Mnemo_CheckArena(tag ? tag : "alloc");
+#endif
 
 	if (size > MNEMO_MAX_ALLOC)
 		Sys_Error("Absurd MnemoAlloc( %d, %d, %d, %s )", size, flags, allocClass, tag);

@@ -1562,6 +1562,9 @@ void _Host_Frame( float time )
 	}
 
 	host_framecount++;
+#if HLDC_MODS && HLDC_HEAPPROBE
+	{ extern void Mnemo_CheckArena( const char* where ); Mnemo_CheckArena("frame"); }
+#endif
 }
 
 /*

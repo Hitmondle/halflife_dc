@@ -375,7 +375,8 @@ static void DC_ReloadTextureSlot( dctexture_t *slot )
 	size = (kind == 1) ? w * h + 768 : s_srcAux[idx];
 	if (size <= 0 || size > 0x80000)
 		return;
-	buf = (byte *)MnemoAlloc(size, MNEMO_FLAG_MALLOC, 0, "texture reload");
+	/* runs mid-draw (GL_BindStage): must not evict the studio header being drawn; no memory = untextured this frame */
+	buf = (byte *)MnemoAlloc(size, MNEMO_FLAG_MALLOC | MNEMO_FLAG_NO_RECLAIM, 0, "texture reload");
 	if (!buf)
 		return;
 	strncpy(name, slot->pszName ? slot->pszName : "?", sizeof(name) - 1);
