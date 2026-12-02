@@ -158,6 +158,10 @@ void CBaseAnimating::DispatchAnimEvents( float flInterval )
 	while( ( index = GetAnimationEvent( pmodel, pev, &event, flStart, flEnd, index ) ) != 0 )
 	{
 		HandleAnimEvent( &event );
+		// DC: the event can load a sequence group into the engine cache, which may evict this model's header
+		pmodel = GET_MODEL_PTR( ENT( pev ) );
+		if( !pmodel )
+			break;
 	}
 }
 

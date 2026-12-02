@@ -924,6 +924,16 @@ def stage_mod(m, stage, pc_valve, dc_have):
                 print("  %s: WARNING %s not found anywhere (map may fail to load)" % (m["name"], f))
             continue
         print("  %s: added %s from PC valve" % (m["name"], f))
+        if f.endswith(".mdl"):
+            with open(dst, "rb") as source:
+                res = studio_split.split(source.read(), f, mod_have | want)
+            if res:
+                for path, data in [(f, res[0])] + res[1]:
+                    out = os.path.join(dst_root, *path.upper().split("/"))
+                    with open(out, "wb") as o:
+                        o.write(data)
+                    total += len(data)
+                print("  %s: %s animations -> %d sequence groups" % (m["name"], f, len(res[1])))
     return total
 
 
