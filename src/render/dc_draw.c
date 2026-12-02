@@ -16,7 +16,12 @@ typedef unsigned char byte;
 cvar_t		gl_nobind = { "gl_nobind", "0" };
 cvar_t		gl_max_size = { "gl_max_size", "256" };
 cvar_t		gl_round_down = { "gl_round_down", "3" };
+#ifdef HLDC_MOD_DIR
+cvar_t		gl_picmip = { "gl_picmip", "1" };	/* game-code mods (OpFor) load more PC textures than VRAM holds: halve them */
+#else
 cvar_t		gl_picmip = { "gl_picmip", "0" };
+#endif
+#line 20
 cvar_t		gl_palette_tex = { "gl_palette_tex", "1" };
 
 void*		g_bTextureLog = NULL;	/* open log-file handle; nonzero => trace texture cache (set by dc_texdump) */
@@ -697,6 +702,16 @@ int DCV_ComputeScaledSize(int tex_type, int *out_w, int *out_h, int w, int h, in
 	else if (round_up != 0 && (rmax >> 1) > rmin)
 		axis_min = rmax >> 1;
 
+#if HLDC_MODS
+	/* gl_picmip for mod textures: PC WAD/sprite textures upload as uncompressed 16-bit, and once VRAM is full every
+	   evicted texture is copied into the engine heap (OpFor of0a0: 2.2 MB of copies -> Out of cache memory) */
+	if (gl_picmip.value >= 1 && tex_type != TEX_TYPE_RGBA && tex_type != TEX_TYPE_RGB565 && tex_type != TEX_TYPE_RGB565_RAW)
+	{
+		rmax >>= (int)gl_picmip.value;
+		axis_min >>= (int)gl_picmip.value;
+	}
+#endif
+#line 700
 	if (rmax < 8) rmax = 8;
 	if (axis_min < 8) axis_min = 8;
 
