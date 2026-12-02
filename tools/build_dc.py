@@ -241,6 +241,10 @@ def main():
     link = a.linker or os.path.join(a.wce, "LINK.EXE")
     dumpbin = os.path.join(a.vc6, "VC98", "Bin", "DUMPBIN.EXE")
     validate_toolchain(shcl, link, dumpbin, a.proto, bool(mod and mod["full"]), bool(a.gdi))
+    if a.gdi and mod:
+        est, _ = estimate_disc_bytes(a.mod)
+        if est > GD_HD_BYTES:
+            sys.exit("disc data estimate: %.0f MB of %.0f MB (before PC valve files) - too much data for one GD-ROM: drop a mod" % (est / 1e6, GD_HD_BYTES / 1e6))
     if mod and mod["full"]:
         probe_layout(mod["gen"], env, shcl)
         write_engfuncs(mod["gen"], mod["full"])
@@ -354,6 +358,55 @@ MOD_SRC_DIRS = {"halflife": "dlls", "client": "cl_dlls"}
 SKIP_DIRS = {"dlls", "cl_dlls", "save", "logs", "bin", "addons", "podbot", "media"}
 SKIP_EXT = {".dll", ".exe", ".so", ".dylib", ".pdb", ".lib", ".bat", ".log", ".avi", ".mp4", ".bik", ".dem"}
 GD_HD_BYTES = (549150 - 45000) * 2048   # GD-ROM high-density area
+GD_BASE_BYTES = 488940705               # prototype ISO contents (docs/status.md)
+SKY_PVR_BYTES = 18432                   # conservative lower bound for converted 256x256 VQ sky .pvr
+
+
+def estimate_mod_bytes(root):
+    """Fast lower-bound estimate of bytes a mod folder adds to the GD-ROM (before PC valve dependencies)."""
+    if not root or not os.path.isdir(root):
+        return 0
+    kind, _, _ = classify_mod(root)
+    if kind == "source":
+        data_root = os.path.join(root, "data")
+        if not os.path.isdir(data_root):
+            return 0
+        skip_dirs = False
+    elif kind == "content":
+        data_root = root
+        skip_dirs = True
+    else:
+        return 0
+    total = 0
+    for dirpath, dirs, files in os.walk(data_root):
+        rel = os.path.relpath(dirpath, data_root).replace("\\", "/").lower()
+        if skip_dirs:
+            dirs[:] = [d for d in dirs if d.lower() not in SKIP_DIRS]
+        for fn in files:
+            if os.path.splitext(fn)[1].lower() in SKIP_EXT:
+                continue
+            if rel == "gfx/env" and fn.lower().endswith(".tga"):
+                total += SKY_PVR_BYTES
+            else:
+                try:
+                    total += os.path.getsize(os.path.join(dirpath, fn))
+                except OSError:
+                    pass
+    return total
+
+
+def estimate_disc_bytes(mod_paths):
+    """Return (estimated_total_bytes, [(MOD_NAME, mod_bytes), ...]) for a mod selection."""
+    by_name = {}
+    for p in mod_paths:
+        if not p or not os.path.isdir(p):
+            continue
+        name = os.path.basename(os.path.abspath(p).rstrip("\\/")).upper()
+        sz = estimate_mod_bytes(p)
+        if name not in by_name or sz > by_name[name]:
+            by_name[name] = sz
+    items = list(by_name.items())
+    return GD_BASE_BYTES + sum(sz for _, sz in items), items
 
 # What each requested mod needs from the game code (lower-case folder name).
 # "hl" = runs on the stock Half-Life game code; "port:<branch>" = custom game code with an
@@ -865,7 +918,7 @@ def master_gdi(a, exe, mod):
     shutil.copy2(exe, os.path.join(stage, "HALFLIFE_DC.EXE"))
     dc_have = dc_valve_files(a.proto) if mod else set()
     extra = sum(stage_mod(m, stage, a.pc_valve, dc_have) for m in (mod["mods"] if mod else []))
-    base = 488940705  # prototype ISO contents (docs/status.md)
+    base = GD_BASE_BYTES
     print("disc data: %.0f MB of %.0f MB" % ((base + extra) / 1e6, GD_HD_BYTES / 1e6))
     if base + extra > GD_HD_BYTES:
         sys.exit("too much data for one GD-ROM: drop a mod")

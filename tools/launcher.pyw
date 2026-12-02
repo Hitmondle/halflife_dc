@@ -242,11 +242,20 @@ class Launcher(tk.Tk):
             self.tv.insert("", "end", iid=str(i), tags=(status,),
                            values=(lib.get("game", os.path.basename(path)).strip(), os.path.basename(path), kind, label))
             self.notes[str(i)] = "%s\n%s" % (path, note)
+        est, _ = build_dc.estimate_disc_bytes(self.cfg["mods"])
+        over = bool(self.cfg["mods"]) and est > build_dc.GD_HD_BYTES
         if code > 1:
             self.note.config(text="Only one mod with its own game code can be on a disc. Remove the others.", foreground=BAD)
+        elif over:
+            self.note.config(text="Estimated disc data (~%.0f MB) exceeds one GD-ROM (%.0f MB). Drop a mod before building."
+                             % (est / 1e6, build_dc.GD_HD_BYTES / 1e6), foreground=BAD)
         else:
             self.note.config(text="", foreground=DIM)
-        self.size_lbl.config(text="%d mod(s)" % len(self.cfg["mods"]))
+        if self.cfg["mods"]:
+            self.size_lbl.config(text="%d mod(s)  |  ~%.0f / %.0f MB" % (len(self.cfg["mods"]), est / 1e6, build_dc.GD_HD_BYTES / 1e6),
+                                 foreground=BAD if over else DIM)
+        else:
+            self.size_lbl.config(text="0 mod(s)", foreground=DIM)
 
     def show_note(self):
         sel = self.tv.selection()
@@ -339,6 +348,14 @@ class Launcher(tk.Tk):
         if self.check_paths():
             messagebox.showerror("Missing tools", "Fix these on the TOOLS tab first:\n\n" + "\n".join(self.path_problems))
             return
+        if self.cfg["mods"]:
+            est, per_mod = build_dc.estimate_disc_bytes(self.cfg["mods"])
+            if est > build_dc.GD_HD_BYTES:
+                lines = "\n".join("  %-10s %5.0f MB" % (n, sz / 1e6) for n, sz in per_mod)
+                messagebox.showerror("Too much data for one GD-ROM",
+                                     "Estimated disc data is ~%.0f MB of %.0f MB max (before PC valve files):\n\n%s\n\nDrop a mod and try again."
+                                     % (est / 1e6, build_dc.GD_HD_BYTES / 1e6, lines))
+                return
         p, o = self.cfg["paths"], self.cfg["options"]
         tag = build_dc.mod_set_tag([os.path.basename(m.rstrip("\\/")).upper() for m in self.cfg["mods"]]) or "GOLD"
         out = os.path.join(p["out"], tag + ("_PROF" if o.get("profile") else "") + ("_FIX" if o.get("fixes") else ""))
