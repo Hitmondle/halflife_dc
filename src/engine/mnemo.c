@@ -1840,7 +1840,29 @@ static int MnemoCacheMove( cache_system_t* cs )
 static __forceinline int Cache_MoveToAFile( cache_system_t* cs )
 {
 	cache_system_t* newcs;
+#if HLDC_FIXES || HLDC_MODS
+	afile_t* af;
 
+	/* Lock cs and forbid reclaim while creating the AFile/placeholder so nested MnemoAlloc
+	   cannot evict or relocate cs underneath memcpy/Cache_Free. */
+	cs->flags |= CACHE_LOCKED;
+	af = AFile_LoadOrCreate((char*)cs, (byte*)cs + sizeof(cache_system_t),
+	                        cs->size - (int)sizeof(cache_system_t), 1);
+	if (af == NULL)
+	{
+		cs->flags &= ~CACHE_LOCKED;
+		return 0;
+	}
+
+	newcs = (cache_system_t*)MnemoAlloc(sizeof(cache_system_t), MNEMO_FLAG_MALLOC | MNEMO_FLAG_NO_RECLAIM, 0, (char*)cs);
+	if (newcs == NULL)
+	{
+		AFile_Free(af);
+		cs->flags &= ~CACHE_LOCKED;
+		return 0;
+	}
+	cs->flags &= ~CACHE_LOCKED;
+#else
 	if (AFile_LoadOrCreate((char*)cs, (byte*)cs + sizeof(cache_system_t),
 	                       cs->size - (int)sizeof(cache_system_t), 1) == NULL)
 		return 0;
@@ -1851,6 +1873,7 @@ static __forceinline int Cache_MoveToAFile( cache_system_t* cs )
 	// is; the payload is already on the AFile and will simply be written again
 	if (newcs == NULL)
 		return 0;
+#endif
 
 	memcpy(newcs, cs, sizeof(cache_system_t));
 	newcs->size = sizeof(cache_system_t);
@@ -2222,7 +2245,11 @@ void Cache_Free( cache_user_t* c, int keep )
 			if (af != NULL)
 			{
 				AFile_GetSize(af);
+#if HLDC_FIXES || HLDC_MODS
+				juggle = (byte*)MnemoAlloc(CACHE_VQ_HDRSIZE, MNEMO_FLAG_MALLOC | MNEMO_FLAG_NO_RECLAIM, 0, "juggling");
+#else
 				juggle = (byte*)MnemoAlloc(CACHE_VQ_HDRSIZE, MNEMO_FLAG_MALLOC, 0, "juggling");
+#endif
 
 				if (juggle != NULL)
 				{
@@ -2240,7 +2267,11 @@ void Cache_Free( cache_user_t* c, int keep )
 
 						Mnemo_FreeInline(juggle);
 
+#if HLDC_FIXES || HLDC_MODS
+						juggle = (byte*)MnemoAlloc(total, MNEMO_FLAG_MALLOC | MNEMO_FLAG_NO_RECLAIM, 0, "juggling");
+#else
 						juggle = (byte*)MnemoAlloc(total, MNEMO_FLAG_MALLOC, 0, "juggling");
+#endif
 
 						if (juggle != NULL)
 						{
@@ -2320,6 +2351,10 @@ unsigned int Mnemo_CacheCheck( cache_user_t* c )
 		{
 			size = AFile_GetSize(af);
 			needed = size + sizeof(cache_system_t);
+#if HLDC_FIXES || HLDC_MODS
+			/* Keep placeholder cs locked while allocating/evicting so it cannot be relocated or freed underneath. */
+			cs->flags |= CACHE_LOCKED;
+#endif
 
 			while (1)
 			{
@@ -2333,12 +2368,18 @@ unsigned int Mnemo_CacheCheck( cache_user_t* c )
 
 				if (Cache_FreeLRU(0) == 0)
 				{
+#if HLDC_FIXES || HLDC_MODS
+					cs->flags &= ~CACHE_LOCKED;
+#endif
 					Mnemo_Summary_f();
 					Sys_ErrorColor(RGB565_RED, "Out of cache memory.\n");
 					return 0;
 				}
 			}
 
+#if HLDC_FIXES || HLDC_MODS
+			cs->flags &= ~CACHE_LOCKED;
+#endif
 			memcpy(newcs, cs, sizeof(cache_system_t));
 			AFile_ReadBlocks(af, (byte*)newcs + sizeof(cache_system_t), size);
 			AFile_Free(af);

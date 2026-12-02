@@ -116,9 +116,26 @@ mstudioanim_t* R_GetAnim_Neo( model_t* model, mstudioseqdesc_t* sequence )
 	if (!sequence->seqgroup)
 		return (mstudioanim_t*)((byte*)pstudiohdr + sequenceGroup->data + sequence->animindex);
 
+#if HLDC_FIXES || HLDC_MODS
+	/* Lock model->cache across calloc and Cache_Check so unjuggling a sequence group cannot evict pstudiohdr/sequence. */
+	Cache_Lock(&model->cache);
 	sequenceCache = (cache_user_t*)model->submodels;
 	if (!sequenceCache)
 	{
+		sequenceCache = (cache_user_t*)calloc(16, sizeof(cache_user_t));
+		model->submodels = (dmodel_t*)sequenceCache;
+	}
+
+	if (!Cache_Check(&sequenceCache[sequence->seqgroup]))
+		COM_LoadCacheFile(sequenceGroup->name, &sequenceCache[sequence->seqgroup]);
+	Cache_Unlock(&model->cache);
+#else
+	sequenceCache = (cache_user_t*)model->submodels;
+	if (!sequenceCache)
+	{
+#if !HLDC_PERF
+#line 121
+#endif
 		sequenceCache = (cache_user_t*)calloc(16, sizeof(cache_user_t));
 		model->submodels = (dmodel_t*)sequenceCache;
 	}
@@ -129,6 +146,7 @@ mstudioanim_t* R_GetAnim_Neo( model_t* model, mstudioseqdesc_t* sequence )
 		COM_LoadCacheFile(sequenceGroup->name, &sequenceCache[sequence->seqgroup]);
 		Cache_Unlock(&model->cache);
 	}
+#endif
 
 	data = (unsigned int)sequenceCache[sequence->seqgroup].data;
 	if (data & 1)
@@ -146,9 +164,26 @@ void R_StudioCacheAnim_Neo( model_t* model, int sequenceGroupIndex )
 	sequenceGroup = (mstudioseqgroup_t*)((byte*)header + header->seqgroupindex) + sequenceGroupIndex;
 	if (sequenceGroupIndex)
 	{
+#if HLDC_FIXES || HLDC_MODS
+		Cache_Lock(&model->cache);
 		sequenceCache = (cache_user_t*)model->submodels;
 		if (!sequenceCache)
 		{
+			sequenceCache = (cache_user_t*)calloc(16, sizeof(cache_user_t));
+			model->submodels = (dmodel_t*)sequenceCache;
+		}
+
+		sequenceCache += sequenceGroupIndex;
+		if (!Cache_Check(sequenceCache))
+			COM_LoadCacheFile(sequenceGroup->name, sequenceCache);
+		Cache_Unlock(&model->cache);
+#else
+		sequenceCache = (cache_user_t*)model->submodels;
+		if (!sequenceCache)
+		{
+#if !HLDC_PERF
+#line 151
+#endif
 			sequenceCache = (cache_user_t*)calloc(16, sizeof(cache_user_t));
 			model->submodels = (dmodel_t*)sequenceCache;
 		}
@@ -160,6 +195,7 @@ void R_StudioCacheAnim_Neo( model_t* model, int sequenceGroupIndex )
 			COM_LoadCacheFile(sequenceGroup->name, sequenceCache);
 			Cache_Unlock(&model->cache);
 		}
+#endif
 	}
 }
 
