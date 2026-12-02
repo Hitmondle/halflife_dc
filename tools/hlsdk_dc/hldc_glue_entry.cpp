@@ -26,6 +26,12 @@ HLDC_CHECK( hldc_off_serial, offsetof( edict_t, serialnumber ) == DC_OFF_SERIALN
 HLDC_CHECK( hldc_off_freetime, offsetof( edict_t, freetime ) == DC_OFF_FREETIME );
 HLDC_CHECK( hldc_off_private, offsetof( edict_t, pvPrivateData ) == DC_OFF_PRIVATE );
 HLDC_CHECK( hldc_off_v, offsetof( edict_t, v ) == DC_OFF_V );
+/* Engine NEW_DLL_FUNCTIONS has 5 pointers (HLSDK 2.3); FWGS hlsdk-portable omits pfnCvarValue (4).
+ * Verify the shared prefix offsets and engine table size so GameDLL_RegisterModules marshals safely. */
+HLDC_CHECK( hldc_newdll_engine_size, DC_SIZEOF_NEW_DLL_FUNCTIONS == 5 * sizeof( void * ) );
+HLDC_CHECK( hldc_newdll_off_free, offsetof( NEW_DLL_FUNCTIONS, pfnOnFreeEntPrivateData ) == 0 );
+HLDC_CHECK( hldc_newdll_off_shutdown, offsetof( NEW_DLL_FUNCTIONS, pfnGameShutdown ) == sizeof( void * ) );
+HLDC_CHECK( hldc_newdll_off_collide, offsetof( NEW_DLL_FUNCTIONS, pfnShouldCollide ) == 2 * sizeof( void * ) );
 
 extern "C"
 {
@@ -38,6 +44,7 @@ extern "C"
 #endif
 	void WINAPI GiveFnptrsToDll( enginefuncs_t *pengfuncsFromEngine, globalvars_t *pGlobals );
 	void HLDC_SetModelIndices( short laserdot, short fireball, short smoke, short wexplosion, short egonflare );
+	void HLDC_RegisterNewDLLFunctions( const void *pTable );
 }
 
 /* the game's own (C++) copies; the DC renderer reads C-named ones, refreshed every server frame.
@@ -126,6 +133,14 @@ extern "C" void GameDLL_RegisterModules( void )
 #if HLDC_HAS_NEW_DLL_FUNCTIONS		/* optional export, as on PC */
 	GetNewDLLFunctions( &s_newdll, &version );
 #endif
+	{
+		void *eng_newdll[5];
+		memset( eng_newdll, 0, sizeof( eng_newdll ) );
+		eng_newdll[0] = (void *)s_newdll.pfnOnFreeEntPrivateData;
+		eng_newdll[1] = (void *)s_newdll.pfnGameShutdown;
+		eng_newdll[2] = (void *)s_newdll.pfnShouldCollide;
+		HLDC_RegisterNewDLLFunctions( eng_newdll );
+	}
 	s_numexports = 0;
 	HLDC_RegisterAllExports();
 }

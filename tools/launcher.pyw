@@ -340,7 +340,7 @@ class Launcher(tk.Tk):
             messagebox.showerror("Missing tools", "Fix these on the TOOLS tab first:\n\n" + "\n".join(self.path_problems))
             return
         p, o = self.cfg["paths"], self.cfg["options"]
-        tag = "_".join(os.path.basename(m).upper() for m in self.cfg["mods"])[:40] or "GOLD"
+        tag = build_dc.mod_set_tag([os.path.basename(m.rstrip("\\/")).upper() for m in self.cfg["mods"]]) or "GOLD"
         out = os.path.join(p["out"], tag + ("_PROF" if o.get("profile") else "") + ("_FIX" if o.get("fixes") else ""))
         cmd = [sys.executable, "-I", os.path.join(HERE, "build_dc.py"), "--wce", p["wce"], "--linker", p["linker"],
                "--vc6", p["vc6"], "--proto", p["proto"], "--pc-valve", p["pc_valve"], "--gdi", out,

@@ -10,7 +10,7 @@ usage: build_dc.py [--config Release|Debug] [--wce <dir with SHCL.EXE>] [--vc6 <
 Environment overrides: HLDC_WCE_BIN, HLDC_VC6.
 Full compiler output goes to <out>/build.log; only errors and warnings are echoed.
 """
-import argparse, glob, os, re, shlex, shutil, struct, subprocess, sys, time
+import argparse, glob, hashlib, json, os, re, shlex, shutil, struct, subprocess, sys, time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sky_pvr  # noqa: E402
@@ -144,10 +144,68 @@ def run(cmd, cwd, log, env):
     r = subprocess.run(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     out = r.stdout.decode("latin-1")
     log.write(out)
+    log.flush()
     for line in out.splitlines():
         if re.search(r"\b(error|fatal error|warning) [A-Z]*\d+", line) and "warning" not in line.lower():
             print(line)
     return r.returncode, out
+
+
+def mod_set_tag(names, limit=40):
+    """Deterministic directory tag for an ordered mod list; appends a short SHA-1 when truncated."""
+    joined = "_".join(names)
+    if len(joined) <= limit:
+        return joined
+    digest = hashlib.sha1("\n".join(names).encode("utf-8")).hexdigest()[:8]
+    return joined[:limit - 9].rstrip("_") + "_" + digest
+
+
+def validate_toolchain(shcl, link, dumpbin, proto, need_dumpbin, need_proto):
+    missing = []
+    if not os.path.isfile(shcl):
+        missing.append("SHCL.EXE: " + shcl)
+    if not os.path.isfile(link):
+        missing.append("LINK.EXE: " + link)
+    if need_dumpbin and not os.path.isfile(dumpbin):
+        missing.append("DUMPBIN.EXE: " + dumpbin)
+    if need_proto and not os.path.isfile(proto):
+        missing.append("prototype GDI: " + proto)
+    if missing:
+        sys.exit("missing required build tool(s):\n  " + "\n  ".join(missing))
+
+
+def build_fingerprint(a, mod, shcl, link):
+    return json.dumps({
+        "config": a.config,
+        "defines": sorted(a.define),
+        "mods": [[m["name"], m["code"], m["data"]] for m in (mod["mods"] if mod else [])],
+        "full": bool(mod and mod["full"]),
+        "shcl": os.path.abspath(shcl),
+        "linker": os.path.abspath(link),
+    }, sort_keys=True)
+
+
+def sync_fingerprint(objroot, fp, clean):
+    """Force a clean rebuild if objroot holds artifacts from a different build configuration."""
+    fp_path = os.path.join(objroot, ".build_fingerprint")
+    prev = None
+    if os.path.isfile(fp_path):
+        with open(fp_path, encoding="utf-8") as f:
+            prev = f.read()
+    has_artifacts = any(f.lower().endswith((".lib", ".exe")) for f in os.listdir(objroot)) or any(
+        os.path.isdir(os.path.join(objroot, d)) and any(x.lower().endswith(".obj") for x in os.listdir(os.path.join(objroot, d)))
+        for d in os.listdir(objroot)
+    )
+    if not clean and has_artifacts and prev != fp:
+        print("build config changed (or unrecorded): forcing clean rebuild of %s" % objroot)
+        clean = True
+    if clean:
+        for f in os.listdir(objroot):
+            if f.lower().endswith((".lib", ".exe")):
+                os.remove(os.path.join(objroot, f))
+    with open(fp_path, "w", encoding="utf-8") as f:
+        f.write(fp)
+    return clean
 
 
 def main():
@@ -181,6 +239,8 @@ def main():
     env["LIB"] = os.pathsep.join([os.path.join(ROOT, "wcesdk211", "lib", "retail"), os.path.join(ROOT, "dx6sdk", "lib")])
     shcl = os.path.join(a.wce, "SHCL.EXE")
     link = a.linker or os.path.join(a.wce, "LINK.EXE")
+    dumpbin = os.path.join(a.vc6, "VC98", "Bin", "DUMPBIN.EXE")
+    validate_toolchain(shcl, link, dumpbin, a.proto, bool(mod and mod["full"]), bool(a.gdi))
     if mod and mod["full"]:
         probe_layout(mod["gen"], env, shcl)
         write_engfuncs(mod["gen"], mod["full"])
@@ -188,76 +248,88 @@ def main():
     first = parse_dsp("halflife_dc", a.config)
     objroot = os.path.normpath(os.path.join(PROJ, a.out or (mod and mod["out"]) or first["outdir"]))
     os.makedirs(objroot, exist_ok=True)
-    log = open(os.path.join(objroot, "build.log"), "w")
+    clean = sync_fingerprint(objroot, build_fingerprint(a, mod, shcl, link), a.clean)
     t0 = time.time()
     errors = 0
-    for name in ORDER:
-        if name == "halflife_dc" and mod and mod["full"]:
-            filter_entities_by_lib(mod["gen"], os.path.join(objroot, "halflife.lib"),
-                                   os.path.join(a.vc6, "VC98", "Bin", "DUMPBIN.EXE"), env)
-        p = parse_dsp(name, a.config)
-        if mod:
-            if name == "halflife" and mod["full"]:
-                full_server_project(p, mod["full"], mod["gen"])
+    with open(os.path.join(objroot, "build.log"), "w") as log:
+        for name in ORDER:
+            if name == "halflife_dc" and mod and mod["full"]:
+                filter_entities_by_lib(mod["gen"], os.path.join(objroot, "halflife.lib"), dumpbin, env)
+            p = parse_dsp(name, a.config)
+            if mod:
+                if name == "halflife" and mod["full"]:
+                    full_server_project(p, mod["full"], mod["gen"])
+                else:
+                    trees = {k: v for k, v in mod["trees"].items() if not (name == "halflife_dc" and mod["full"] and k == "halflife")}
+                    add_mod_sources(p, name, trees, mod["overlays"])
+                p["files"] += [{"path": f, "add": [], "sub": [], "exclude": False} for f in mod["extra"].get(name, [])]
+            outdir = objroot
+            intdir = os.path.join(objroot, os.path.basename(p["intdir"]))
+            os.makedirs(intdir, exist_ok=True)
+            objs = []
+            # group files with identical flags into one compiler invocation
+            groups = {}
+            for f in p["files"]:
+                toks = flags_for(p["cpp"], f, a.define)
+                src = os.path.normpath(os.path.join(PROJ, f["path"]))
+                obj = os.path.join(intdir, os.path.splitext(os.path.basename(src))[0] + ".obj")
+                objs.append(obj)
+                if clean or not os.path.exists(obj) or os.path.getmtime(obj) < newest_dep(src, include_dirs(toks, env)):
+                    groups.setdefault(tuple(toks), []).append(src)
+            for toks, srcs in groups.items():
+                for s in srcs:  # a failed compile must not leave an older .obj behind to be linked
+                    stale = os.path.join(intdir, os.path.splitext(os.path.basename(s))[0] + ".obj")
+                    if os.path.exists(stale):
+                        os.remove(stale)
+                cmd = [shcl] + list(toks) + ["/c", "/Fo" + intdir + "\\", "/Fd" + os.path.join(intdir, name + ".pdb")] + srcs
+                rc, out = run(cmd, PROJ, log, env)
+                ice = [s for s in srcs if re.search(r"[\\/]" + re.escape(os.path.basename(s)) + r"\(\d+\) : error CBE6051", out, re.I)]
+                if ice and a.ice_fallback:
+                    # Toolkit 12.00.8281 back-end crashes on some functions at any optimisation level.
+                    # Recompile only those files unoptimised; this is NOT a faithful baseline.
+                    ladder = [("-Qfast", [t for t in toks if t != "/Qfast"]),
+                              ("/Od", ["/Od" if t in ("/O2", "/O1", "/Ox") else t for t in toks if not t.startswith("/Ob")]),
+                              ("/Od -Qfast", ["/Od" if t in ("/O2", "/O1", "/Ox") else t for t in toks
+                                              if not t.startswith("/Ob") and t != "/Qfast"])]
+                    for s in ice:
+                        for label, t2 in ladder:
+                            rc2, _ = run([shcl] + t2 + ["/c", "/Fo" + intdir + "\\", "/Fd" + os.path.join(intdir, name + ".pdb"), s], PROJ, log, env)
+                            if rc2 == 0:
+                                break
+                        fallback.append((name, os.path.relpath(s, ROOT), label, rc2))
+                        print("ICE fallback %s: %s (rc=%d)" % (label, os.path.relpath(s, ROOT), rc2))
+                # compile failures surface below as missing objects (fallback may have recovered them)
+            artifact = os.path.join(outdir, name + (".lib" if p["link"] is None else ".exe"))
+            missing = [o for o in objs if not os.path.exists(o)]
+            if missing:
+                if os.path.exists(artifact):
+                    os.remove(artifact)
+                print("%s: %d objects missing (first: %s)" % (name, len(missing), missing[0]))
+                errors += 1
+                if p["link"] is None:
+                    print("stopping build: prerequisite library %s failed" % name)
+                    break
+                continue
+            rsp = os.path.join(intdir, name + ".rsp")
+            if p["link"] is None:  # static library
+                open(rsp, "w").write("\n".join('"%s"' % o for o in objs))
+                rc, _ = run([link, "-lib"] + split(p["lib"] or "")
+                            + ["/out:" + artifact, "@" + rsp], PROJ, log, env)
             else:
-                add_mod_sources(p, name, mod["trees"], mod["overlays"])
-            p["files"] += [{"path": f, "add": [], "sub": [], "exclude": False} for f in mod["extra"].get(name, [])]
-        outdir = objroot
-        intdir = os.path.join(objroot, os.path.basename(p["intdir"]))
-        os.makedirs(intdir, exist_ok=True)
-        objs = []
-        # group files with identical flags into one compiler invocation
-        groups = {}
-        for f in p["files"]:
-            toks = flags_for(p["cpp"], f, a.define)
-            src = os.path.normpath(os.path.join(PROJ, f["path"]))
-            obj = os.path.join(intdir, os.path.splitext(os.path.basename(src))[0] + ".obj")
-            objs.append(obj)
-            if a.clean or not os.path.exists(obj) or os.path.getmtime(obj) < newest_dep(src, include_dirs(toks, env)):
-                groups.setdefault(tuple(toks), []).append(src)
-        for toks, srcs in groups.items():
-            for s in srcs:  # a failed compile must not leave an older .obj behind to be linked
-                stale = os.path.join(intdir, os.path.splitext(os.path.basename(s))[0] + ".obj")
-                if os.path.exists(stale):
-                    os.remove(stale)
-            cmd = [shcl] + list(toks) + ["/c", "/Fo" + intdir + "\\", "/Fd" + os.path.join(intdir, name + ".pdb")] + srcs
-            rc, out = run(cmd, PROJ, log, env)
-            ice = [s for s in srcs if re.search(r"[\\/]" + re.escape(os.path.basename(s)) + r"\(\d+\) : error CBE6051", out, re.I)]
-            if ice and a.ice_fallback:
-                # Toolkit 12.00.8281 back-end crashes on some functions at any optimisation level.
-                # Recompile only those files unoptimised; this is NOT a faithful baseline.
-                ladder = [("-Qfast", [t for t in toks if t != "/Qfast"]),
-                          ("/Od", ["/Od" if t in ("/O2", "/O1", "/Ox") else t for t in toks if not t.startswith("/Ob")]),
-                          ("/Od -Qfast", ["/Od" if t in ("/O2", "/O1", "/Ox") else t for t in toks
-                                          if not t.startswith("/Ob") and t != "/Qfast"])]
-                for s in ice:
-                    for label, t2 in ladder:
-                        rc2, _ = run([shcl] + t2 + ["/c", "/Fo" + intdir + "\\", "/Fd" + os.path.join(intdir, name + ".pdb"), s], PROJ, log, env)
-                        if rc2 == 0:
-                            break
-                    fallback.append((name, os.path.relpath(s, ROOT), label, rc2))
-                    print("ICE fallback %s: %s (rc=%d)" % (label, os.path.relpath(s, ROOT), rc2))
-            # compile failures surface below as missing objects (fallback may have recovered them)
-        missing = [o for o in objs if not os.path.exists(o)]
-        if missing:
-            print("%s: %d objects missing (first: %s)" % (name, len(missing), missing[0]))
-            errors += 1
-            continue
-        rsp = os.path.join(intdir, name + ".rsp")
-        if p["link"] is None:  # static library
-            open(rsp, "w").write("\n".join('"%s"' % o for o in objs))
-            rc, _ = run([link, "-lib"] + split(p["lib"] or "")
-                        + ["/out:" + os.path.join(outdir, name + ".lib"), "@" + rsp], PROJ, log, env)
-        else:
-            ltoks = split(p["link"])
-            ltoks = [("/libpath:" + outdir) if t.lower().startswith("/libpath:") else t for t in ltoks]
-            open(rsp, "w").write("\n".join('"%s"' % o for o in objs))
-            rc, _ = run([link] + ltoks + ["/out:" + os.path.join(outdir, name + ".exe"),
-                                          "/pdb:" + os.path.join(outdir, name + ".pdb"),
-                                          "/map:" + os.path.join(outdir, name + ".map"), "@" + rsp], PROJ, log, env)
-        if rc:
-            errors += 1
-        print("%-12s %3d files, %3d compiled, rc=%d" % (name, len(objs), sum(len(v) for v in groups.values()), rc))
+                ltoks = split(p["link"])
+                ltoks = [("/libpath:" + outdir) if t.lower().startswith("/libpath:") else t for t in ltoks]
+                open(rsp, "w").write("\n".join('"%s"' % o for o in objs))
+                rc, _ = run([link] + ltoks + ["/out:" + artifact,
+                                              "/pdb:" + os.path.join(outdir, name + ".pdb"),
+                                              "/map:" + os.path.join(outdir, name + ".map"), "@" + rsp], PROJ, log, env)
+            if rc:
+                if os.path.exists(artifact):
+                    os.remove(artifact)
+                errors += 1
+            print("%-12s %3d files, %3d compiled, rc=%d" % (name, len(objs), sum(len(v) for v in groups.values()), rc))
+            if rc and p["link"] is None:
+                print("stopping build: prerequisite library %s failed" % name)
+                break
     for name, path, label, rc in fallback:
         print("WARNING non-faithful object: %s/%s built with %s (rc=%d)" % (name, path, label, rc))
     print("done in %.0fs, %d failing step(s); log: %s" % (time.time() - t0, errors, os.path.join(objroot, "build.log")))
@@ -375,7 +447,7 @@ def setup_mods(a):
     code = [m for m in mods if m["code"]]
     if len(code) > 1:
         sys.exit("only one mod with game code per EXE (static link): " + ", ".join(m["name"] for m in code))
-    out = "../obj/Mod_" + "_".join(m["name"] for m in mods)[:40]
+    out = "../obj/Mod_" + mod_set_tag([m["name"] for m in mods])
     gen = os.path.normpath(os.path.join(PROJ, out, "gen"))
     os.makedirs(gen, exist_ok=True)
     trees, overlays, mod_files = {}, {}, []
@@ -476,6 +548,10 @@ def write_engfuncs(gen, server):
                     "pfnGetPhysicsInfoString": "HLDC_GetPhysicsInfoString",
                     "pfnEntitiesInPVS": "PVSFindEntities", "pfnEndSection": "Host_EndSection",
                     "pfnInfo_RemoveKey": "Info_RemoveKey", "pfnCvar_DirectSet": "HLDC_Cvar_DirectSet",
+                    "pfnSetGroupMask": "PF_SetGroupMask", "pfnAddServerCommand": "PF_AddServerCommand",
+                    "CheckParm": "PF_CheckParm", "pfnGetFileSize": "PF_GetFileSize",
+                    "pfnSetFatPVS": "PF_SetFatPVS", "pfnSetFatPAS": "PF_SetFatPAS",
+                    "pfnCheckVisibility": "PF_CheckVisibility",
                     "pfnVoice_GetClientListening": "HLDC_Voice_GetClientListening",
                     "pfnVoice_SetClientListening": "HLDC_Voice_SetClientListening"})
     out = ["/* generated by build_dc.py: g_engfuncs for SDK 2.x game code on the Dreamcast engine */",
@@ -541,7 +617,11 @@ def full_server_project(p, server, gen):
 def filter_entities_by_lib(gen, lib, dumpbin, env):
     """Keep only LINK_ENTITY_TO_CLASS factories the compiled game library really defines (preprocessor
     conditions decide, so reading the source cannot)."""
+    if not os.path.isfile(lib):
+        sys.exit("filter_entities_by_lib: missing game library " + lib)
     r = subprocess.run([dumpbin, "/linkermember:1", lib], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    if r.returncode:
+        sys.exit("dumpbin failed on %s:\n%s" % (lib, r.stdout.decode("latin-1")[-1000:]))
     defined = set(re.findall(r"\s_(\w+)\s*$", r.stdout.decode("latin-1"), re.M))
     path = os.path.join(gen, "mod_entities.inc")
     names = re.findall(r"HLDC_MOD_ENTITY\( (\w+) \)", open(path).read())

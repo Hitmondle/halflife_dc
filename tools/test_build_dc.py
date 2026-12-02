@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+"""Focused host regression tests for build_dc.py hardening and SDK 2.x engfuncs wiring.
+
+Run with: python -I tools/test_build_dc.py
+"""
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import build_dc
+
+
+class BuildDcTests(unittest.TestCase):
+    def test_mod_set_tag_short_and_collision_free(self):
+        self.assertEqual(build_dc.mod_set_tag([]), "")
+        self.assertEqual(build_dc.mod_set_tag(["DARKSTAR", "UPLINK", "GEARBOX"]), "DARKSTAR_UPLINK_GEARBOX")
+
+        six = ["DARKSTAR", "UPLINK", "POKE646", "CSTRIKE", "DECAY", "GEARBOX"]
+        eight = six + ["TFC", "DMC"]
+        reordered = ["UPLINK", "DARKSTAR", "POKE646", "CSTRIKE", "DECAY", "GEARBOX", "TFC", "DMC"]
+
+        t6 = build_dc.mod_set_tag(six)
+        t8 = build_dc.mod_set_tag(eight)
+        tr = build_dc.mod_set_tag(reordered)
+
+        self.assertLessEqual(len(t6), 40)
+        self.assertLessEqual(len(t8), 40)
+        self.assertNotEqual(t6, t8)
+        self.assertNotEqual(t8, tr)
+        self.assertEqual(t8, build_dc.mod_set_tag(eight))
+
+    def test_validate_toolchain_reports_missing_files(self):
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td)
+            shcl = p / "SHCL.EXE"
+            link = p / "LINK.EXE"
+            dumpbin = p / "DUMPBIN.EXE"
+            proto = p / "proto.gdi"
+            shcl.write_bytes(b"")
+            link.write_bytes(b"")
+            build_dc.validate_toolchain(str(shcl), str(link), str(dumpbin), str(proto), False, False)
+            with self.assertRaises(SystemExit) as cm:
+                build_dc.validate_toolchain(str(shcl), str(link), str(dumpbin), str(proto), True, True)
+            msg = str(cm.exception)
+            self.assertIn("DUMPBIN.EXE", msg)
+            self.assertIn("prototype GDI", msg)
+
+    def test_sync_fingerprint_forces_clean_on_config_change(self):
+        with tempfile.TemporaryDirectory() as td:
+            objroot = Path(td)
+            (objroot / "client").mkdir()
+            stale_lib = objroot / "client.lib"
+            stale_lib.write_bytes(b"stale")
+
+            # Unrecorded directory with existing artifact -> forces clean and removes stale .lib
+            self.assertTrue(build_dc.sync_fingerprint(str(objroot), '{"defines":[]}', False))
+            self.assertFalse(stale_lib.exists())
+
+            # Matching fingerprint -> incremental build preserved
+            stale_lib.write_bytes(b"fresh")
+            self.assertFalse(build_dc.sync_fingerprint(str(objroot), '{"defines":[]}', False))
+            self.assertTrue(stale_lib.exists())
+
+            # Changed define -> forces clean and removes stale .lib
+            self.assertTrue(build_dc.sync_fingerprint(str(objroot), '{"defines":["HLDC_FIXES=1"]}', False))
+            self.assertFalse(stale_lib.exists())
+
+    def test_filter_entities_by_lib_rejects_missing_lib(self):
+        with tempfile.TemporaryDirectory() as td:
+            with self.assertRaises(SystemExit) as cm:
+                build_dc.filter_entities_by_lib(td, os.path.join(td, "missing.lib"), "dumpbin", {})
+            self.assertIn("missing game library", str(cm.exception))
+
+    def test_write_engfuncs_wires_pr9_svapi_slots(self):
+        server = os.path.join(build_dc.ROOT, "mods", "gearbox", "server")
+        if not os.path.isdir(server):
+            self.skipTest("mods/gearbox/server not present")
+        with tempfile.TemporaryDirectory() as td:
+            build_dc.write_engfuncs(td, server)
+            engaddr = (Path(td) / "hldc_engaddr.c").read_text(encoding="latin-1")
+            expected = {
+                "pfnSetGroupMask": "PF_SetGroupMask",
+                "pfnAddServerCommand": "PF_AddServerCommand",
+                "CheckParm": "PF_CheckParm",
+                "pfnGetFileSize": "PF_GetFileSize",
+                "pfnSetFatPVS": "PF_SetFatPVS",
+                "pfnSetFatPAS": "PF_SetFatPAS",
+                "pfnCheckVisibility": "PF_CheckVisibility",
+            }
+            for slot, fn in expected.items():
+                self.assertIn("(void *)%s,\t/* %s */" % (fn, slot), engaddr)
+                self.assertNotIn("HLDC_Missing_" + slot, engaddr)
+
+
+if __name__ == "__main__":
+    unittest.main()
