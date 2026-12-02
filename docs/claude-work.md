@@ -3,25 +3,26 @@
 Everything Claude (Anthropic) contributed to this project, where it lives, and how far it is verified.
 All branches use the `claude/` prefix and all PRs carry `[Claude]` in the title. Everything below is merged into `master`. Evidence levels: STATIC < HOST < COMPILED < EMULATOR < HARDWARE (none reached hardware).
 
-## QUICK STATE (read this first; for every agent, including remote Antigravity) - updated 2026-12-01 23:00
+## QUICK STATE (read this first; for every agent, including remote Antigravity) - updated 2026-12-02 00:30
 
 ```
-master            = a2b7ad1  (all PRs #1-#9, #12-#18, #20-#28 merged; base new branches on master)
+master            = ddf9c70  (all PRs #1-#9, #12-#18, #20-#30 merged; base new branches on master)
 gold-2001         = unchanged original Gold reconstruction (recoverable reference)
-launcher checkout = E:\hldc-gold-2001\hldc-launcher = master (fast-forwarded 2026-12-01 23:05; untracked tools/hud_compat.h kept, owner unknown)
+launcher checkout = E:\hldc-gold-2001\hldc-launcher = master (fast-forwarded 2026-12-02; untracked tools/hud_compat.h kept, owner unknown)
 Gold identity     = non-debug .obj sections identical to gold-2001 except host.obj/host_cmd.obj (__TIME__)
-build matrix      = COMPILED 0 failing: Gold, FIXES, PERF, PROFILE, OpFor alone, 8-mod set FIXES+PERF, 3-mod FIXES+PERF
+build matrix      = COMPILED 0 failing: Gold, FIXES, PERF, PROFILE, OpFor alone, 8-mod set FIXES(+PERF); re-run on #29 (Gold identical to master)
 evidence levels   = STATIC < HOST < COMPILED < EMULATOR < HARDWARE  (nothing has reached HARDWARE)
 ```
 
 | Item | Owner | State | Next step |
 |---|---|---|---|
 | PR #28 P19-P22 (Antigravity perf) | Antigravity, reviewed by Claude | MERGED a2b7ad1; review PASS (`coordination/reviews/claude-P19-P22.md`) | none |
+| PR #29 build hardening + 7 more engine functions for SDK 2.x mods | Antigravity-Local, reviewed by Claude | MERGED ddf9c70: COMPILED by Claude (Gold, OpFor, 8-mod 0 failing; Gold identical), OpFor EMULATOR no regression. build.log is now flushed per command (why the owner's 18:47 log was empty) | save/restore registry stub is the next item (`docs/agent-handoff-antigravity.md`) |
 | Poke646 on master+#28, FIXES | Claude | EMULATOR: po_intro gameplay at 300 s and 380 s, textures clean (#26 holds). Flycast window closed by itself before 460 s, cause unknown | rerun with PrintWindow captures every 10 s |
-| #25 OpFor Mnemo commit fix | Claude | EMULATOR on master: the old crash becomes a clean "Out of cache memory" about 40 s into the of0a0 intro; a second run hit a NULL read at DC_CacheTextureToRam+0x80 (texture eviction, from DC_ReclaimTextureSlot). Note: the "(Mnemo arena page in failed)" crash label also fires for NULL accesses (Mnemo_IsInArena(NULL) is TRUE) | Antigravity-Local asked to disassemble the faulting load; then fix the NULL-surface slot and budget OpFor memory |
+| OpFor (#25 Mnemo commit, #30 reclaim guard) | Claude | EMULATOR on master: reaches the of0a0 intro, then "Out of cache memory" about 40 s in. #30 removed a NULL read at DC_CacheTextureToRam+0x80 (merged). Probe at the failure: request 259 KB; arena 8,047 KB, used 7,309 KB, free 704 KB, biggest free 259 KB; cache 0 KB; physical free 1,320 KB; arena precommitted. The arena is the fixed 8 MiB mapped block (`src/engine/common.c`: free RAM at boot is under 8 MiB with OpFor linked in). The "(Mnemo arena page in failed)" label also fires for NULL accesses | memory budget for OpFor (EXE size, hunk use, or a larger heap); probe patch `work/claude-mnemo-probefatal.patch` |
 | #14 `cue` ambience loops, #27 loose-file length | Claude | COMPILED; #27 one clean run | listen/verify in a Poke646 run |
-| Mod obj/gen dir name cut at 40 chars (selections collide) | Codex (requested by Claude and Antigravity-Local) | open | hash of the sorted mod list in the dir name |
-| `build_dc.py` still overlays `mods/gearbox/dlls` into gen/halflife when HLDC_FULLGAME=1 (found by Antigravity-Local) | Codex / Antigravity-Local | open, latent (builds pass) | drop the overlay when `full` is set |
+| Mod obj/gen dir name cut at 40 chars (selections collided) | Antigravity-Local #29 | FIXED and merged (ddf9c70): long lists get an 8-char SHA-1 suffix | none |
+| `build_dc.py` put gen/halflife on halflife_dc with HLDC_FULLGAME=1 | Antigravity-Local #29 | FIXED and merged; review PASS `coordination/reviews/claude-PR29.md` | none |
 | Prototype VMU save crash (`_ParseSaveTables`) | Codex `codex/save-load-guard` | open | - |
 | Counter-Strike, TFC, Decay | - | content only; no game source exists, so no game code on DC | not claimed playable |
 
