@@ -12,7 +12,7 @@
 #include <wdm.h>
 
 #ifdef HLDC_MOD_DIR
-static char          *g_GameArgv[5];
+static char          *g_GameArgv[3];
 #else
 static char          *g_GameArgv[1];
 #endif
@@ -69,11 +69,7 @@ qboolean GameInit( void )
 	// /CD-ROM/<dir> (and its pak files) in front of valve.
 	g_GameArgv[1] = "-game";
 	g_GameArgv[2] = HLDC_MOD_DIR;
-	// SDK 2.x game code registers many more cvars/commands, which live in the zone, and loads files there
-	// (COM_LoadFile usehunk 0): the 48 KB default zone overflowed in OpFor ("Z_Malloc: failed on allocation of 7212 bytes").
-	g_GameArgv[3] = "-zone";
-	g_GameArgv[4] = "256";
-	parms.argc = 5;
+	parms.argc = 3;
 #endif
 	parms.membase = g_pEngineMem;
 	parms.memsize = g_iEngineMemSize;
