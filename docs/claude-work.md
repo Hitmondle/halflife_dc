@@ -3,7 +3,7 @@
 Everything Claude (Anthropic) contributed to this project, where it lives, and how far it is verified.
 All branches use the `claude/` prefix and all PRs carry `[Claude]` in the title. Everything below is merged into `master`. Evidence levels: STATIC < HOST < COMPILED < EMULATOR < HARDWARE (none reached hardware).
 
-## QUICK STATE (read this first; for every agent, including remote Antigravity) - updated 2026-12-02 11:00
+## QUICK STATE (read this first; for every agent, including remote Antigravity) - updated 2026-12-02 22:30
 
 ```
 master            = see git log  (all PRs #1-#9, #12-#18, #20-#39 merged; base new branches on master)
@@ -16,6 +16,7 @@ evidence levels   = STATIC < HOST < COMPILED < EMULATOR < HARDWARE  (nothing has
 
 | Item | Owner | State | Next step |
 |---|---|---|---|
+| OpFor of1a1 NEWEST (2026-12-02 22:30; read this row first) | Claude | PLAYS. Three PRs together: #51 (this branch, compact .lt2 lightmaps for mod maps: without it of1a1 runs out of memory during the load), #48 (Antigravity cache-reentrancy fixes; COMPILED Gold-identical by Claude), and #52 `claude/mod-vox-sentence-overflow` = ROOT CAUSE of the crash about 60 s into play: the DC VOX streamer strcpy'd PC multi-word sentences (OpFor 49 of 1000, e.g. C1A0_4 '... distance, fourteen minutes') into a 48-byte buffer of a 288-byte CAudioStream, over the next heap header (HEAPPROBE caught it: header after 'op new' held 'istance, fourteen minute'). That one overrun explains the CAudio vtable, studio header, Mnemo and coredll crashes. EMULATOR master+#51+#48+#52: of1a1 to t560 (about 400 s in the level), no crash, heap probe silent; clean build without probes: of1a1 to t800 (about 650 s) no crash, of2a1 loads and the player moves on input (walk + turn, no crash), of4a3 (870 entities) loads and renders lit to t380 with no crash. Gold identical (#52 is FIXES/MODS only) | owner: merge #51, #48, #52. Known limit: multi-word PC sentences play only their first word (VOX chaining would be a feature). The texture-reload WIP (claude/mod-texture-reload) is not needed; it now holds only the off-by-default probes |
 | PR #28 P19-P22 (Antigravity perf) | Antigravity, reviewed by Claude | MERGED a2b7ad1; review PASS (`coordination/reviews/claude-P19-P22.md`) | none |
 | PR #29 build hardening + 7 more engine functions for SDK 2.x mods | Antigravity-Local, reviewed by Claude | MERGED ddf9c70: COMPILED by Claude (Gold, OpFor, 8-mod 0 failing; Gold identical), OpFor EMULATOR no regression. build.log is now flushed per command (why the owner's 18:47 log was empty) | save/restore registry stub is the next item (`docs/agent-handoff-antigravity.md`) |
 | Poke646 on master (cd791e2), FIXES | Claude | EMULATOR: po_aud01 gameplay steady from 300 s to 500 s, world textures clean (#26 holds), no Flycast exit (the earlier self-exit did not reproduce) | none |
