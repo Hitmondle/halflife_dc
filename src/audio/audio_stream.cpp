@@ -251,6 +251,15 @@ qboolean VOX_LoadFile (CAudioStream *stream, char *name)
 	if (!lpDS)
 		return false;
 
+#if HLDC_FIXES || HLDC_MODS
+	// m_name and m_path are 48 bytes: a longer name used to run over the next heap block (OpFor of1a1 crash)
+	if (strlen (name) + sizeof("sound\\") + (strrchr (name, '.') ? 0 : 4) > MAX_AUDIO_STREAM_PATH)
+	{
+		stream->m_path[0] = 0;
+		stream->Stop ();
+		return false;
+	}
+#endif
 	strcpy (stream->m_name, name);
 
 	strcpy (stream->m_path, "sound\\");
@@ -319,10 +328,44 @@ qboolean VOX_LoadSound (CAudioStream *stream, char *name)
 	// a sentence always streams, however short it turns out to be
 	stream->m_trystatic = false;
 
+#if HLDC_FIXES || HLDC_MODS
+	{
+		// PC sentences.txt (mods) holds VOX text such as "vox/warning, extreme ... minutes" while this streamer plays
+		// one file per sentence: play the first word ("(e70)"-style modifiers dropped, "dir/ word" joined)
+		char	word[MAX_AUDIO_STREAM_PATH];
+		int		n = 0;
+
+		while (*text && n < (int)sizeof(word) - 1)
+		{
+			if (*text == '(')
+			{
+				while (*text && *text != ')')
+					text++;
+				if (*text)
+					text++;
+			}
+			else if (*text == ' ' || *text == '\t' || *text == ',')
+			{
+				if (n && word[n - 1] != '/')
+					break;
+				text++;
+			}
+			else
+				word[n++] = *text++;
+		}
+		word[n] = 0;
+		loaded = VOX_LoadFile (stream, word);
+	}
+
+	// keep the sentence name, not the file it resolved to
+	Q_strncpy (stream->m_name, name, MAX_AUDIO_NAME - 1);
+	stream->m_name[MAX_AUDIO_NAME - 1] = 0;
+#else
 	loaded = VOX_LoadFile (stream, text);
 
 	// keep the sentence name, not the file it resolved to
 	strcpy (stream->m_name, name);
+#endif
 
 	return loaded;
 }
