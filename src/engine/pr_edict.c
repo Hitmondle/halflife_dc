@@ -777,5 +777,16 @@ void WriteConfiguration( void )
 
 void* GetModelPtr( edict_t* pEdict )
 {
+#if HLDC_MODS
+	model_t* mod;
+
+	if (!pEdict || pEdict->v.modelindex <= 0 || pEdict->v.modelindex >= MAX_MODELS)
+		return NULL;
+	mod = sv.models[pEdict->v.modelindex];
+	if (!mod || mod->type != mod_studio)
+		return NULL;
+	return Mod_Extradata(mod);
+#else
 	return Mod_Extradata(sv.models[pEdict->v.modelindex]);
+#endif
 }

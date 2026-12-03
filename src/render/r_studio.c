@@ -1042,6 +1042,21 @@ void R_StudioCacheAnim( model_t* model, int sequenceGroupIndex )
 	sequenceGroup = (mstudioseqgroup_t*)((byte*)header + header->seqgroupindex) + sequenceGroupIndex;
 	if (sequenceGroupIndex)
 	{
+#if HLDC_FIXES || HLDC_MODS
+		/* Lock model->cache across calloc and Cache_Check too: AFile unjuggling can otherwise evict header/sequenceGroup. */
+		Cache_Lock(&model->cache);
+		sequenceCache = (cache_user_t*)model->submodels;
+		if (!sequenceCache)
+		{
+			sequenceCache = (cache_user_t*)calloc(16, sizeof(cache_user_t));
+			model->submodels = (dmodel_t*)sequenceCache;
+		}
+
+		sequenceCache += sequenceGroupIndex;
+		if (!Cache_Check(sequenceCache))
+			COM_LoadCacheFile(sequenceGroup->name, sequenceCache);
+		Cache_Unlock(&model->cache);
+#else
 		sequenceCache = (cache_user_t*)model->submodels;
 		if (!sequenceCache)
 		{
@@ -1059,6 +1074,7 @@ void R_StudioCacheAnim( model_t* model, int sequenceGroupIndex )
 			COM_LoadCacheFile(sequenceGroup->name, sequenceCache);
 			Cache_Unlock(&model->cache);
 		}
+#endif
 	}
 }
 
@@ -1079,9 +1095,26 @@ mstudioanim_t* R_GetAnim( model_t* psubmodel, mstudioseqdesc_t* pseqdesc )
 	if (!pseqdesc->seqgroup)
 		return (mstudioanim_t*)((byte*)pstudiohdr + pseqdesc->animindex + pseqgroup->data);
 
+#if HLDC_FIXES || HLDC_MODS
+	/* Lock psubmodel->cache across calloc and Cache_Check so unjuggling a sequence group cannot evict pstudiohdr/pseqdesc. */
+	Cache_Lock(&psubmodel->cache);
 	paSequences = (cache_user_t*)psubmodel->submodels;
 	if (!paSequences)
 	{
+		paSequences = (cache_user_t*)calloc(16, sizeof(cache_user_t));
+		psubmodel->submodels = (dmodel_t*)paSequences;
+	}
+
+	if (!Cache_Check(&paSequences[pseqdesc->seqgroup]))
+		COM_LoadCacheFile(pseqgroup->name, &paSequences[pseqdesc->seqgroup]);
+	Cache_Unlock(&psubmodel->cache);
+#else
+	paSequences = (cache_user_t*)psubmodel->submodels;
+	if (!paSequences)
+	{
+#if !HLDC_PERF
+#line 997
+#endif
 		paSequences = (cache_user_t*)calloc(16, sizeof(cache_user_t));
 		psubmodel->submodels = (dmodel_t*)paSequences;
 	}
@@ -1092,6 +1125,7 @@ mstudioanim_t* R_GetAnim( model_t* psubmodel, mstudioseqdesc_t* pseqdesc )
 		COM_LoadCacheFile(pseqgroup->name, &paSequences[pseqdesc->seqgroup]);
 		Cache_Unlock(&psubmodel->cache);
 	}
+#endif
 
 	data = (unsigned int)paSequences[pseqdesc->seqgroup].data;
 	if (data & 1)
