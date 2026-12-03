@@ -2,6 +2,7 @@
  * compiler's own sizes and offsets of the engine<->game boundary types, read back from the listing. */
 #include "quakedef.h"
 #include "progs.h"
+#include "studio.h"
 
 int probe_sizeof_edict = sizeof(edict_t);
 int probe_sizeof_entvars = sizeof(entvars_t);
@@ -16,3 +17,9 @@ int probe_off_private = (int)&((edict_t *)0)->pvPrivateData;
 int probe_off_v = (int)&((edict_t *)0)->v;
 int probe_sizeof_globalvars = sizeof(globalvars_t);
 int probe_sizeof_new_dll_functions = sizeof(NEW_DLL_FUNCTIONS);
+int probe_sizeof_traceresult = sizeof(TraceResult);
+int probe_sizeof_keyvaluedata = sizeof(KeyValueData);
+int probe_sizeof_saverestoredata = sizeof(SAVERESTOREDATA);
+int probe_sizeof_typedescription = sizeof(TYPEDESCRIPTION);
+int probe_sizeof_studiohdr = sizeof(studiohdr_t);
+int probe_sizeof_mstudioseqdesc = sizeof(mstudioseqdesc_t);

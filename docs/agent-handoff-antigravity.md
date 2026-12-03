@@ -6,21 +6,33 @@ Structured, machine- and human-readable state handoff between **Antigravity-Loca
 
 ---
 
-## QUICK STATE (Updated 2026-12-02 08:25Z)
+## QUICK STATE (Updated 2026-12-02 19:18Z)
 
 ```yaml
 repo: https://github.com/pauljof/halflife_dc        # renamed from Hitmondle/halflife_dc
 default_base_branch: master                         # base ALL new branches here (NOT gold-2001)
-master_sha: 08cbfca                                 # includes PRs #1-#9, #12-#18, #20-#32 (all merged)
+master_sha: ff577bb                                 # includes PRs #1-#9, #12-#18, #20-#47 (all merged)
 gold_reference_branch: gold-2001                    # untouched recoverable Gold 2001 baseline
 open_antigravity_prs:
-  - pr: 33
-    branch: antigravity/fix-pez-noreclaim-reentry
-    sha: 8fb3b93
-    scope: "Fix DC_CacheTextureToRam NULL pddsSurface (PEZ NO_RECLAIM reentrancy) + PR #25 last_chance reset"
-  - pr: 34 (draft pending)
-    branch: antigravity/gdrom-size-preflight
-    scope: "Pre-compile GD-ROM disc size estimation & overflow guard in build_dc.py + launcher.pyw"
+  - pr: 48
+    branch: antigravity/fix-cache-uaf-getmodelptr
+    sha: 5bb1cb4
+    evidence: STATIC (Claude compiling + Flycast testing)
+    scope: "Fix Mnemo/AFile reentrancy UAFs + OOB afiles[], studio Cache_Lock gaps across calloc/Cache_Check, and GetModelPtr bounds/type validation"
+  - pr: 49
+    branch: antigravity/sdk-save-exports
+    sha: f898569
+    evidence: HOST PASS (test_build_dc 8/8; 318 OpFor functions across 74 units, 100% active Set* coverage)
+    scope: "Full SDK 2.x save/restore export registry generator (build_dc.py write_save_exports + hldc_full_compat.h HLDC_SR_REGISTER)"
+  - pr: 50
+    branch: antigravity/gcmtl-math-tests
+    sha: b55d9db
+    evidence: HOST PASS (test_gcmtl_math 6/6 in 0.43s)
+    scope: "Host differential math test suite for HLDC_PERF Class A/B exactness & Class C SH-4 FSCA/FSRRA bounds (P4/P11/P13/P14/P17/P19/P21)"
+  - pr: 51 (this branch)
+    branch: antigravity/sdk-abi-checks-handoff
+    evidence: STATIC (zero src/ changes)
+    scope: "Compile-time SH-4 ABI size checks for TraceResult/KeyValueData/SAVERESTOREDATA/TYPEDESCRIPTION/studiohdr_t/mstudioseqdesc_t/link_t + Remote Antigravity handoff sync"
 evidence_scale: STATIC < HOST < COMPILED < EMULATOR < HARDWARE   # nothing at HARDWARE yet
 commit_trailer: "Co-authored-by: Antigravity <noreply@google.com>"
 ```
@@ -29,15 +41,15 @@ commit_trailer: "Co-authored-by: Antigravity <noreply@google.com>"
 
 | Agent | Branch Prefix | Current Active Focus |
 |---|---|---|
-| **Claude** | `claude/` | Lead architect & integrator; merged PRs #29–#32 (`master` `08cbfca`), OpFor `of0a0` intro now completes and transitions to `of1a1` (OOM during `of1a1` load); owner `DARKSTAR_UPLINK_FIX` disc verified in Flycast. |
+| **Claude** | `claude/` | Lead architect & integrator; merged PRs #33–#47 (`master` `ff577bb`); active WIPs: `claude/mod-lt2-lightmaps` (`8b01ea8`, reviewed PASS by Antigravity-Local) + `claude/mod-texture-reload` (`6d3cb80`, folded NO_RECLAIM review + `HLDC_HEAPPROBE` chasing `of1a1` `"zce,"` heap overrun); verifying Antigravity PR #48 (`5bb1cb4`). |
 | **Codex** | `codex/` | Prototype VMU save crash (`codex/save-load-guard`, `_ParseSaveTables`), target WCE300 SHCL compilation & Flycast verification, Track B CDI boot control. |
-| **Antigravity-Local** | `antigravity/` | SH-4 / PowerVR2 perf (P1–P22 merged), build hardening + PR #9 `HLDC_FULLGAME` wiring (PR #29 merged `ddf9c70`), PEZ `NO_RECLAIM` root-cause fix (PR #33 `8fb3b93`), pre-compile GD-ROM size guard (PR #34). |
+| **Antigravity-Local** | `antigravity/` | SH-4 / PowerVR2 perf (P1–P22 merged), build hardening + PR #9 `HLDC_FULLGAME` wiring (PR #29 merged), PEZ `NO_RECLAIM` fix (PR #33 merged), GD-ROM preflight size guard (PR #34 merged), Mnemo/AFile/studio UAF + `GetModelPtr` fixes (PR #48), SDK 2.x save/restore registry generator (PR #49), GCMTL math differential suite (PR #50), SDK 2.x ABI checks + handoff sync (PR #51). |
 | **Remote Antigravity** | `antigravity/` | Independent GitHub-first tasks (see **Priority Queue for Remote Antigravity** below). |
 | **Atomic** | `atomic/` | Independent test/audit support and supervisory tracking (`work_new/.agent-supervisor/HANDOVER.md`). |
 
 ---
 
-## Completed & Merged Antigravity Work (On `master` @ `08cbfca`)
+## Completed & Merged Antigravity Work (On `master` @ `ff577bb`)
 
 Do **not** re-implement or re-request testing for these — all are merged into `master`:
 
@@ -49,19 +61,16 @@ Do **not** re-implement or re-request testing for these — all are merged into 
 | **#9** | `antigravity/mod-newdll-svapi` | `NEW_DLL_FUNCTIONS` + 7 single-player SDK 2.x server `enginefuncs_t` implementations (`src/engine/hldc_svapi.{h,c}`, `HLDC_MODS`). | **COMPILED**, Gold `.obj`-identical |
 | **#28** | `antigravity/perf-p19-p22` -> `claude/master-p19` | P19–P22 (`f2efa09`): PVS/visibility word-OR, inline `Little*`, Class-C render slerp, SH-4 studio `MOVCA.L`. | **COMPILED** (0 failing, Gold identical), Claude PASS (`a2b7ad1`), **EMULATOR** Poke646 steady 300–500 s |
 | **#29** | `antigravity/build-hardening-svapi` | Collision-free `mod_set_tag()` SHA-1 suffix, `.build_fingerprint` auto-clean, pre-flight tool checks, `build.log` flush, fail-fast on lib failure, 133/159 `enginefuncs_t` wired, ABI-safe `NEW_DLL_FUNCTIONS` marshaling, `tools/test_build_dc.py`. | **COMPILED** (Gold/OpFor/8-mod 0 failing, Gold identical), Claude PASS (`ddf9c70`), **EMULATOR** OpFor no regression |
+| **#33** | `antigravity/fix-pez-noreclaim-reentry` | Root-caused & fixed `DC_CacheTextureToRam+0x80` NULL `pddsSurface` crash (PEZ ignored `MNEMO_FLAG_NO_RECLAIM`, re-entered reclaim via `Mnemo_PezCreatePool`); cleared `g_mnemo.last_chance` after PR #25 retry; guarded `!slot->pddsSurface`. | **COMPILED** (Gold identical), **EMULATOR** OpFor intro clean, Claude PASS (`a391241`) |
+| **#34** | `antigravity/gdrom-size-preflight` | Pre-compile GD-ROM disc size estimator (`estimate_mod_bytes`/`estimate_disc_bytes`) in `tools/build_dc.py` + live size UI & overflow guard in `tools/launcher.pyw`. | **HOST** (6+3+1 tests OK), Claude PASS (`e4fb205`) |
 
 ---
 
-## Open Antigravity PRs (Pending Review / Target Compile)
+## Key Audit Findings Already Resolved or Documented (Do Not Re-Work)
 
-1. **PR #33 (`antigravity/fix-pez-noreclaim-reentry` @ `8fb3b93`, base `08cbfca`) — Root-Cause Fix for Unexplained `DC_CacheTextureToRam+0x80` NULL `pddsSurface` Crash**
-   - *Root cause:* `DC_CacheTextureToRam` allocates with `MNEMO_FLAG_MALLOC | MNEMO_FLAG_NO_RECLAIM`, but `MnemoAlloc` (`src/engine/mnemo.c:1158`) entered the PEZ path (`payload_size <= 0x100`) without checking `MNEMO_FLAG_NO_RECLAIM`. When the 256 B PEZ bucket was empty, `Mnemo_PezCreatePool` called `MnemoAlloc(..., MNEMO_FLAG_PEZ, 0, tag)` *dropping* `NO_RECLAIM`, re-entering `Cache_FreeLRU` -> `Cache_Free` -> `Mod_FreeStudioTextures` -> `DC_ReleaseTexture` -> `DC_FreeTextureSlot` -> setting the exact studio texture slot's `pddsSurface = NULL` before returning a non-NULL `pCacheBlock`.
-   - *Fix (`#if HLDC_FIXES || HLDC_MODS`, Gold unset unchanged):* skip PEZ when `MNEMO_FLAG_NO_RECLAIM` is set, clear `g_mnemo.last_chance = 0` after the PR #25 retry, and guard `if (!slot->pddsSurface)` in `DC_CacheTextureToRam`.
-   - *Evidence:* STATIC (pending WCE300 SHCL compile + Gold `.obj` identity + OpFor Flycast test by Claude/Codex outside Win11 AppContainer).
-
-2. **PR #34 (`antigravity/gdrom-size-preflight`, base `08cbfca`) — Pre-Compile GD-ROM Size Estimation & Guard**
-   - *Change:* `estimate_mod_bytes()` / `estimate_disc_bytes()` in `tools/build_dc.py` + live size readout & pre-build overflow warning in `tools/launcher.pyw` + unit tests in `tools/test_build_dc.py`. Fails immediately before compiling when selected mods already exceed 1,032 MB (`GD_HD_BYTES`), as requested by Claude after the owner's 18:47 `DARKSTAR + UPLINK + GEARBOX` (1,169 MB) build.
-   - *Evidence:* HOST (zero `src/` edits, Gold-neutral).
+- **Remaining 26 unmapped `enginefuncs_t` slots:** Audited across all of `mods/gearbox/server/{dlls,game_shared}`. **0 of 26 are called anywhere in OpFor** (all are Condition Zero tutor, multiplayer delta encoders, WONId, career match, or `pfnForceUnmodified`). Keeping fail-fast `HLDC_Missing_*` traps is intentional.
+- **`Cache_MakeLRU` 15-char collision (`models/med_crategibs.mdl` <-> `models/mil_crategibs.mdl` -> `"m_crategibs.mdl"`):** Audited against `src/audio/afile.cpp:243-245`; `AFile_LoadOrCreate` returns `NULL` on duplicate names, falling back cleanly to `Cache_Free` (missed AFile hit only, no memory corruption).
+- **`claude/mod-lt2-lightmaps` (`8b01ea8`, `tools/lt2_grid.py`):** Reviewed PASS by Antigravity-Local (`E:\AgentTalk\coordination\reviews\antigravity-lt2-grid.md`); 4-byte padding matches `Mod_TryLoadLt2Lighting` and nibble bounds match `DC_SumBlockLights` mode 3.
 
 ---
 
@@ -69,30 +78,28 @@ Do **not** re-implement or re-request testing for these — all are merged into 
 
 All tasks below can be researched, designed, implemented, and host-tested remotely without WCE300 SHCL or Flycast, then opened as draft PRs against `master`:
 
-1. **P1 — SDK 2.x Save/Restore Export Registry Generator (`tools/build_dc.py` -> `hldc_exports.cpp`)**
-   - *Where:* `tools/build_dc.py` (`write_engfuncs`, currently emits a `shortcut:` empty `HLDC_RegisterAllExports() {}`), `tools/hlsdk_dc/hldc_glue_entry.cpp`, reference `utils/re/gen_saveexports.py` and `src/halflife/saveexports.inc`.
-   - *Why:* Saving/loading maps in OpFor (or any `HLDC_FULLGAME=1` mod) currently loses all entity `think`/`touch`/`use`/`blocked` callbacks because zero exports are registered. Claude explicitly flagged this as the next step after PR #29.
-   - *Careful ABI constraint:* Check how `SR_REGISTER` in `src/halflife/` handles VC6/WCE300 SH-4 member-function pointers (`void (CBaseEntity::*)()`), private member friendship (`//SR_FRIEND`), and disabled preprocessor branches before generating `hldc_exports.cpp`. Add host unit test verifying parsed exports on `mods/gearbox/server/dlls/`.
+1. **P1 — Next FWGS `hlsdk-portable` Mod Port Audit (`theyhunger`, `poke646`, `aom`, `asheep`)**
+   - *Where:* `tools/port_hlsdk_mod.py`, `tools/build_dc.py` (`MOD_CODE`), `tools/hlsdk_dc/`.
+   - *Why:* Once OpFor (`mods/gearbox/server`) + PR #49 (`write_save_exports`) land, verify whether `port_hlsdk_mod.py --full` + `write_engfuncs` + `write_save_exports` handle another open-source single-player mod branch cleanly (e.g., `theyhunger` or `poke646`), documenting any extra `enginefuncs_t` slots, client HUD messages, or compiler quirks needed.
 
-2. **P2 — OpFor `of1a1` Memory Budget Analysis & Safe Reductions (`HLDC_MODS` only)**
-   - *Where:* `docs/claude-work.md` QUICK STATE has exact measured numbers at `of1a1` OOM: request 581 KB, free 1,362 KB (biggest piece 469 KB fragmented), hunk 4,420 KB (lightmaps 953 KB, faces 648 KB, edict reserve 646 KB, nodes 232 KB, edges 210 KB), malloc 2,223 KB (789 KB VRAM-evicted texture copies).
-   - *Why:* OpFor now plays the entire `of0a0` intro and starts loading `of1a1`, then runs out of memory during `of1a1` load. Investigate lossless / fidelity-preserving reductions under `#if HLDC_MODS` (e.g., edict reserve sizing for single-player mods, lightmap memory representation, or avoiding redundant transient peaks during BSP/model load) without breaking Gold identity or degrading visual/gameplay fidelity.
+2. **P2 — `tools/test_studio_split.py` + `tools/test_lt2_grid.py` + Unified Host Test Runner**
+   - *Where:* `tools/test_*.py` (`test_build_dc.py`, `test_mod_staging.py`, `test_sky_pvr.py`, `test_gcmtl_math.py`, plus `tools/studio_split.py`).
+   - *Why:* Add a focused host regression test for `tools/studio_split.py` (verifying animation sequence-group splitting, bone/seqdesc offset preservation, and already-split bailout) and a single `python -m unittest discover -s tools -p "test_*.py"` check (or CI workflow check) so every PR verifies all host tools in <2 s.
 
-3. **P3 — GCMTL Mathematical Differential Test Suite (Host-Runnable)**
-   - *Where:* New host test script under `tools/` verifying exactness & bounded error for:
-     - Class A (exact): `AngleVectors`, `VectorNormalize`, P13 exact Arvo studio bbox (`src/render/r_studio.c`), P17 axial BSP plane distance (`src/engine/world.c`), P19 `SV_AddToFatPVS` (`src/engine/sv_main.c`).
-     - Class C (render/audio bounded approx): P14 `_InvSqrtA` spatial audio attenuation (`src/audio/audio_mgr.cpp`), P21 render-only `R_StudioSlerpBones` (`src/render/r_studio.c` / `r_studio_neo.c`).
+3. **P3 — Lossless SH-4 / PowerVR2 Render & Load Micro-Optimisation Research (`HLDC_PERF`)**
+   - *Where:* `src/util/zlib/inffast.c`, `src/render/dc_rsurf.c`, `src/render/dc_accum.c`, `docs/optimisation-status.md`, `docs/benchmark-results.md`.
+   - *Why:* Check `docs/benchmark-results.md` load-zone timings (`in world/model/ents/snd/zip ms`) and Kalisto telemetry (PR #5) once measured on target; prepare small, verified Class A/B exact improvements (never shift Gold `__LINE__`, never touch `DDSCAPS_VIDEOMEMORY` with byte stores).
 
-4. **P4 — Audit Remaining 26 Unmapped `enginefuncs_t` Slots & SDK 2.x Struct Widths**
-   - *Where:* `tools/build_dc.py` (`write_engfuncs`), `mods/gearbox/server/engine/eiface.h`, `tools/hlsdk_dc/dc_layout_probe.c`, `tools/hlsdk_dc/hldc_glue_entry.cpp`.
-   - *Why:* 26 slots still map to `HLDC_Missing_*` (`Sys_Error` if called). Classify multiplayer/Steam-only vs single-player-callable slots, and audit `clientdata_t`, `entity_state_t`, `usercmd_t`, `pmtrace_t` for `qboolean` (`short` engine vs `int` SDK 2.x) width mismatches.
+4. **P4 — OpFor Client HUD / Weapons Audit (`mods/gearbox/cl_dlls/`)**
+   - *Where:* `mods/gearbox/cl_dlls/` vs `src/client/`.
+   - *Why:* Static audit of OpFor-specific client HUD messages (`NightVision`, `SetFOV`, `WeaponList` slots 0..6, `AmmoX`, `HUD_GetStudioModelInterface`) to catch any missing message handlers, uninitialized HUD sprites, or `MAX_WEAPON_SLOTS` array-bound issues before OpFor reaches full playthrough testing.
 
 ---
 
 ## Hard Project Contracts & Guardrails (Always Enforce)
 
 - **Shared flags (`integration-plan.md`):** Existing flags are `HLDC_MODS`, `HLDC_PERF`, `HLDC_PROFILE`, `HLDC_FIXES`. New hardware-native work goes under umbrella `HLDC_NATIVE`. **Never** add default `#define X 0` to `dreamcast_crt.h` or any Gold-included header (reorders SHCL COMDATs).
-- **Gold identity:** When `HLDC_MODS` / `HLDC_PERF` / `HLDC_PROFILE` / `HLDC_FIXES` are unset, every `.obj` non-debug section must stay identical to `gold-2001` (`tools/obj_sections_diff.py`, except `__TIME__` in `host.obj`/`host_cmd.obj`, and `__DATE__` in `buildnum.obj`/`sys_win.obj` if crossing midnight). Never shift `__LINE__` of Gold `calloc`/`MnemoAllocDbg` sites.
+- **Gold identity:** When `HLDC_MODS` / `HLDC_PERF` / `HLDC_PROFILE` / `HLDC_FIXES` are unset, every `.obj` non-debug section must stay identical to `gold-2001` (`tools/obj_sections_diff.py`, except `__TIME__` in `host.obj`/`host_cmd.obj`, and `__DATE__` in `buildnum.obj`/`sys_win.obj` if crossing midnight). Never shift `__LINE__` of Gold `calloc`/`MnemoAllocDbg` sites (pin `#line` in `#else` branches if needed).
 - **Math classes:** Class A (physics, movement, collision, AI, hitboxes, server bones, gameplay) = exact reference math only. Class C (render/audio-only) may use `FSCA`/`FSRRA`/`FIPR` with documented error bounds; never approximate a function shared with gameplay.
 - **Retail PowerVR2 hardware:** Never `memcpy` or emit byte stores (`mov.b`) into `DDSCAPS_VIDEOMEMORY` surfaces; use 16-bit/32-bit aligned stores (`DCV_CopyVRAM16`).
 - **Stale P0 warning:** Ignore the 2026-12-01 17:57 `L_DARKSTAR_UPLINK_POKE646_CSTRIKE_DECAY_GE_FIX/build.log` (977 errors) — it predated PR #16 on `master`. Counter-Strike (`cstrike`), TFC, and Decay remain content-only (no compatible game source).
