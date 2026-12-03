@@ -54,13 +54,14 @@ void CHudNightvision::Reset(void)
 
 int CHudNightvision::VidInit(void)
 {
-	m_hSprite1 = LoadSprite(NIGHTVISION_SPRITE1_NAME);
+	// HLDC: only of_nv_a.spr (m_hSprite2) is drawn; skipping the 3 unused sprites saves ~656 KB of VRAM/RAM.
+	m_hSprite1 = 0;
 	m_hSprite2 = LoadSprite(NIGHTVISION_SPRITE2_NAME);
-	m_hSprite3 = LoadSprite(NIGHTVISION_SPRITE3_NAME);
-	m_hSprite4 = LoadSprite(NIGHTVISION_SPRITE4_NAME);
+	m_hSprite3 = 0;
+	m_hSprite4 = 0;
 
 	// Get the number of frames available in this sprite.
-	m_nFrameCount = SPR_Frames(m_hSprite2);
+	m_nFrameCount = m_hSprite2 ? SPR_Frames(m_hSprite2) : 0;
 
 	// current frame.
 	m_iFrame = 0;
@@ -82,11 +83,17 @@ int CHudNightvision::MsgFunc_Flashlight( const char *pszName, int iSize, void *p
 	BEGIN_READ( pbuf, iSize );
 	m_fOn = READ_BYTE();
 
+	// Keep the HUD flashlight/NVG battery icon and active beam indicator synced with gmsgFlashlight.
+	gHUD.m_Flash.MsgFunc_Flashlight( pszName, iSize, pbuf );
+
 	return 1;
 }
 
 int CHudNightvision::Draw(float flTime)
 {
+	if (!m_fOn)
+		return 1;
+
 	if (gHUD.m_iHideHUDDisplay & (HIDEHUD_FLASHLIGHT | HIDEHUD_ALL))
 		return 1;
 
@@ -96,10 +103,15 @@ int CHudNightvision::Draw(float flTime)
 	if (!(gHUD.m_iWeaponBits & (1 << (WEAPON_SUIT))))
 		return 1;
 
-	if (m_fOn)
-		a = 225;
-	else
-		a = MIN_ALPHA;
+	if (!m_hSprite2 || m_nFrameCount <= 0)
+		return 1;
+
+	const int nvgSpriteWidth = SPR_Width(m_hSprite2, 0);
+	const int nvgSpriteHeight = SPR_Height(m_hSprite2, 0);
+	if (nvgSpriteWidth <= 0 || nvgSpriteHeight <= 0)
+		return 1;
+
+	a = 225;
 
 	// Get each color component from the main
 	// hud color.
@@ -114,26 +126,20 @@ int CHudNightvision::Draw(float flTime)
 	if (m_iFrame >= m_nFrameCount)
 		m_iFrame = 0;
 
-	const int nvgSpriteWidth = SPR_Width(m_hSprite2, 0);
-	const int nvgSpriteHeight = SPR_Height(m_hSprite2, 0);
+	const int colCount = (ScreenWidth + nvgSpriteWidth - 1) / nvgSpriteWidth;
+	const int rowCount = (ScreenHeight + nvgSpriteHeight - 1) / nvgSpriteHeight;
 
-	const int colCount = (int)ceil(ScreenWidth / (float)nvgSpriteWidth);
-	const int rowCount = (int)ceil(ScreenHeight / (float)nvgSpriteHeight);
+	//
+	// draw nightvision scanlines sprite.
+	//
+	SPR_Set(m_hSprite2, r, g, b);
 
-	if (m_fOn)
-	{  
-		//
-		// draw nightvision scanlines sprite.
-		//
-		SPR_Set(m_hSprite2, r, g, b);
-
-		int i, j;
-		for (i = 0; i < rowCount; ++i) // height
+	int i, j;
+	for (i = 0; i < rowCount; ++i) // height
+	{
+		for (j = 0; j < colCount; ++j) // width
 		{
-			for (j = 0; j < colCount; ++j) // width
-			{
-				SPR_DrawAdditive(m_iFrame, x + (j * nvgSpriteWidth), y + (i * nvgSpriteHeight), NULL);
-			}
+			SPR_DrawAdditive(m_iFrame, x + (j * nvgSpriteWidth), y + (i * nvgSpriteHeight), NULL);
 		}
 	}
 

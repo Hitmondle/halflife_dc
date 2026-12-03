@@ -250,10 +250,17 @@ afile_t *AFile_LoadOrCreate (char *name, byte *data, int size, int usage)
 			break;
 	}
 
+#if HLDC_FIXES || HLDC_MODS
+	if (i >= MAX_AFILES || afiles[i])
+		return NULL;			// out of AFile slots
+
+	af = (afile_t *)MnemoAlloc (sizeof(afile_t), MNEMO_FLAG_MALLOC | MNEMO_FLAG_NO_RECLAIM, 0, "AFile record");
+#else
 	if (afiles[i] || i >= MAX_AFILES)
 		return NULL;			// out of AFile slots
 
 	af = (afile_t *)MnemoAlloc (sizeof(afile_t), MNEMO_FLAG_MALLOC, 0, "AFile record");
+#endif
 	if (!af)
 		return NULL;
 
