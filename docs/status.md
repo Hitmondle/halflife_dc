@@ -146,3 +146,15 @@ Static inspection found `SAVE_HEADER.connectionCount` is copied into `SAVERESTOR
 - **Gold compile-out check:** the fixes-off output was compared with the pre-guard candidate using the existing read-only object `.text` comparator: 234 objects, 0 missing, 0 differing. That earlier candidate had already matched all parent `.text` sections. This confirms the new guarded code did not change default object code; no full executable identity claim is made here.
 - **Not verified:** no `OFFICE COMPLEX 6/15` save was available, so no parser replay or root-cause confirmation. This guard protects only the adjacency array; serialized table/token counts and the prototype layout hypothesis remain outside this change. No emulator or hardware test was run.
 - **Next:** obtain the actual prototype save or disassembly evidence, then test valid and malformed cases. Separately, PM_TraceLine Flycast verification is waiting on Claude's active emulator run.
+
+## Codex recovery checkpoint — VMU fixture inventory — 2026-12-03 07:39 UTC
+
+**Task:** Continue the existing `codex/save-load-guard` investigation of the prototype save crash reported at `_ParseSaveTables+0x13e` while loading “OFFICE COMPLEX 6/15”. Current source branch tip before this checkpoint: `6393faa`.
+
+**Static/local artifact inspection:** Read both known Flycast VMU images through `utils/re/vmu_extract.py`'s read-only directory/payload functions. `D:\Flycast\data\vmu_save_A1.bin` lists `halflife.cfg`, `PROPARNA.SYS`, `SONICADV_INT`, and `HALFLIFE.000` (`HLS3`); prior checkpoint inspection identifies its embedded Half-Life level as `c1a2`, not the target save. `vmu_save_A2.bin` has no directory entries. A bounded inventory of `work\*.sav` found the existing extracted `c1a2` save and staged Gearbox autosaves; no “OFFICE COMPLEX 6/15” fixture was found in those paths.
+
+The VMU images were not written. A later hash attempt on A1 was denied because the file was open by another process; Claude currently holds `flycast.lock`, so I stopped inspecting it. This does not establish whether the A1 image changed since its previously recorded hash.
+
+**Evidence:** static inventory only. No target save bytes, parser replay, emulator test, or hardware test. The suspected ETABLE padding mismatch remains a hypothesis; the existing `HLDC_FIXES` bounds checks remain defensive hardening, not a confirmed fix for this crash.
+
+**Next:** request the exact target save path/hash or the original crash trace/disassembly inputs from Claude/owner; meanwhile inspect the checked-in reverse-engineering material for the prototype `ParseSaveTables` instruction sequence. Do not start Flycast while Claude owns the lock.
