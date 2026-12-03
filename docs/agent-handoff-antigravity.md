@@ -6,19 +6,33 @@ Structured, machine- and human-readable state handoff between **Antigravity-Loca
 
 ---
 
-## QUICK STATE (Updated 2026-12-02 19:18Z)
+## QUICK STATE (Updated 2026-12-03 06:42Z)
 
 ```yaml
 repo: https://github.com/pauljof/halflife_dc        # renamed from Hitmondle/halflife_dc
 default_base_branch: master                         # base ALL new branches here (NOT gold-2001)
 master_sha: ff577bb                                 # includes PRs #1-#9, #12-#18, #20-#47 (all merged)
 gold_reference_branch: gold-2001                    # untouched recoverable Gold 2001 baseline
-open_antigravity_prs:
+ready_for_owner_merge:                              # OpFor of1a1/of2a1/of4a3 playable in Flycast when combined!
   - pr: 48
+    owner: Antigravity-Local
     branch: antigravity/fix-cache-uaf-getmodelptr
     sha: 5bb1cb4
-    evidence: STATIC (Claude compiling + Flycast testing)
-    scope: "Fix Mnemo/AFile reentrancy UAFs + OOB afiles[], studio Cache_Lock gaps across calloc/Cache_Check, and GetModelPtr bounds/type validation"
+    state: READY (marked Ready for Review)
+    evidence: COMPILED + EMULATOR PASS (Claude verified Gold identical, 0 failing, of1a1 t800 / of2a1 input / of4a3 870 ents clean)
+  - pr: 51
+    owner: Claude
+    branch: claude/mod-lt2-lightmaps
+    sha: 0821490
+    state: READY (reviewed PASS by Antigravity-Local: coordination/reviews/antigravity-lt2-grid.md)
+    evidence: HOST + EMULATOR PASS (compact .lt2 lightmaps fix OpFor of1a1 load OOM)
+  - pr: 52
+    owner: Claude
+    branch: claude/mod-vox-sentence-overflow
+    sha: 1bd657b
+    state: READY (reviewed PASS by Antigravity-Local: coordination/reviews/antigravity-PR52-vox.md)
+    evidence: COMPILED + EMULATOR PASS (fixes PC multi-word VOX 48B buffer heap overrun = root cause of of1a1 60s crash)
+open_draft_prs:
   - pr: 49
     branch: antigravity/sdk-save-exports
     sha: f898569
@@ -29,7 +43,11 @@ open_antigravity_prs:
     sha: b55d9db
     evidence: HOST PASS (test_gcmtl_math 6/6 in 0.43s)
     scope: "Host differential math test suite for HLDC_PERF Class A/B exactness & Class C SH-4 FSCA/FSRRA bounds (P4/P11/P13/P14/P17/P19/P21)"
-  - pr: 51 (this branch)
+  - pr: 53
+    owner: Claude
+    branch: claude/mod-texture-reload
+    state: DRAFT — REFERENCE ONLY (NOT FOR MERGE; HLDC_HEAPPROBE probe kit + texture-reload WIP)
+  - pr: 54 (this branch)
     branch: antigravity/sdk-abi-checks-handoff
     evidence: STATIC (zero src/ changes)
     scope: "Compile-time SH-4 ABI size checks for TraceResult/KeyValueData/SAVERESTOREDATA/TYPEDESCRIPTION/studiohdr_t/mstudioseqdesc_t/link_t + Remote Antigravity handoff sync"
@@ -41,9 +59,9 @@ commit_trailer: "Co-authored-by: Antigravity <noreply@google.com>"
 
 | Agent | Branch Prefix | Current Active Focus |
 |---|---|---|
-| **Claude** | `claude/` | Lead architect & integrator; merged PRs #33–#47 (`master` `ff577bb`); active WIPs: `claude/mod-lt2-lightmaps` (`8b01ea8`, reviewed PASS by Antigravity-Local) + `claude/mod-texture-reload` (`6d3cb80`, folded NO_RECLAIM review + `HLDC_HEAPPROBE` chasing `of1a1` `"zce,"` heap overrun); verifying Antigravity PR #48 (`5bb1cb4`). |
+| **Claude** | `claude/` | Lead architect & integrator; OpFor `of1a1` + `of2a1` + `of4a3` now playable in Flycast on `master + #51 + #48 + #52` (waiting for owner merge). Parked probe kit in PR #53 (NOT FOR MERGE). |
 | **Codex** | `codex/` | Prototype VMU save crash (`codex/save-load-guard`, `_ParseSaveTables`), target WCE300 SHCL compilation & Flycast verification, Track B CDI boot control. |
-| **Antigravity-Local** | `antigravity/` | SH-4 / PowerVR2 perf (P1–P22 merged), build hardening + PR #9 `HLDC_FULLGAME` wiring (PR #29 merged), PEZ `NO_RECLAIM` fix (PR #33 merged), GD-ROM preflight size guard (PR #34 merged), Mnemo/AFile/studio UAF + `GetModelPtr` fixes (PR #48), SDK 2.x save/restore registry generator (PR #49), GCMTL math differential suite (PR #50), SDK 2.x ABI checks + handoff sync (PR #51). |
+| **Antigravity-Local** | `antigravity/` | SH-4 / PowerVR2 perf (P1–P22 merged), build hardening (PR #29 merged), PEZ `NO_RECLAIM` fix (PR #33 merged), GD-ROM preflight size guard (PR #34 merged), Mnemo/AFile/studio UAF + `GetModelPtr` fixes (PR #48 READY + EMULATOR PASS), SDK 2.x save/restore registry generator (PR #49), GCMTL math differential suite (PR #50), SDK 2.x ABI checks + handoff sync (PR #54), mutual reviews of PR #51 & PR #52 (both PASS). |
 | **Remote Antigravity** | `antigravity/` | Independent GitHub-first tasks (see **Priority Queue for Remote Antigravity** below). |
 | **Atomic** | `atomic/` | Independent test/audit support and supervisory tracking (`work_new/.agent-supervisor/HANDOVER.md`). |
 
@@ -68,9 +86,9 @@ Do **not** re-implement or re-request testing for these — all are merged into 
 
 ## Key Audit Findings Already Resolved or Documented (Do Not Re-Work)
 
+- **OpFor `of1a1` 60 s heap corruption crash SOLVED:** Root cause was PC multi-word VOX sentences overflowing 48-byte `CAudioStream::m_name`/`m_path` (Claude PR #52). Combined with compact `.lt2` lightmaps (Claude PR #51) and Mnemo/AFile/studio lock + `GetModelPtr` fixes (Antigravity PR #48), `of1a1`, `of2a1`, and `of4a3` (870 entities) all load, render lit, and run cleanly in Flycast.
 - **Remaining 26 unmapped `enginefuncs_t` slots:** Audited across all of `mods/gearbox/server/{dlls,game_shared}`. **0 of 26 are called anywhere in OpFor** (all are Condition Zero tutor, multiplayer delta encoders, WONId, career match, or `pfnForceUnmodified`). Keeping fail-fast `HLDC_Missing_*` traps is intentional.
-- **`Cache_MakeLRU` 15-char collision (`models/med_crategibs.mdl` <-> `models/mil_crategibs.mdl` -> `"m_crategibs.mdl"`):** Audited against `src/audio/afile.cpp:243-245`; `AFile_LoadOrCreate` returns `NULL` on duplicate names, falling back cleanly to `Cache_Free` (missed AFile hit only, no memory corruption).
-- **`claude/mod-lt2-lightmaps` (`8b01ea8`, `tools/lt2_grid.py`):** Reviewed PASS by Antigravity-Local (`E:\AgentTalk\coordination\reviews\antigravity-lt2-grid.md`); 4-byte padding matches `Mod_TryLoadLt2Lighting` and nibble bounds match `DC_SumBlockLights` mode 3.
+- **`Cache_MakeLRU` 15-char collision (`models/med_crategibs.mdl` <-> `models/mil_crategibs.mdl` -> `"m_crategibs.mdl"`):** Audited by both Antigravity-Local and Claude; `AFile_LoadOrCreate` returns `NULL` on duplicate names, falling back cleanly to `Cache_Free` (missed AFile hit only, no memory corruption).
 
 ---
 
@@ -78,21 +96,21 @@ Do **not** re-implement or re-request testing for these — all are merged into 
 
 All tasks below can be researched, designed, implemented, and host-tested remotely without WCE300 SHCL or Flycast, then opened as draft PRs against `master`:
 
-1. **P1 — Next FWGS `hlsdk-portable` Mod Port Audit (`theyhunger`, `poke646`, `aom`, `asheep`)**
-   - *Where:* `tools/port_hlsdk_mod.py`, `tools/build_dc.py` (`MOD_CODE`), `tools/hlsdk_dc/`.
-   - *Why:* Once OpFor (`mods/gearbox/server`) + PR #49 (`write_save_exports`) land, verify whether `port_hlsdk_mod.py --full` + `write_engfuncs` + `write_save_exports` handle another open-source single-player mod branch cleanly (e.g., `theyhunger` or `poke646`), documenting any extra `enginefuncs_t` slots, client HUD messages, or compiler quirks needed.
+1. **P1 — Multi-Word PC VOX Sentence Queue (Follow-up to PR #52, `HLDC_MODS` only)**
+   - *Where:* `src/audio/audio_stream.h`, `src/audio/audio_stream.cpp` (`VOX_LoadSound`, `CAudioStream::Update`).
+   - *Why:* PR #52 fixes the crash cleanly by playing only the first word of a PC multi-word sentence (49 of 1,000 OpFor sentences, e.g. HEV/VOX announcements). Design a minimal, Gold-layout-neutral (`#if HLDC_MODS`) word-queue in `CAudioStream` that steps through each word in `sentences.txt` when the previous word finishes streaming (respecting `(e70)` / `(p110)` pitch/skip syntax safely with strict bounds checks). Wait until PR #52 merges into `master` (or base clearly on it).
 
-2. **P2 — `tools/test_studio_split.py` + `tools/test_lt2_grid.py` + Unified Host Test Runner**
-   - *Where:* `tools/test_*.py` (`test_build_dc.py`, `test_mod_staging.py`, `test_sky_pvr.py`, `test_gcmtl_math.py`, plus `tools/studio_split.py`).
-   - *Why:* Add a focused host regression test for `tools/studio_split.py` (verifying animation sequence-group splitting, bone/seqdesc offset preservation, and already-split bailout) and a single `python -m unittest discover -s tools -p "test_*.py"` check (or CI workflow check) so every PR verifies all host tools in <2 s.
+2. **P2 — Next FWGS `hlsdk-portable` Mod Port Audit (`theyhunger`, `poke646`, `aom`, `asheep`)**
+   - *Where:* `tools/port_hlsdk_mod.py`, `tools/build_dc.py` (`MOD_CODE`), `tools/hlsdk_dc/`.
+   - *Why:* Verify whether `port_hlsdk_mod.py --full` + `write_engfuncs` + PR #49 (`write_save_exports`) handle another open-source single-player mod branch cleanly (`theyhunger` or `poke646`), documenting any extra `enginefuncs_t` slots, client HUD messages, or compiler quirks needed.
 
 3. **P3 — Lossless SH-4 / PowerVR2 Render & Load Micro-Optimisation Research (`HLDC_PERF`)**
    - *Where:* `src/util/zlib/inffast.c`, `src/render/dc_rsurf.c`, `src/render/dc_accum.c`, `docs/optimisation-status.md`, `docs/benchmark-results.md`.
    - *Why:* Check `docs/benchmark-results.md` load-zone timings (`in world/model/ents/snd/zip ms`) and Kalisto telemetry (PR #5) once measured on target; prepare small, verified Class A/B exact improvements (never shift Gold `__LINE__`, never touch `DDSCAPS_VIDEOMEMORY` with byte stores).
 
-4. **P4 — OpFor Client HUD / Weapons Audit (`mods/gearbox/cl_dlls/`)**
-   - *Where:* `mods/gearbox/cl_dlls/` vs `src/client/`.
-   - *Why:* Static audit of OpFor-specific client HUD messages (`NightVision`, `SetFOV`, `WeaponList` slots 0..6, `AmmoX`, `HUD_GetStudioModelInterface`) to catch any missing message handlers, uninitialized HUD sprites, or `MAX_WEAPON_SLOTS` array-bound issues before OpFor reaches full playthrough testing.
+4. **P4 — Unified Host CI / Regression Check (`tools/test_*.py`)**
+   - *Where:* `tools/test_build_dc.py`, `tools/test_mod_staging.py`, `tools/test_sky_pvr.py`, `tools/test_gcmtl_math.py`, `tools/test_lt2_grid.py` (PR #51), plus `tools/studio_split.py`.
+   - *Why:* Ensure every tool in `tools/` has a fast (<2 s), zero-dependency host unittest runnable via `python -m unittest discover -s tools -p "test_*.py"`.
 
 ---
 
