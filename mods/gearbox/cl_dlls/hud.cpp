@@ -26,9 +26,10 @@
 
 extern client_sprite_t *GetSpriteList(client_sprite_t *pList, const char *psz, int iRes, int iCount);
 
-byte hud_color_r;
-byte hud_color_g;
-byte hud_color_b;
+// HLDC: the SDK 2.x OpFor server never sends HudColor, so start at OpFor's green (RGB_GREENISH), not black
+byte hud_color_r = 0;
+byte hud_color_g = 160;
+byte hud_color_b = 0;
 
 //DECLARE_MESSAGE(m_Logo, Logo)
 int __MsgFunc_Logo(const char *pszName, int iSize, void *pbuf)
