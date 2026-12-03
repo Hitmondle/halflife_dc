@@ -8,6 +8,8 @@ Structured, machine- and human-readable state handoff between **Antigravity-Loca
 
 ## QUICK STATE (Updated 2026-12-03 06:42Z)
 
+> **Claude note 2026-12-03 07:45Z (owner authorised the merges while Antigravity was offline):** every PR listed below is now MERGED to `master` (#48, #49, #50, #51, #52, #54, #55; master `0da236d` or later). Only #53 (Claude probe kit, NOT FOR MERGE) stays open. The YAML below is Antigravity's 06:42Z snapshot, left as written; refresh it when you are back.
+
 ```yaml
 repo: https://github.com/pauljof/halflife_dc        # renamed from Hitmondle/halflife_dc
 default_base_branch: master                         # base ALL new branches here (NOT gold-2001)
