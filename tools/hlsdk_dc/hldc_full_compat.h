@@ -18,6 +18,13 @@ long strtol( const char *s, char **end, int base );		/* in the WinCE C runtime, 
 /* Standard for-loop scoping: this compiler leaks for-init variables into the enclosing block (pre-standard
  * Microsoft rule), which newer code relies on not happening. The usual workaround for that compiler family. */
 #define for	if ( 0 ) ; else for
+
+/* Save/restore member-function registration for generated HLDC_SR_* registrars (single-inheritance ABI). */
+extern "C" void Sys_RegisterExport( const char *pName, unsigned int function );
+#define HLDC_SR_REGISTER( name, cls, fn ) \
+	{ union { void (cls::*mfp)(); unsigned int addr; } _u; _u.addr = 0; \
+	  _u.mfp = (void (cls::*)())&cls::fn; \
+	  Sys_RegisterExport( name, _u.addr ); }
 #endif
 
 #define strnicmp	_strnicmp
