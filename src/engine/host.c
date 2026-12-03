@@ -128,6 +128,12 @@ void Host_EndGame( char* message, ... )
 	vsprintf(string, message, argptr);
 	va_end(argptr);
 	Con_DPrintf("Host_EndGame: %s\n", string);
+#if HLDC_HEAPPROBE
+	{ /* PROBE: show the message; the longjmp out of here may crash inside coredll before anything reaches the screen */
+		extern void DCV_FB_BackgroundRect( unsigned short wColor ); extern void DCV_FB_Text( const char* text );
+		DCV_FB_BackgroundRect(0x001F); { static char t[1100]; sprintf(t, "PROBE Host_EndGame:\n%s", string); DCV_FB_Text(t); } for (;;) ;
+	}
+#endif
 
 	oldn = cls.demonum;
 
@@ -181,6 +187,12 @@ void Host_Error( char* error, ... )
 	vsprintf(string, error, argptr);
 	va_end(argptr);
 	Con_Printf("Host_Error: %s\n", string);
+#if HLDC_HEAPPROBE
+	{ /* PROBE: show the message; the longjmp out of here may crash inside coredll before anything reaches the screen */
+		extern void DCV_FB_BackgroundRect( unsigned short wColor ); extern void DCV_FB_Text( const char* text );
+		DCV_FB_BackgroundRect(0x001F); { static char t[1100]; sprintf(t, "PROBE Host_Error:\n%s", string); DCV_FB_Text(t); } for (;;) ;
+	}
+#endif
 
 	if (sv.active)
 		Host_ShutdownServer(FALSE);
@@ -1562,6 +1574,9 @@ void _Host_Frame( float time )
 	}
 
 	host_framecount++;
+#if HLDC_MODS && HLDC_HEAPPROBE
+	{ extern void Mnemo_CheckArena( const char* where ); Mnemo_CheckArena("frame"); }
+#endif
 }
 
 /*

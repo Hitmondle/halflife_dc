@@ -356,6 +356,52 @@ int WINAPI WinMain( HINSTANCE hInstance, HINSTANCE hPrevInstance, LPTSTR lpCmdLi
 			strcat(g_dcExceptionText, g_dcExceptionScratch);
 		}
 
+#if HLDC_HEAPPROBE
+		/* PROBE: registers (r4-r7 are the arguments of the faulting routine) */
+		{
+			DWORD *r = &g_dcException.context.R0;
+			for (i = 0; i < 15; i++)
+			{
+				sprintf(g_dcExceptionScratch, "%s%p", (i & 3) ? " " : (i ? "\n" : "\nr0:"), r[i]);
+				strcat(g_dcExceptionText, g_dcExceptionScratch);
+			}
+		}
+		/* PROBE: name the coredll export that starts closest below the crash PC */
+		{
+			static const TCHAR *names[] = {
+				TEXT("memcpy"), TEXT("memmove"), TEXT("memset"), TEXT("memcmp"), TEXT("strlen"), TEXT("strcpy"), TEXT("strncpy"),
+				TEXT("strcat"), TEXT("strcmp"), TEXT("strncmp"), TEXT("_stricmp"), TEXT("_strnicmp"), TEXT("strchr"), TEXT("strrchr"),
+				TEXT("strstr"), TEXT("sprintf"), TEXT("vsprintf"), TEXT("_vsnprintf"), TEXT("sscanf"), TEXT("atoi"), TEXT("atof"),
+				TEXT("strtod"), TEXT("strtol"), TEXT("qsort"), TEXT("malloc"), TEXT("free"), TEXT("realloc"), TEXT("calloc"),
+				TEXT("LocalAlloc"), TEXT("LocalFree"), TEXT("LocalReAlloc"), TEXT("HeapAlloc"), TEXT("HeapFree"), TEXT("VirtualAlloc"),
+				TEXT("VirtualFree"), TEXT("VirtualQuery"), TEXT("IsBadReadPtr"), TEXT("sqrt"), TEXT("floor"), TEXT("ceil"), TEXT("fabs"),
+				TEXT("pow"), TEXT("sin"), TEXT("cos"), TEXT("atan2"), TEXT("fmod"), TEXT("__divls"), TEXT("__divlu"), TEXT("__modls"),
+				TEXT("_purecall"), TEXT("ReadFile"), TEXT("SetFilePointer"), TEXT("WaitForSingleObject"), TEXT("EnterCriticalSection"),
+				TEXT("LeaveCriticalSection"), TEXT("GetTickCount"), TEXT("wcslen"), TEXT("wcscpy"), TEXT("_wcsicmp"), TEXT("mbstowcs"),
+				TEXT("wcstombs"), TEXT("_except_handler3"), TEXT("__C_specific_handler"), TEXT("RaiseException"), TEXT("longjmp") };
+			HMODULE h = GetModuleHandle(TEXT("coredll.dll"));
+			DWORD pc = (DWORD)g_dcException.address, best = 0, a;
+			int bi = -1;
+			for (i = 0; h && i < sizeof(names) / sizeof(names[0]); i++)
+			{
+				a = (DWORD)GetProcAddress(h, names[i]);
+				if (a && a <= pc && a > best)
+				{
+					best = a;
+					bi = i;
+				}
+			}
+			{
+				char nm[32], line[64];
+				nm[0] = 0;
+				if (bi >= 0)
+					wcstombs(nm, names[bi], sizeof(nm) - 1);
+				nm[sizeof(nm) - 1] = 0;
+				sprintf(line, "\ncore:%s+%x", nm, pc - best);
+				strcat(g_dcExceptionText, line);
+			}
+		}
+#endif
 		sprintf(g_dcExceptionScratch, "\nPR: %p  GBR: %p  SR: %p\n",
 			g_dcException.context.PR, g_dcException.context.GBR,
 			g_dcException.context.Psr);

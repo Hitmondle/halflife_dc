@@ -321,11 +321,139 @@ int DC_GetPaletteIndex( byte* pPal )
 	return -1;
 }
 
+#if HLDC_MODS
+/* Mod builds: a texture evicted from VRAM is reloaded from its file when next bound instead of being
+   copied to RAM. OpFor of1a1 ran out of memory in play with 813 KB of such RAM copies (HUD sprites 443 KB,
+   world 294 KB). Kinds: 1 sprite frame (pixels at ofs, palette at aux), 2 WAD lump, 3 miptex inside the
+   BSP (aux bytes at ofs). The name and size read back must match the slot or nothing is uploaded. */
+static const char	*s_srcPath[MAX_D3D_TEXTURES];
+static int			s_srcOfs[MAX_D3D_TEXTURES];
+static int			s_srcAux[MAX_D3D_TEXTURES];
+static signed char	s_srcKind[MAX_D3D_TEXTURES];
+static signed char	s_srcType[MAX_D3D_TEXTURES];
+
+extern "C" void DC_SetTextureSource( int texnum, int kind, const char *path, int ofs, int aux, int textype )
+{
+	if (texnum <= 0 || texnum >= MAX_D3D_TEXTURES || !path)
+		return;
+	s_srcPath[texnum] = path;
+	s_srcOfs[texnum] = ofs;
+	s_srcAux[texnum] = aux;
+	s_srcType[texnum] = (signed char)textype;
+	s_srcKind[texnum] = (signed char)kind;
+}
+
+extern "C" int TEX_ReadAt( const char *path, int pos, int size, void *dest );
+void DC_FreeTextureSlot(dctexture_t *slot);
+
+static int DC_ReadGameFile( const char *path, int pos, int size, void *dest )
+{
+	int			hnd[3], got;
+
+	hnd[0] = 0;
+	hnd[1] = 0;
+	hnd[2] = -1;
+	COM_FindFile((char *)path, hnd, NULL);
+	if (hnd[2] == -1)
+		return 0;
+	Sys_FileSeek(hnd[2], hnd[0] + pos);
+	got = Sys_FileRead(hnd[2], dest, size);
+	COM_CloseFile(hnd[0], hnd[1], hnd[2]);
+	return got == size;
+}
+
+static void DC_ReloadTextureSlot( dctexture_t *slot )
+{
+	int			idx = slot - s_texSlots, w = slot->nSrcWidth, h = slot->nSrcHeight;
+	int			kind = s_srcKind[idx], size, ok, j, mip;
+	short		server, usage;
+	byte		*buf, *data, *pal;
+	char		name[256];
+	dctexture_t	*n;
+	miptex_t	*mt;
+
+	size = (kind == 1) ? w * h + 768 : s_srcAux[idx];
+	if (size <= 0 || size > 0x80000)
+		return;
+	/* runs mid-draw (GL_BindStage): must not evict the studio header being drawn; no memory = untextured this frame */
+	buf = (byte *)MnemoAlloc(size, MNEMO_FLAG_MALLOC | MNEMO_FLAG_NO_RECLAIM, 0, "texture reload");
+	if (!buf)
+		return;
+	strncpy(name, slot->pszName ? slot->pszName : "?", sizeof(name) - 1);
+	name[sizeof(name) - 1] = 0;
+	if (kind == 1)
+	{
+		ok = DC_ReadGameFile(s_srcPath[idx], s_srcAux[idx], 768, buf + w * h) &&
+			DC_ReadGameFile(s_srcPath[idx], s_srcOfs[idx], w * h, buf);
+		data = buf;
+		pal = buf + w * h;
+		mip = FALSE;
+	}
+	else
+	{
+		ok = (kind == 2) ? TEX_ReadAt(s_srcPath[idx], s_srcOfs[idx], size, buf)
+			: DC_ReadGameFile(s_srcPath[idx], s_srcOfs[idx], size, buf);
+		mt = (miptex_t *)buf;
+		if (ok && (size < (int)sizeof(miptex_t) || mt->width != w || mt->height != h || Q_strncasecmp(mt->name, name, 15)
+			|| (int)sizeof(miptex_t) + w * h / 64 * 85 + 2 + 768 > size))
+			ok = 0;
+		data = buf + sizeof(miptex_t);
+		pal = data + w * h / 64 * 85 + 2;
+		mip = TRUE;
+	}
+	if (ok)
+	{
+		/* upload with this slot out of the way, then make sure the texture lives in this slot */
+		server = slot->nServerCount;
+		usage = slot->nUsageCount;
+		/* the upload can evict other textures: nothing may stay bound on the device while it does */
+		g_pD3DDevice->lpVtbl->SetTexture(g_pD3DDevice, 0, NULL);
+		g_pD3DDevice->lpVtbl->SetTexture(g_pD3DDevice, 1, NULL);
+		s_nD3dCurrentTexnum = -1;
+		s_stageTexnum[0] = s_stageTexnum[1] = -1;
+		DCV_UnlinkTextureSlot(slot);
+		slot->nServerCount = -1;
+		if (mip)
+			texture_mode = GL_LINEAR_MIPMAP_NEAREST;
+		j = DC_LoadTexture(name, slot->iTextureType, w, h, data, mip, s_srcType[idx], pal);
+		texture_mode = GL_LINEAR;
+		if (j != idx)
+		{
+			if (j > 0)
+			{
+				n = &s_texSlots[j];
+				slot->pddsSurface = n->pddsSurface;
+				slot->pd3dtTexture = n->pd3dtTexture;
+				slot->iPalette = n->iPalette;
+				slot->nScaledWidth = n->nScaledWidth;
+				slot->nScaledHeight = n->nScaledHeight;
+				slot->cbData = n->cbData;
+				slot->iTextureKey = n->iTextureKey;
+				slot->bCached = 0;
+				n->pddsSurface = NULL;
+				n->pd3dtTexture = NULL;
+				n->iPalette = -1;
+				DC_FreeTextureSlot(n);
+			}
+			DCV_LinkTextureSlotFront(slot);
+		}
+		slot->nServerCount = server;
+		slot->nUsageCount = usage;
+	}
+	MnemoFree(buf);
+}
+
+#endif
+#line 324
 void DC_FreeTextureSlot(dctexture_t *slot)
 {
 	GL_BindStage(0, 0);
 
 	DCV_UnlinkTextureSlot(slot);
+#if HLDC_MODS
+	s_srcKind[slot - s_texSlots] = 0;
+#endif
+#line 329
 
 	if (g_bTextureLog)
 		Sys_FPrintf(g_bTextureLog, "Freeing texture %s\n",
@@ -377,6 +505,21 @@ static void DC_CacheTextureToRam( dctexture_t *slot )
 		Sys_Error("Reattempted texture-to-RAM cache!\n");
 
 	slot->bCached = 1;
+#if HLDC_MODS
+	if (slot->pddsSurface && s_srcKind[slot - s_texSlots])
+	{
+		/* reloadable from its file: give the VRAM back without a RAM copy */
+		if (slot->iPalette != -1)
+			((LPDIRECTDRAWSURFACE4)slot->pddsSurface)->lpVtbl->SetPalette((LPDIRECTDRAWSURFACE4)slot->pddsSurface, NULL);
+		if (slot->pd3dtTexture)
+			((LPDIRECT3DTEXTURE2)slot->pd3dtTexture)->lpVtbl->Release((LPDIRECT3DTEXTURE2)slot->pd3dtTexture);
+		((LPDIRECTDRAWSURFACE4)slot->pddsSurface)->lpVtbl->Release((LPDIRECTDRAWSURFACE4)slot->pddsSurface);
+		slot->pd3dtTexture = NULL;
+		slot->pddsSurface = NULL;
+		return;
+	}
+#endif
+#line 380
 
 	if (slot->pbCacheData == NULL && slot->cbData > 0 && !Mnemo_LastChanceActive())
 	{
@@ -445,8 +588,19 @@ static void DC_DecacheTextureSlot( dctexture_t *slot )
 		Sys_FPrintf(g_bTextureLog, "Attempting to decache texture %s\n",
 			slot->pszName ? slot->pszName : "<nameless>");
 
+#if HLDC_MODS
+	if (!slot->pbCacheData)
+	{
+		if (!slot->pddsSurface && s_srcKind[slot - s_texSlots])
+			DC_ReloadTextureSlot(slot);
+		return;
+	}
+#else
+#line 448
 	if (!slot->pbCacheData)
 		return;
+#endif
+#line 450
 
 	if (slot->pddsSurface)
 		Sys_Error("Cache data was nonnull, but so was mSurface!");

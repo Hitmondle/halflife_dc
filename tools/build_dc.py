@@ -1342,6 +1342,10 @@ def stage_mod(m, stage, pc_valve, dc_have):
     for pak in sorted(glob.glob(os.path.join(pc_valve, "pak*.pak")), reverse=True):  # higher pak wins
         for name, ofs, ln in pak_entries(pak):
             pc_pak.setdefault(name, (pak, ofs, ln))
+    if m.get("code"):
+        # SDK game code reads studio headers itself (GetAnimationEvent, LookupSequence...) and only knows PC v10;
+        # the DC disc's own models are the console format, so a game-code mod gets every PC model it lacks.
+        want |= {n for n in pc_pak if n.startswith("models/") and n.endswith(".mdl")}
     for f in list(want):
         if f.endswith(".mdl"):  # companions inside the PC pak
             want |= {n for n in pc_pak if n.startswith(f[:-4]) and re.match(r"^(t|\d\d)\.mdl$", n[len(f) - 4:])}

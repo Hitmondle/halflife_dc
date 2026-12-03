@@ -347,6 +347,47 @@ void TEX_CleanupWadInfo( void )
 TEX_LoadLump
 =================
 */
+#if HLDC_MODS
+/* the file a WAD lump came from, for reloading a texture evicted from VRAM (dc_draw.c). texpaths is
+   rewritten per level, so paths are kept in a small table of their own. */
+static char		s_lumpPaths[TEX_MAX_WADS][MAX_PATH];
+const char*		g_texLumpPath;
+int				g_texLumpPos, g_texLumpSize;
+
+static void TEX_RememberLump( const char* path, int pos, int size )
+{
+	int			i;
+
+	g_texLumpPath = NULL;
+	for (i = 0; i < TEX_MAX_WADS; i++)
+	{
+		if (!s_lumpPaths[i][0])
+			strcpy(s_lumpPaths[i], path);
+		if (!strcmp(s_lumpPaths[i], path))
+		{
+			g_texLumpPath = s_lumpPaths[i];
+			break;
+		}
+	}
+	g_texLumpPos = pos;
+	g_texLumpSize = size;
+}
+
+int TEX_ReadAt( const char* path, int pos, int size, void* dest )
+{
+	void*		f;
+
+	f = Sys_OpenHandle((char*)path, "rb");
+	if (!f)
+		return 0;
+	DC_fseek(f, pos, SEEK_SET);
+	SafeRead(f, dest, size);
+	Sys_CloseHandle(f);
+	return 1;
+}
+
+#endif
+#line 350
 int TEX_LoadLump( char* name, byte* dest )
 {
 	texlumpinfo_t key;
@@ -361,6 +402,10 @@ int TEX_LoadLump( char* name, byte* dest )
 		TEX_SelectLevelWad(found->iTexFile);
 		DC_fseek(texfiles[found->iTexFile], found->lump.filepos, SEEK_SET);
 		SafeRead(texfiles[found->iTexFile], dest, found->lump.disksize);
+#if HLDC_MODS
+		TEX_RememberLump(texpaths[found->iTexFile], found->lump.filepos, found->lump.disksize);
+#endif
+#line 364
 		return found->lump.disksize;
 	}
 
